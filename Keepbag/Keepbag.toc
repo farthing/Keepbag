@@ -3,6 +3,7 @@
 ## Notes: All your bags in one window, and your bank and guild bank in others (anywhere, as last seen): search it, sort it, pin items to their own spot, protect gear from being sold, see the junk at a glance, track gold per hour from loot.
 ## Author: farthing
 ## X-License: MIT
+## X-Curse-Project-ID: 1857635
 ## Version: 0.10.2
 ## IconTexture: Interface\AddOns\Keepbag\Media\Icon
 ## SavedVariables: KeepbagDB

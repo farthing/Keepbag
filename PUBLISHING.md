@@ -52,12 +52,51 @@ the gold window's foot.
   Theramore; the owner set them up): `01-three-windows` (all three, a little of the game
   between them), `02-bags`, `03-options`, `04-gold-window`. Capture `media\raw\three_0.png`;
   the command is in cut_shots.py's docstring with this capture's boxes.
+- 2026-12-07, second: `05-search` from `media\raw\search_0.png` ("search done on main
+  window"): bags box 2836,684,3584,1760, version blur 2992,708,3086,746.
+- The owner: "bank can be done later for now, i don't care about images for each look, just
+  list them". So no picture per look; the description lists the looks.
+
+## Where it stands (2026-12-07)
+
+- **GitHub:** https://github.com/farthing/Keepbag is PUBLIC, with fresh history (one commit
+  "Keepbag 0.10.2", tag v0.10.2, no-reply identity). The old private history lives on as the
+  private repo farthing/Keepbag-private-history (local remote `history`) and the bundle
+  `Keepbag-private-history-2026-12-07.bundle` beside this folder (58 commits, all tags).
+- **CurseForge project 1857635**, slug `keepbag`
+  (https://www.curseforge.com/wow/addons/keepbag, a 404 until a moderator approves it):
+  logo, the summary above, Bags & Inventory plus Auction & Economy, comments OFF,
+  MIT, description from `media\curseforge-description.html`.
+- **First file "Keepbag 0.10.2"** (`dist\Keepbag-0.10.2.zip`): Release, WoW Forever 1.60.1,
+  published automatically once approved, changelog from CHANGELOG.md, Auctionator (plusmouse,
+  id 6124) as an optional dependency. "File uploaded successfully", one copy in the list.
+- **Source tab:** GitHub, `farthing/Keepbag`.
+- **Issues:** external, https://github.com/farthing/Keepbag/issues. Set on the LEGACY site
+  (`legacy.curseforge.com/wow/addons/keepbag/settings/issues`; the new site's Issues tab is
+  disabled for an unapproved project). Still set after a reload.
+- **Gallery:** 01 to 05 uploaded together, all featured, with these titles: "Keepbag in the
+  game: the bags, Options and gold per hour", "The bag window: pinned items (padlock),
+  protected gear (shield), quest items", "Search: type part of a name and everything else
+  dims", "Options", "Gold per hour: loot and gathering, at vendor and auction price".
+- **Keepnet's page** now links here in an "Also by me" section (Keepnet's PUBLISHING.md,
+  "Keepbag mention"); this description links Keepnet twice.
+- `## X-Curse-Project-ID: 1857635` added to the TOC after 0.10.2 was built, so the first zip
+  lacks it; the next release carries it.
+
+### How the site took it (the bits that differ from Keepnet's notes)
+
+- File and pictures: the "Choose File" and "Upload or Drag Image" buttons make a detached
+  `<input type=file>` and click it. Patch `HTMLInputElement.prototype.click` to keep that
+  input, put the files in a temporary input of our own with the file_upload tool, copy them
+  across with a DataTransfer, send `input` and `change`. Five pictures in one go worked.
+- "Add media" opens a small dialog first (image or YouTube); the input hides behind the
+  image tile.
+- Picture edits: the dialog holds one picture at a time (arrows step through them, and
+  leaving one with unsaved edits asks first). A real click on Apply did nothing; a script
+  `.click()` on the button saved it ("Edit successful").
 
 ## Still to do
 
-1. Pictures: the owner sets the screens up in the game; captured from the game's own window
-   only (never the desktop), each Keepbag window cut out so no chat, unit frames or
-   nameplates show. Wanted: the bags, a search, pins and marks, the bank, the guild bank (its
-   tab names are the guild's: the owner decides), the gold window, Options.
-2. Create the project on authors.curseforge.com (the owner logged in, in Chrome), upload the
-   first file, wait for moderation.
+1. Wait for moderation; then check the public page, the gallery order and the issues link.
+2. Pictures owed: the bank and the guild bank (its tab names are the guild's: the owner
+   decides), captured from the game's own window only, never the desktop.

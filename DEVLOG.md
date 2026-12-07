@@ -2,6 +2,15 @@
 
 ## RESUME HERE
 
+**On CurseForge (2026-12-07), waiting for moderation.** The owner: "ok I think it is ready to
+put up on curseforge". Project 1857635 (slug keepbag), first file "Keepbag 0.10.2", five
+featured pictures, comments off, issues and source pointing at the now PUBLIC GitHub repo
+(fresh history; the old one is the private farthing/Keepbag-private-history). Keepnet's page
+links here and this one links Keepnet ("cross mention the two addons"). The TOC gained
+`## X-Curse-Project-ID: 1857635` after the zip was built: the next release carries it.
+PUBLISHING.md "Where it stands" has every detail and how the site took the uploads. Owed: bank
+and guild bank pictures ("bank can be done later").
+
 **0.10.1 (2026-12-07): Alt + right-click moves every stack.** The owner: "add the ability to
 move everything of a specific item even if it is multiple stacks, with some sort of modifier
 key". Looked first (CREDITS): Move 'em All uses Shift + right-click, RinseOBags Alt + right.
