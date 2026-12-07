@@ -1,6 +1,8 @@
 # Keepbag
 
-All your bags in one window, for World of Warcraft: Forever. In Keepnet's looks.
+All your bags in one window, for World of Warcraft: Forever. In the looks of
+[Keepnet](https://github.com/farthing/Keepnet), the same author's fishing addon
+([on CurseForge](https://www.curseforge.com/wow/addons/keepnet)).
 
 - **One window** for the backpack and every bag you wear. The bag keys open it directly
   (whatever keys you have bound to the bags: Keepbag takes them over, so the game's own bag
