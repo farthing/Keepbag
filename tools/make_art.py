@@ -1,0 +1,304 @@
+"""Draws Keepbag's marks into Keepbag\\Media as 32x32 TGA pictures.
+
+    .venv\\Scripts\\python tools\\make_art.py
+
+  Shield.tga  protected: white with a black outline (the game tints it green)
+  Pin.tga     pinned: a map pin, white with a black outline (tinted in the accent colour)
+  Coin.tga    junk: a gold coin, in its own colours
+  Sort.tga    the Sort button: three bars, longest at the top, white with a black outline
+  Arrow.tga   the bag bar's fold arrow: a chevron pointing down, white with a black outline
+              (turned upside down in the game for "up")
+  Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
+  Icon.tga    the addon (64x64): the addon list, the minimap button, the addon menu
+
+    .venv\\Scripts\\python tools\\make_art.py --logo
+  media\\logo.png  the same drawing as Icon.tga at 400x400: CurseForge's project logo
+
+Plain Python, no libraries: every pixel is sampled 4x4 times for smooth edges.
+"""
+import math
+import pathlib
+import struct
+import sys
+import zlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+MEDIA = ROOT / "Keepbag" / "Media"
+SIZE = 32
+SAMPLES = 4
+
+
+def inside_polygon(x, y, points):
+    hit = False
+    j = len(points) - 1
+    for i, (xi, yi) in enumerate(points):
+        xj, yj = points[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            hit = not hit
+        j = i
+    return hit
+
+
+def grow(points, amount):
+    """The polygon pushed out from its centre by amount (good enough for these convex shapes)."""
+    cx = sum(p[0] for p in points) / len(points)
+    cy = sum(p[1] for p in points) / len(points)
+    out = []
+    for x, y in points:
+        dx, dy = x - cx, y - cy
+        length = math.hypot(dx, dy) or 1
+        out.append((x + dx / length * amount, y + dy / length * amount))
+    return out
+
+
+def render(shade):
+    """shade(x, y) -> (r, g, b, a) in 0..1 for a point in 0..1 (y down). Returns BGRA rows."""
+    rows = []
+    for py in range(SIZE):
+        row = []
+        for px in range(SIZE):
+            r = g = b = a = 0.0
+            for sy in range(SAMPLES):
+                for sx in range(SAMPLES):
+                    x = (px + (sx + 0.5) / SAMPLES) / SIZE
+                    y = (py + (sy + 0.5) / SAMPLES) / SIZE
+                    cr, cg, cb, ca = shade(x, y)
+                    r += cr * ca
+                    g += cg * ca
+                    b += cb * ca
+                    a += ca
+            n = SAMPLES * SAMPLES
+            if a > 0:
+                r, g, b = r / a, g / a, b / a
+            row.append((r, g, b, a / n))
+        rows.append(row)
+    return rows
+
+
+def write_tga(path, rows):
+    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, SIZE, SIZE, 32, 0x28)
+    data = bytearray(header)
+    for row in rows:  # top to bottom (descriptor bit 0x20)
+        for r, g, b, a in row:
+            data += bytes((round(b * 255), round(g * 255), round(r * 255), round(a * 255)))
+    path.write_bytes(bytes(data))
+
+
+def outlined(points, outline=0.07):
+    outer = grow(points, outline)
+
+    def shade(x, y):
+        if inside_polygon(x, y, points):
+            return (1, 1, 1, 1)
+        if inside_polygon(x, y, outer):
+            return (0, 0, 0, 1)
+        return (0, 0, 0, 0)
+    return shade
+
+
+def shield():
+    points = [(0.18, 0.16), (0.50, 0.07), (0.82, 0.16), (0.82, 0.48)]
+    # the lower edge curves down to the point
+    for i in range(1, 12):
+        t = i / 12
+        angle = t * math.pi / 2
+        points.append((0.50 + 0.32 * math.cos(angle), 0.48 + 0.42 * math.sin(angle)))
+    for i in range(11, 0, -1):
+        t = i / 12
+        angle = t * math.pi / 2
+        points.append((0.50 - 0.32 * math.cos(angle), 0.48 + 0.42 * math.sin(angle)))
+    points.append((0.18, 0.48))
+    return outlined(points)
+
+
+def pin():
+    head_x, head_y, radius = 0.5, 0.36, 0.25
+
+    def shade(x, y):
+        distance = math.hypot(x - head_x, y - head_y)
+        tip = [(0.30, 0.48), (0.70, 0.48), (0.5, 0.94)]
+        if distance <= radius * 0.42:
+            return (0, 0, 0, 1)  # the hole in the head
+        if distance <= radius or inside_polygon(x, y, tip):
+            return (1, 1, 1, 1)
+        if distance <= radius + 0.07 or inside_polygon(x, y, grow(tip, 0.08)):
+            return (0, 0, 0, 1)
+        return (0, 0, 0, 0)
+    return shade
+
+
+def coin():
+    def shade(x, y):
+        distance = math.hypot(x - 0.5, y - 0.5)
+        if distance > 0.46:
+            return (0, 0, 0, 0)
+        if distance > 0.40:
+            return (0.10, 0.07, 0.02, 1)          # outline
+        if distance > 0.33:
+            return (0.78, 0.55, 0.12, 1)          # rim
+        if distance > 0.29:
+            return (0.55, 0.38, 0.08, 1)          # groove
+        light = 0.18 * (0.5 - y)                  # a little light from above
+        return (min(1, 0.98 + light), min(1, 0.80 + light), 0.28 + light, 1)
+    return shade
+
+
+def bars(boxes, outline=0.07):
+    """White boxes (x0, y0, x1, y1) with a black outline round each."""
+    def shade(x, y):
+        for x0, y0, x1, y1 in boxes:
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                return (1, 1, 1, 1)
+        for x0, y0, x1, y1 in boxes:
+            if x0 - outline <= x <= x1 + outline and y0 - outline <= y <= y1 + outline:
+                return (0, 0, 0, 1)
+        return (0, 0, 0, 0)
+    return shade
+
+
+def sort():
+    # three bars, each shorter than the one above: the usual picture for "sort"
+    return bars([(0.14, 0.18, 0.86, 0.32), (0.14, 0.43, 0.68, 0.57), (0.14, 0.68, 0.48, 0.82)])
+
+
+def arrow():
+    # a thick chevron pointing down
+    points = [(0.12, 0.30), (0.26, 0.18), (0.50, 0.44), (0.74, 0.18), (0.88, 0.30), (0.50, 0.74)]
+    outer = [(0.04, 0.30), (0.26, 0.09), (0.50, 0.35), (0.74, 0.09), (0.96, 0.30), (0.50, 0.84)]
+
+    def shade(x, y):
+        if inside_polygon(x, y, points):
+            return (1, 1, 1, 1)
+        if inside_polygon(x, y, outer):
+            return (0, 0, 0, 1)
+        return (0, 0, 0, 0)
+    return shade
+
+
+# Keepnet's icon colours (Keepnet\tools\make_art.py), so the two addons' icons are a pair
+WATER_TOP, WATER_BOTTOM = (0x1D, 0x38, 0x50), (0x0A, 0x11, 0x18)
+GLOW = (0x4F, 0xC3, 0xF7)
+CYAN = (0x4F, 0xC3, 0xF7)
+RIM = (0xD8, 0xF1, 0xFD)
+DEEP = (0x0C, 0x1A, 0x26)
+GOLD = (0xFF, 0xD1, 0x00)
+
+
+def in_ellipse(x, y, cx, cy, rx, ry):
+    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+
+
+def icon():
+    """The addon's icon, 64x64, solid: a pouch tied at the neck with a gold shield on it, on
+    Keepnet's dark water."""
+    body = [(0.37, 0.36), (0.63, 0.36), (0.81, 0.62), (0.19, 0.62)]
+    flaps = [(0.37, 0.31), (0.29, 0.15), (0.42, 0.22), (0.50, 0.12), (0.58, 0.22), (0.71, 0.15), (0.63, 0.31)]
+    band = [(0.33, 0.29), (0.67, 0.29), (0.67, 0.38), (0.33, 0.38)]
+    # the shield on the front, as Shield.tga's outline, scaled into a small box
+    shield_box = (0.39, 0.50, 0.22)  # left, top, size
+
+    def shield_points():
+        points = [(0.18, 0.16), (0.50, 0.07), (0.82, 0.16), (0.82, 0.48)]
+        for i in range(1, 12):
+            a = i / 12 * math.pi / 2
+            points.append((0.50 + 0.32 * math.cos(a), 0.48 + 0.42 * math.sin(a)))
+        for i in range(11, 0, -1):
+            a = i / 12 * math.pi / 2
+            points.append((0.50 - 0.32 * math.cos(a), 0.48 + 0.42 * math.sin(a)))
+        points.append((0.18, 0.48))
+        left, top, size = shield_box
+        return [(left + px * size, top + py * size) for px, py in points]
+
+    shield_shape = shield_points()
+    edge = 0.035
+
+    def in_body(x, y, grow_by=0.0):
+        return (in_ellipse(x, y, 0.5, 0.66, 0.31 + grow_by, 0.25 + grow_by)
+                or inside_polygon(x, y, grow(body, grow_by * 1.4) if grow_by else body))
+
+    def shade(x, y):
+        def solid(colour):
+            return (colour[0] / 255, colour[1] / 255, colour[2] / 255, 1)
+        if inside_polygon(x, y, shield_shape):
+            return solid(GOLD)
+        if inside_polygon(x, y, grow(shield_shape, 0.025)):
+            return solid(DEEP)
+        if inside_polygon(x, y, band):
+            return solid(RIM)
+        if inside_polygon(x, y, grow(band, edge)):
+            return solid(DEEP)
+        if in_body(x, y):
+            # a little lighter at the top left, as if lit from there
+            light = max(0, 0.18 - 0.35 * math.hypot(x - 0.36, y - 0.50))
+            return tuple(min(1, c / 255 + light) for c in CYAN) + (1,)
+        if inside_polygon(x, y, flaps):
+            return solid(CYAN)
+        if in_body(x, y, edge) or inside_polygon(x, y, grow(flaps, edge)):
+            return solid(DEEP)
+        depth = min(1, max(0, y))
+        back = [(WATER_TOP[i] + (WATER_BOTTOM[i] - WATER_TOP[i]) * depth) / 255 for i in range(3)]
+        glow = 0.22 * max(0, 1 - math.hypot(x - 0.5, y - 0.42) / 0.6)
+        return tuple(back[i] + (GLOW[i] / 255 - back[i]) * glow for i in range(3)) + (1,)
+    return shade
+
+
+def glow():
+    """A soft glow round a square, white (tinted in the game): the cell takes the middle of the
+    picture, the glow fades out to its edge. Drawn with additive blending."""
+    inner = 10 / 57  # the cell is 37 pixels inside a 57 pixel picture (10 each side)
+
+    def shade(x, y):
+        dx = max(inner - x, 0, x - (1 - inner))
+        dy = max(inner - y, 0, y - (1 - inner))
+        outside = math.hypot(dx, dy)
+        if outside > 0:
+            a = max(0.0, 1 - outside / inner) ** 2 * 0.85
+        else:
+            # a little way into the cell, fading fast
+            into = min(x - inner, (1 - inner) - x, y - inner, (1 - inner) - y)
+            a = max(0.0, 1 - into / 0.05) * 0.85
+        return (1, 1, 1, a)
+    return shade
+
+
+def write_png(path, rows):
+    """An RGBA PNG from render()'s rows (0..1 floats)"""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    raw = bytearray()
+    for row in rows:
+        raw.append(0)
+        for r, g, b, a in row:
+            raw += bytes(int(round(max(0, min(1, c)) * 255)) for c in (r, g, b, a))
+    head = struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0)
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def logo():
+    global SIZE, SAMPLES
+    SIZE, SAMPLES = 400, 3
+    out = ROOT / "media" / "logo.png"
+    write_png(out, render(icon()))
+    print("wrote", out)
+
+
+def main():
+    global SIZE
+    if "--logo" in sys.argv:
+        return logo()
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    for name, shade in (("Shield", shield()), ("Pin", pin()), ("Coin", coin()), ("Sort", sort()),
+                        ("Arrow", arrow())):
+        write_tga(MEDIA / f"{name}.tga", render(shade))
+        print("wrote", MEDIA / f"{name}.tga")
+    SIZE = 64
+    write_tga(MEDIA / "Glow.tga", render(glow()))
+    print("wrote", MEDIA / "Glow.tga")
+    write_tga(MEDIA / "Icon.tga", render(icon()))
+    print("wrote", MEDIA / "Icon.tga")
+
+
+if __name__ == "__main__":
+    main()

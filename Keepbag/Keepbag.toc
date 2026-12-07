@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: Keepbag
+## Notes: All your bags in one window, and your bank and guild bank in others (anywhere, as last seen): search it, sort it, pin items to their own spot, protect gear from being sold, see the junk at a glance, track gold per hour from loot.
+## Author: farthing
+## X-License: MIT
+## Version: 0.10.2
+## IconTexture: Interface\AddOns\Keepbag\Media\Icon
+## SavedVariables: KeepbagDB
+## SavedVariablesPerCharacter: KeepbagCharDB
+## AddonCompartmentFunc: Keepbag_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: Keepbag_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: Keepbag_OnAddonCompartmentLeave
+
+Util.lua
+Data.lua
+Layout.lua
+Bags.lua
+Protect.lua
+Prices.lua
+Gold.lua
+Core.lua
+Minimap.lua
+UI\Look.lua
+UI\Native.lua
+UI\Round.lua
+UI\Retro.lua
+UI\Window.lua
+UI\Options.lua
+UI\GoldWindow.lua
+UI\Takeover.lua

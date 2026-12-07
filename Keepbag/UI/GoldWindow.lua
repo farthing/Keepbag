@@ -1,0 +1,297 @@
+-- Keepbag: the small gold-per-hour window (Options > General > "Show the gold-per-hour window",
+-- or /kb gold). Shows even with the bags closed; drag it anywhere (the place is kept per
+-- character). Hovering over it gives the whole tracking, as the money on the bag window does.
+--
+--   Gold per hour                     x
+--        ------------------------
+--   Time                       1:05:09
+--   Coins                       12g 3s
+--   Per hour          Vendor   Auction
+--   Loot              40g 2s    95g 7s
+--   Gathering          8g 1s    21g 4s
+--   Total             48g 3s   116g 1s
+--             [New Session] v0.9.1
+-- (Loot / Gathering / Total since 0.7.0: gathering is veins mined, herbs picked, corpses
+-- skinned; loot is everything else, coins included.)
+--
+-- Collapsed (0.8.2, the owner: "allow the tracking window to be collapse to two lines that only
+-- shows the timer and the total"): the - by the x swaps it for a small window in the same place
+-- (its top left corner), the + on that one swaps back; kept per character (goldCollapsed).
+--
+--   1:05:09                    [+]
+--   Total  48g 3s  /  116g 1s
+--
+-- Its size: Options > Appearance > Size > "Gold window" (goldScale), apart from the bags'.
+local _, ns = ...
+local W = ns.Look
+
+local GoldWindow = {}
+ns.GoldWindow = GoldWindow
+
+local WIDTH, HEIGHT = 280, 172 -- the width it is made at; Fit sizes it to what it shows
+local MIN_WIDTH = 190 -- room for the title and the x
+local GAP = 14        -- between a label and its value, and between the two columns
+local COLUMN = 92 -- where the vendor column starts out, until Fit places it
+local frame, lines, ticker
+local mini -- the collapsed window: { frame, time, total }
+local MINI_PAD = 8
+
+local function Close()
+    ns.settings.goldWindow = false
+    ns.Fire("SETTINGS")
+    if ns.Options and ns.Options.Sync then ns.Options.Sync() end
+end
+
+-- Both windows keep one place: their top left corner (saved in the window's own scale)
+local function Saved(self)
+    local left, top = self:GetLeft(), self:GetTop()
+    if left and top then ns.char.goldPosition = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+end
+
+local function Place(window)
+    local position = ns.char.goldPosition
+    window:ClearAllPoints()
+    if type(position) == "table" and position[1] then
+        window:SetPoint(position[1], UIParent, position[2], position[3], position[4])
+    else
+        window:SetPoint("CENTER", UIParent, "CENTER", 300, 0)
+    end
+end
+
+local function Scale()
+    return math.max(0.6, math.min(1.6, tonumber(ns.settings and ns.settings.goldScale) or 1))
+end
+
+local function Collapsed() return ns.char and ns.char.goldCollapsed and true or false end
+
+local function Line(label, y)
+    local name = W.Text(frame, "GameFontHighlightSmall", label)
+    name:SetPoint("TOPLEFT", 10, y)
+    local value = W.Text(frame, "GameFontHighlightSmall", "")
+    value:SetPoint("TOPRIGHT", -10, y)
+    value:SetJustifyH("RIGHT")
+    value.label = name
+    return value
+end
+
+local function Width(text) return math.ceil(text:GetStringWidth() or 0) end
+
+local function ShowTooltip(owner)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    ns.Gold.FillTooltip(GameTooltip, true) -- (the window has its own New Session button)
+    GameTooltip:Show()
+end
+
+local function Create()
+    frame = W.Panel("KeepbagGold", UIParent, WIDTH, HEIGHT, "window")
+    frame:SetFrameStrata("MEDIUM")
+    W.Movable(frame, Saved)
+    Place(frame)
+    local _, spot = W.TitleBar(frame, "Gold per hour", Close, nil, true)
+    -- Collapse to two lines (left of the x)
+    local collapse = W.Button(frame, "-", 22, 20, function() GoldWindow.SetCollapsed(true) end)
+    if spot then
+        collapse:SetPoint("RIGHT", spot, "LEFT", -4, 0)
+    else
+        collapse:SetPoint("TOPRIGHT", -34, -8)
+    end
+    collapse.tooltip = "Collapse to the time and the total"
+    frame.collapse = collapse -- (for the tests)
+    local chrome = W.ChromeTop and W.ChromeTop(frame) or 0
+    frame:SetHeight(HEIGHT + chrome)
+    local top = -42 - chrome
+    -- A line between the title and the values, three quarters of the window wide, centred, in
+    -- the look's faint shade (the owner, 0.6.2)
+    local rule = frame:CreateTexture(nil, "ARTWORK")
+    rule:SetSize(math.floor(WIDTH * 0.75 + 0.5), 1)
+    rule:SetPoint("TOP", frame, "TOP", 0, top + 7)
+    W.Faint(rule, 0.3)
+    frame.rule = rule -- (for the tests)
+    -- A row with a value in each column: vendor, auction
+    local function Row(label, y, font)
+        local name = W.Text(frame, font or "GameFontHighlightSmall", label)
+        name:SetPoint("TOPLEFT", 10, y)
+        local vendor = W.Text(frame, font or "GameFontHighlightSmall", "")
+        vendor:SetPoint("TOPRIGHT", -10 - COLUMN, y)
+        vendor:SetJustifyH("RIGHT")
+        local auction = W.Text(frame, font or "GameFontHighlightSmall", "")
+        auction:SetPoint("TOPRIGHT", -10, y)
+        auction:SetJustifyH("RIGHT")
+        return { name = name, vendor = vendor, auction = auction, y = y }
+    end
+    local heading = Row("Per hour", top - 36, "GameFontNormalSmall")
+    frame.heading = heading
+    heading.vendor:SetText("Vendor")
+    heading.auction:SetText("Auction")
+    lines = {
+        time = Line("Time", top),
+        coins = Line("Coins", top - 16),
+        loot = Row("Loot", top - 52),
+        gather = Row("Gathering", top - 68),
+        total = Row("Total", top - 84),
+    }
+    local reset = W.Button(frame, "New Session", 96, 20, function() ns.Gold.Reset() end)
+    reset:SetPoint("BOTTOM", frame, "BOTTOM", 0, 8)
+    frame.newSession = reset -- (for the tests)
+    -- The version, at the foot beside New Session (the owner, 0.9.1), not by the title
+    local version = W.Text(frame, "GameFontDisableSmall", "v" .. ns.VERSION)
+    version:SetPoint("LEFT", reset, "RIGHT", 6, 0)
+    frame.version = version -- (for the tests)
+    frame:SetScript("OnEnter", function(self) ShowTooltip(self) end)
+    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame:Hide()
+end
+
+-- The collapsed window: the time, and the total per hour at vendor / auction price
+local function CreateMini()
+    local window = W.Panel(nil, UIParent, 160, 44, "window")
+    window:SetFrameStrata("MEDIUM")
+    W.Movable(window, Saved)
+    local time = W.Text(window, "GameFontHighlightSmall", "")
+    time:SetPoint("TOPLEFT", MINI_PAD, -MINI_PAD)
+    local expand = W.Button(window, "+", 18, 16, function() GoldWindow.SetCollapsed(false) end)
+    expand:SetPoint("TOPRIGHT", -MINI_PAD + 2, -MINI_PAD + 3)
+    expand.tooltip = "Show all the figures"
+    local label = W.Text(window, "GameFontNormalSmall", "Total")
+    label:SetPoint("TOPLEFT", MINI_PAD, -MINI_PAD - 16)
+    local total = W.Text(window, "GameFontHighlightSmall", "")
+    total:SetPoint("TOPRIGHT", -MINI_PAD, -MINI_PAD - 16)
+    total:SetJustifyH("RIGHT")
+    window:SetScript("OnEnter", function(self) ShowTooltip(self) end)
+    window:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    window:Hide()
+    mini = { frame = window, time = time, total = total, label = label, expand = expand }
+end
+
+-- As wide as its two lines (the + beside the time)
+local function FitMini()
+    local first = Width(mini.time) + 8 + 18
+    local second = Width(mini.label) + 14 + Width(mini.total)
+    mini.frame:SetSize(math.max(first, second) + 2 * MINI_PAD, 2 * MINI_PAD + 30)
+end
+
+-- As wide as what it shows, no wider (0.7.2, the owner: "window is going a little too wide,
+-- the space between the side label and the values is a little too big"): the widest label,
+-- the widest value of each column, GAP between them, never narrower than MIN_WIDTH
+local function Fit()
+    local rows = { frame.heading, lines.loot, lines.gather, lines.total }
+    local label, vendor, auction = 0, 0, 0
+    for _, row in ipairs(rows) do
+        label = math.max(label, Width(row.name))
+        vendor = math.max(vendor, Width(row.vendor))
+        auction = math.max(auction, Width(row.auction))
+    end
+    local width = 10 + label + GAP + vendor + GAP + auction + 10
+    for _, value in ipairs({ lines.time, lines.coins }) do
+        width = math.max(width, 10 + Width(value.label) + GAP + Width(value) + 10)
+    end
+    width = math.max(MIN_WIDTH, width)
+    frame:SetWidth(width)
+    for _, row in ipairs(rows) do
+        row.vendor:ClearAllPoints()
+        row.vendor:SetPoint("TOPRIGHT", -10 - auction - GAP, row.y)
+    end
+    frame.rule:SetWidth(math.floor(width * 0.75 + 0.5))
+end
+
+local function ShowTime(seconds)
+    local text = ns.Gold.Duration(seconds) .. (ns.Gold.Paused() and " (AFK)" or "")
+    if lines then lines.time:SetText(text) end
+    if mini then mini.time:SetText(text) end
+end
+
+-- The window in use: the collapsed one or the whole one
+local function Shown()
+    if Collapsed() then return mini and mini.frame end
+    return frame
+end
+
+-- The clock alone, every second: one line of text, nothing valued (0.7.4, the owner: "make the
+-- clock only tick every second"; a whole Update values every item, so it stays at 5 s)
+local RATES_EVERY = 5
+local ticks = 0
+local function Tick()
+    local window = Shown()
+    if not window or not window:IsShown() then return end
+    ticks = ticks + 1
+    if ticks >= RATES_EVERY then
+        GoldWindow.Update()
+    else
+        ShowTime(ns.Gold.Seconds())
+        -- (59 becoming 1:00 can widen it)
+        if Collapsed() then FitMini() else Fit() end
+    end
+end
+
+function GoldWindow.Update()
+    local window = Shown()
+    if not window or not window:IsShown() then return end
+    ticks = 0
+    local s = ns.Gold.Summary()
+    local Money = ns.Window.MoneyText
+    ShowTime(ns.Gold.Seconds())
+    if Collapsed() then
+        mini.total:SetText((s.vendorPerHour and Money(s.vendorPerHour) or "-") .. "  |cff808080/|r  "
+            .. (s.auctionPerHour and Money(s.auctionPerHour) or "-"))
+        FitMini()
+        return
+    end
+    lines.coins:SetText(Money(s.coins))
+    local function Show(row, vendor, auction)
+        row.vendor:SetText(vendor and Money(vendor) or "-")
+        row.auction:SetText(auction and Money(auction) or "-")
+    end
+    Show(lines.loot, s.loot.vendorPerHour, s.loot.auctionPerHour)
+    Show(lines.gather, s.gather.vendorPerHour, s.gather.auctionPerHour)
+    Show(lines.total, s.vendorPerHour, s.auctionPerHour)
+    Fit()
+end
+
+-- Shown or hidden as the setting says
+function GoldWindow.Apply()
+    if not ns.settings then return end
+    if ns.settings.goldWindow then
+        if not frame then Create() end
+        if not mini then CreateMini() end
+        local collapsed = Collapsed()
+        for _, window in ipairs({ frame, mini.frame }) do window:SetScale(Scale()) end
+        local window = collapsed and mini.frame or frame
+        local other = collapsed and frame or mini.frame
+        if not window:IsShown() then Place(window) end
+        other:Hide()
+        window:Show()
+        GoldWindow.Update()
+        -- the clock every second; the figures every RATES_EVERY seconds (and on each loot)
+        ticker = ticker or C_Timer.NewTicker(1, Tick)
+    else
+        if frame then frame:Hide() end
+        if mini then mini.frame:Hide() end
+        if ticker then ticker:Cancel(); ticker = nil end
+    end
+end
+
+-- Collapsed to two lines, or whole; the window that shows takes the other's place
+function GoldWindow.SetCollapsed(collapsed)
+    local from = Shown()
+    if from and from:IsShown() then Saved(from) end
+    ns.char.goldCollapsed = collapsed and true or nil
+    GoldWindow.Apply()
+end
+
+function GoldWindow.Toggle()
+    ns.settings.goldWindow = not ns.settings.goldWindow
+    ns.Fire("SETTINGS")
+    if ns.Options and ns.Options.Sync then ns.Options.Sync() end
+end
+
+-- (for the tests)
+function GoldWindow.Frame() return frame end
+function GoldWindow.Lines() return lines end
+function GoldWindow.Mini() return mini end
+
+ns.On("INIT", GoldWindow.Apply)
+ns.On("SETTINGS", function()
+    GoldWindow.Apply()
+    GoldWindow.Update()
+end)
+ns.On("GOLD", GoldWindow.Update)

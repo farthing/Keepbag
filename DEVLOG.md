@@ -1,0 +1,807 @@
+# Keepbag devlog
+
+## RESUME HERE
+
+**0.10.1 (2026-12-07): Alt + right-click moves every stack.** The owner: "add the ability to
+move everything of a specific item even if it is multiple stacks, with some sort of modifier
+key". Looked first (CREDITS): Move 'em All uses Shift + right-click, RinseOBags Alt + right.
+Alt chosen: in Forever's ModifiedClick defaults Shift + right on an item is EXPANDITEM (socket),
+Ctrl is DRESSUP, Alt (SELFCAST, SHOWITEMFLYOUT) means nothing on a bag item, and the game's
+OnClick with any modifier goes to OnModifiedClick, which then does nothing: no double move.
+- Bags.MoveAll(bag, slot): at the bank bags <-> bank (UseContainerItem with the bank type the
+  game's frame shows, else the character's; works with the takeover off too); at the guild bank
+  bags -> the tab shown (plain UseContainerItem, as the game's right click). Bags.MoveAllGuild
+  (tab, slot): the tab's stacks -> bags (AutoStoreGuildBankItem). Same item = same item id;
+  the clicked stack goes first. Keyring never.
+- One stack at a time (0.1 s bank, 0.5 s guild): the next waits while the last one's slot is
+  locked (40 waits = give up). A move that leaves the stack with the same count = no room or no
+  withdrawals left: stops and prints "<reason>: N stacks left where they were". Leaving the
+  bank or combat stops it. A new Alt-click replaces a move under way.
+- Window.lua: MoveAllClick() (Alt, not Shift or Ctrl) checked first in the bag buttons'
+  PreClick (BankRightClick) and in GuildClick.
+- Stub: the guild bank's moves are real now (AutoStore into bags, a bag item's use at the guild
+  bank into the tab shown); IsControlKeyDown. Tests: test_bank (both ways, a full bank stops
+  with the message, nothing away from a bank), test_guild (both ways, one at a time).
+- The first 0.10.1 commit went out without these docs and the version (a heredoc ate a
+  backslash in the docs script); so they went out as 0.10.2 (tags are never moved).
+Not seen in the game: how fast the real server lets the moves go (the 0.1 s / 0.5 s steps and
+the lock wait are guesses from how the game locks a moving item).
+
+**0.10.0 (2026-12-07): the guild bank.** The owner (bank sizes done): "once that is in,
+duplicate for guild bank all these features". A third window from Make(spec): ns.GuildWindow
+(KeepbagGuildWindow, "Guild Bank", guildPosition, guildColumns 14 x guildRows 7 = a tab,
+guildBagBar = its tab bar, guildScale / guildIconSize / guildIconPadding, takeover switch
+guildTakeOver; Options > Banks right column; `/kb guild`; a Guild bank button after the Bank
+button in the bags' header, the game's Achievement_GuildPerk_MobileBanking picture).
+- Forever's guild bank is Blizzard_GuildBankUI\Mainline (load on demand). Not containers: tabs
+  1..GetNumGuildBankTabs (8 most) of 98 slots, GetGuildBankItemInfo(tab, slot) -> texture,
+  count, locked, filtered, quality; GetGuildBankItemLink; the server sends a tab only when asked
+  (QueryGuildBankTab; GUILDBANKBAGSLOTS_CHANGED when it comes). So one tab at a time, as the
+  game and Bagnon (BagBrother frames\guild, CREDITS). None of the global guild bank functions
+  are in Blizzard_APIDocumentationGenerated (only C_ namespaces are); they are from the
+  Mainline UI code that calls them. The events are all in the list.
+- Bags.lua: Bags.GUILD ("guild"), AtGuild, GuildKey ("Guild - Realm", kept in
+  KeepbagCharDB.guildKey for before the game knows it), GuildCopy, GuildTab / SetGuildTab
+  (SetCurrentGuildBankTab + QueryGuildBankTab at the vault; KeepbagCharDB.guildTab away),
+  GuildTabs, GuildMoney, SaveGuild(withItems), GuildOpened; Read("guild") = the tab shown,
+  slots keyed "guild:slot" (tab in slot.tab) or "copy:guild:slot" away. The copy is the
+  ACCOUNT's: KeepbagDB.guildBanks[guild] = { seen, money, count, tabs = { [tab] = { name, icon,
+  viewable, seen, items } } }; a tab's items only copied on GUILDBANKBAGSLOTS_CHANGED (on opening
+  they aren't there yet: copying then would wipe the tab).
+- Window.lua: guild slots are plain buttons (GuildButton = CopyButton + clicks as the game's
+  GuildBankItemButtonMixin: HandleModifiedItemClick, split via StackSplitFrame + SplitStack ->
+  SplitGuildBankItem, cursor money -> DepositGuildBankMoney / DropCursorMoney, right click ->
+  AutoStoreGuildBankItem, left -> PickupGuildBankItem, drag too); button.plain routes drawing to
+  ShowCopy (locked = greyed). Pins per guild and tab: PinScope() "guild:<guild>:<tab>", kept in
+  KeepbagDB.guildPins (Data.Pins). No sort button (the game has no guild bank clean up). Tab
+  bar (RefreshTabBar): the tab shown underlined, tabs this character can't view greyed and
+  unclickable, the guild leader gets a red "buy" slot (CONFIRM_BUY_GUILDBANK_TAB); tooltip:
+  name, access (deposit/withdraw/only/view), withdrawals left today, or "not seen yet" away.
+  Footer: "<tab>: at the guild bank" / "<tab>: as last seen <when>" / "Not in a guild" /
+  "Visit your guild bank to see it here"; the guild's money, clickable at the vault (left
+  GUILDBANK_DEPOSIT, right GUILDBANK_WITHDRAW, the game's questions, tooltip with today's
+  withdraw allowance).
+- Takeover.lua: PANELS table (BankFrame, GuildBankFrame); the guild bank opens the bags itself
+  (Open(GuildBankFrame): the game's guild frame doesn't), closed again when the visit ends.
+- Bug caught by the test: `local a, b = f and f()` keeps one value (GetCursorInfo's amount).
+- Stub: a guild bank (Stub.guildTabs, sendGuildTab, openGuild/closeGuild, GuildBankFrame).
+  tests/test_guild.lua 58 checks.
+Not seen in the game: whether the game's GuildBankFrame, put out of sight, still lets right
+click deposit from the bags (the game's own click does it); the tab icons; buying a tab.
+
+**0.9.4 (2026-12-07): bags stay open when the bank opens.** The owner: "if i open the bank while
+having bags open, the bags window gets closed". The game's OpenAllBags(BankFrame) calls
+OpenBackpack, which calls ToggleBackpack when the game's own backpack frame isn't open (under
+Keepbag never); hooksecurefunc runs after each function returns, so Takeover heard the inner
+toggle first, and 0.1.0's rule "a toggle outweighs the opens and closes it made" kept it: the
+open bags were toggled shut. Now the last thing asked in a moment wins (the outermost call:
+a key's ToggleAllBags is still last, a frame's OpenAllBags too), and a frame that opens closed
+bags is remembered as their opener whatever came before it. The stub's OpenAllBags /
+OpenBackpack / ToggleAllBags now nest as the game's do (test_window's "one toggle" check now
+uses that); test_bank checks bags kept open through a visit. Takeover's bank code is now one
+table of panels (BankFrame, and GuildBankFrame, inert until the guild bank window exists).
+
+**0.9.3 (2026-12-07): the bank's own size.** The owner (bank "seems to work"): "scale, icon size
+and padding needs to be separate for bank". Window specs name their settings (scale, iconSize,
+iconPadding; the bank's bankScale, bankIconSize, bankIconPadding). Options has a third tab,
+Banks: the bank's takeover switch (moved from General, which is back to 400 tall), cells
+across, rows, bag bar, scale, icon size, padding, a reset; the guild bank goes in its right
+column. test_cell_size checks the two windows apart.
+
+**0.9.2 (2026-12-07): the bank remade for Forever's real bank; bags follow moves again.**
+First visit in the game (0.9.0): "i can't right click move from bags to bank"; errors in chat
+"CreateFrame(): Couldn't find inherited node 'BankItemButtonGenericTemplate'"; then "moving
+items in the bag window doesn't update the icon until i close and re-open it"; and the bank
+window "is missing the money display (... just how much has been deposited)".
+- Cause of the stale bags: 0.9.0 registered PLAYERBANKBAGSLOTS_CHANGED, which Forever doesn't
+  have; RegisterEvent threw inside INIT, before BAG_UPDATE_DELAYED and the other bag events were
+  registered, so BAGS never went out. Events are now registered one by one (Bags.lua Listen,
+  an unknown one is said and skipped). The stub now refuses any event not in the client's list:
+  tests/data/forever_events.lua (every LiteralName in Blizzard_APIDocumentationGenerated of the
+  forever branch, 1816 events). Lesson: check API names against the forever branch's
+  Blizzard_APIDocumentationGenerated, not against one flavour's UI files.
+- 0.9.0 was built on the wrong bank: Forever's TOC loads Camelot\BankFrame.lua (game type
+  camelot, Mainline family: the BankPanel with bank tabs), not Vanilla\BankFrame.lua. Real model:
+  bank tabs are containers Enum.BagIndex.CharacterBankTab_1 (6) on; tab 1 is the bank's own
+  slots, each further tab a bank bag slot (C_Bank.ShouldUsePlayerBagsInBank) whose bag item
+  sits in container Characterbanktab (-2) slot n; C_Bank.FetchMaxNumBankTabs /
+  FetchNumPurchasedBankTabs (Character = 0); buying is StaticPopup "CONFIRM_BUY_BANK_TAB" with
+  data { bankType }; sorting C_Container.SortBank(bankType); money C_Bank.FetchDepositedMoney
+  where DoesBankTypeSupportMoneyTransfer (else the warband bank's). Container -1 is the KEYRING
+  here (0.9.0's "bank's own slots" were the keyring). The stub's Enum now has Forever's numbers.
+- Items in the bank are ContainerFrameItemButtonTemplate like the bags. Right click at the bank
+  (takeover on, out of combat, no split/link/dress-up modifier): Bags.UseAtBank =
+  C_Container.UseContainerItem(bag, slot, nil, Character), as Bagnon's Item:PreClick (CREDITS),
+  hooked on PreClick; skipped when BankFrame:GetActiveBankType() names a bank (then the game's
+  own OnClick moves it, never twice). Works both ways (bags -> bank, bank -> bags).
+- Bank bag bar: tab 1 the bank picture; bought tabs show the bag in -2 (Bags.BankBagItem:
+  GetContainerItemInfo(-2, n), else C_Item.GetItemIcon of that ItemLocation), drop/drag a bag
+  there = C_Container.PickupContainerItem(-2, n) as the game's BankItemButtonBagMixin; tabs
+  beyond the bought ones red, click = the game's question, tooltip cost from
+  FetchNextPurchasableBankTabData.
+- Bank footer: free count | "At the bank" / "As last seen: <when>" in the middle (mode hints
+  take that spot while a mode is on) | the money kept in the bank (copied too). Refreshes on
+  PLAYER_MONEY / ACCOUNT_MONEY at the bank. Window.FooterTexts() returns label, money, middle.
+- test_bank (56 checks) rewritten for the tab bank, with a bag-move check that fails on 0.9.1.
+Not seen in the game yet: whether the game's own right click reaches the hidden bank (the
+guard decides at click time either way), tab 1 always bought, the bank bag pictures from -2,
+whether Forever's character bank takes money (if not, the warband bank's is shown, or nothing).
+Next: the guild bank (the owner asked for it).
+
+**0.9.1 (2026-12-07): the gold window's version at its foot.** The owner: "move the version
+number to the bottom of the gold tracker window, next to the new session button". W.TitleBar
+takes noVersion (title alone, in every look); GoldWindow puts "v0.9.1" right of New Session.
+The other windows keep theirs by the title. test_gold checks both.
+
+**0.9.0 (2026-12-07): the bank.** The owner: "ok keepbag looks good, i want to extend it to the
+bank window as well"; chose (asked): a bank window of its own beside the bags, and the bank
+viewable anywhere as last seen.
+- Forever's bank is the Classic one (Interface\AddOns\Blizzard_UIPanels_Game\Vanilla\BankFrame.lua,
+  Gethe/wow-ui-source branch forever): the bank's own slots are container -1 (BANK_CONTAINER,
+  buttons BankItemButtonGenericTemplate), the bank bags follow the bags worn
+  (ITEM_INVENTORY_BANK_BAG_OFFSET + 1 on, NUM_BANKBAGSLOTS 6), GetNumBankSlots says how many
+  are bought, StaticPopup "CONFIRM_BUY_BANK_SLOT" buys the next, C_Container.SortBankBags sorts.
+- Window.lua is now `Make(spec)`, called twice: ns.Window (bags, as before) and ns.BankWindow
+  (spec: where "bank", KeepbagBankWindow, title "Bank", its own position `bankPosition`,
+  `bankColumns`/`bankRows` 14 x 8, its bag bar setting `bankBagBar`, pins scope "bank"
+  (`ns.char.bankPins`; Data.Pins/PinAt/Pin/Unpin take a scope), no money/gold footer: it says
+  "At the bank" or "As last seen: <when>"). The bags' header has a Bank button (the game's
+  banker tracking picture) that toggles the bank window. `/kb bank` too.
+- Bags.lua: `Bags.List(where)`, `Bags.Read(where)`; `Bags.AtBank()` (BANKFRAME_OPENED /
+  _CLOSED, and `Bags.BankOpened()` from the takeover, since the game's frame may hear the event
+  first); `Bags.SaveBank()` copies every visit to `KeepbagCharDB.bank` = { seen, bought,
+  bags = { [bag] = { size, kind, icon, name } }, items = { ["bag:slot"] = { link, id, count,
+  quest } } } (on opening, closing, PLAYERBANKSLOTS_CHANGED, PLAYERBANKBAGSLOTS_CHANGED and
+  every BAGS while there). Away, Read("bank") gives the copy: slots marked `copy`, keyed
+  "copy:bag:slot" so they never take a live button; drawn by plain frames (CopyButton: icon,
+  count, tooltip by link; can be made in combat). BANK message ("opened" / "closed" / nil).
+- Takeover.lua, as Bagnon (CREDITS): hooksecurefunc ShowUIPanel(BankFrame): its OnHide (which
+  would CloseBankFrame) taken off, the frame under a 0.001-scale frame, next frame the hidden
+  one; Keepbag's bank shows. HideUIPanel(BankFrame) hides it. The bank window's close (x,
+  Escape) ends the visit (C_Bank.CloseBankFrame or CloseBankFrame); the visit ending closes
+  the bags the bank opened (OpenAllBags(BankFrame) still runs from its OnShow; its OnHide's
+  CloseAllBags doesn't, so Keepbag calls its Close(BankFrame)). Setting `bankTakeOver` (on):
+  Options > General, "Open Keepbag's bank at a banker" (the right column moved down 22,
+  options window 422 tall); off, the game's frame gets its OnHide and parent back at the next
+  visit. "Take every pin off" clears the bank's pins too.
+- Stub: a banker (BankFrame, ShowUIPanel/HideUIPanel, GetNumBankSlots, CloseBankFrame,
+  SortBankBags, Stub.openBank/closeBank). tests/test_bank.lua (38 checks): the visit, the
+  order, buttons, free count, bag bar and buying, sort, bank pins, closing, the copy, the
+  setting off.
+Not seen in the game. To check there: the game's bank frame really stays out of sight (and
+the visit open); BankItemButtonGenericTemplate clicks and tooltips; bank bag numbers (5-10
+assumed: NUM_REAGENTBAG_SLOTS would move them); buying a slot; the copy's tooltips.
+
+**0.8.2 (2026-12-07): the gold window's own size, and collapsed to two lines.** The owner:
+"seperate slider for the gold tracking window, allow the tracking window to be collapse to two
+lines that only shows the timer and the total".
+- `goldScale` (1, 0.6-1.6): Options > Appearance > Size > "Gold window", under "Window scale"
+  (the sliders below moved down 24; the appearance reset puts it back).
+- GoldWindow.lua: a "-" button left of the x (anchored to TitleBar's spot) calls
+  `GoldWindow.SetCollapsed(true)`: the small window (`mini`, its own W.Panel, made once) shows in
+  the whole one's place (both keep `ns.char.goldPosition`, the top left corner, saved from the
+  one shown before swapping); its first line the time with a "+" (back), its second "Total"
+  and the total per hour "vendor / auction". `ns.char.goldCollapsed` keeps it per character.
+  The clock ticks in whichever is shown; Update fills only that one. Hover: the whole tracking.
+- Tests in test_gold (collapse, same place, the clock, expand, both scales).
+Not seen in the game.
+
+**0.8.1 (2026-12-07): icon size and padding.** The owner: "we need a ui scale slider for the
+size of the window. a setting for icon padding, icon size". The window scale already existed
+(Options > Appearance > Size, "Bag window", setting `scale`): renamed "Window scale", and the
+two new sliders put under it: "Icon size" (`iconSize`, 24-56, default 37) and "Icon padding"
+(`iconPadding`, 0-12, default 4); the appearance reset puts them back too.
+- Window.lua: SIZE / GAP / STEP are read by `CellMetrics()` (start of Size and of the corner
+  drag; never in combat). Every cell frame (the game's item button, back, cover, ghost) is made
+  BASE (37) wide and `SetScale(SIZE / 37)` in Place, its offsets divided by the scale (a scaled
+  frame's points are in its own units). Scaling, not resizing, because the game's item button
+  art (its slot border, count, cooldown) is drawn for 37.
+- Test: tests/test_cell_size.lua (defaults, scale and step at 30/2, the window narrower, the
+  limits).
+Not seen in the game. At small sizes the stack count shrinks with the icon.
+
+**0.8.0 (2026-12-07): sections for item types.** The owner: "i want to add the option to
+create sub sections in the bag window that shows Quest Items, Gear, Food and Drink,
+Professions", "off by default". Setting `sections` (false): Options > General > Window >
+"Sections for item types" (the Item borders block moved down 22).
+- `Layout.Category(item)`: quest (item.quest, or class 12), gear (class 2, 4), food (class 0
+  subclass 5), profession (class 3, 5, 7, 9, 19); anything else nil (stays in the main part).
+- `Layout.Arrange(slots, pins, keep)`: a slot not taken by a pin flows in only if keep(slot);
+  the rest are returned (third value). `Layout.Sections(slots, pins, columns, grouped)` with
+  grouped: the main part (other items, empty slots, pins) first, then each category on a new
+  row in CATEGORIES order, then the special bags as before; returns heads { [row] = name } for
+  every section's first row (special bags headed too, only when grouped). Main part first on
+  purpose: pins are cell numbers from the top left, so they don't move when sections come and
+  go; pins only in the main part, as before (mainTotal).
+- Window: `RowY(row)` = row x STEP + HEAD (16) for each heading on or above the row; CellPoint
+  uses it; headings are GameFontNormalSmall texts on the grid (PlaceHeads, in Place, so with
+  the cells, out of combat). Size: grid height RowY(needed) - GAP, view height
+  min(rows shown x STEP - GAP, grid height); ShowScroll works in pixels: still a row per step,
+  a row with a heading scrolls to show its heading, the last step stops at the bottom.
+  `Window.Heads`, `Window.Grid` for tests (Window.View already existed).
+- Tests: test_layout (categories, the grouped order with a pin, headings), new
+  test_sections.lua (headings, rows pushed down, window taller, scrolling, off again).
+Not seen in the game. Possible next: per-section switches, or the sections' order.
+
+**0.7.7 (2026-12-07): a line under the bag window's title.** The owner: "add a line below the
+label of Keepbag and version under it, 75% of window again". As the gold window's: 1 px,
+`W.Faint(.., 0.3)`, centred on the header at -31 (between the title and the buttons), width
+round(window width x 0.75), set with the window's size. Hidden in the Forever and Windows 95
+looks, whose title sits in their own title bar. Not seen in the game.
+
+**0.7.6 (2026-12-07): the money says what it does.** The owner: "add small text in the bag
+window, above the gold value saying Hover for tracking and below saying Right Click to reset".
+Two GameFontDisableSmall lines right-aligned with the money (`moneyAbove`, `moneyBelow`); the
+footer grew from 28 to 40 px (BOTTOM): reset hint at the bottom, money at 15, the hover hint
+above it; the free count (footer, now at 13) and the mode hint stay level with the money. The
+money's hover button now covers all three lines, as wide as the widest (`MoneyHoverWidth`, again
+whenever the money changes). Not seen in the game.
+
+**0.7.5 (2026-12-07): the marks are the game's own pictures.** The owner: "i want better pin
+and protect icons, is there an ingame icon for a padlock maybe for pin, and a better ingame
+shield icon for protect", then "also show me other options for the junk icon". Candidates were
+taken from this client's interface source (Gethe/wow-ui-source, branch forever: the atlas names
+its own XML/Lua use) and shown in the game by a temporary `/kb icons` picker (each on an item at
+the mark's real size and corner, and large; a missing atlas said so), then removed. Chosen:
+- pinned: atlas `Legionfall_Padlock` (P6); protected: atlas `ui-achievement-shield-1` (S4);
+  junk: the item icon `Interface\Icons\inv_misc_coin_01` (J10), 8% cropped off each edge
+  (its own icon border). Was: the drawn Media Pin and Shield tinted with W.MARKS, and the
+  bags' junk coin atlas `bags-junkcoin`.
+- `MarkPicture(texture, mark)` / `Tint(texture, mark)` in Window.lua do every mark (covers,
+  ghost pins, the Pin/Protect/Junk header buttons). The game's pictures keep their own colours
+  (W.MARKS and Appearance no longer tint them); a client without the atlases gets the drawn
+  pin and shield, tinted as before (tests/test_mark_fallback.lua).
+Rejected candidates, for a later change of mind: padlocks QuestSharing-Padlock,
+bankslot-icon-lock, Bags-padlock-authenticator, groupfinder-icon-lock, activities-icon-lock,
+LFG-lock, charactercreate-customize-dropdown-icon-lock, AdventureMapIcon-Lock; shields
+ui-castingbar-shield, nameplates-InterruptShield, UI-Achievement-Shield-NoPoints,
+ui-achievement-shield-2, INV_Shield_06; coins coin-gold/silver/copper,
+lootroll-toast-icon-greed-up, SpellIcon-256x256-SellJunk, activities-coindecal,
+evergreen-weeklyrewards-reward-coin, islands-queue-prop-coins, inv_misc_coin_02,
+INV_Misc_Coin_17, INV_Misc_Coin_19, UI_PlunderCoins.
+
+**0.7.4 (2026-12-07): the window's clock ticks every second.** The owner: "make the clock
+only tick every second" (after asking whether a full one-second refresh costs much: it would,
+a little, since `Gold.Summary` values every item through GetItemInfo and the auction addon).
+The window's ticker is now 1 s and sets only the time line (`Gold.Seconds`: the active seconds
+plus the time since the tracker's own clock last ticked, so the two 1 s timers' order never
+makes it skip or repeat a second) and re-fits the width; a whole `Update` runs every 5th tick
+and on every GOLD (each loot), and restarts the count. Test: the clock moves after 1 s, nothing
+is valued for 4 s, the figures at 5 s.
+
+**0.7.3 (2026-12-07): the session time as a growing clock.** The owner: "adjust the timer to
+show hh:mm:ss don't use 0s for values not there yet, just expand as seconds become minutes and
+minutes become hours". `Gold.Duration`: "45", "3:07", "1:05:09" (was "40 s" / "12 min" /
+"1 h 05 min"); only the fields after the first are padded. Tooltip and window both use it.
+
+**0.7.2 (2026-12-07): the gold window fits what it shows.** The owner: "window is going a
+little too wide, the space between the side label and the values is a little too big". 0.7.0's
+window was a fixed 280 px with the vendor column 92 px left of the auction column. Now `Fit` (on
+every update) measures the widest label, the widest vendor and auction values (headings
+included) and sizes the window to 10 + label + 14 + vendor + 14 + auction + 10, at least what
+Time and Coins need, never under 190 (title and x); the vendor column sits 14 px left of the
+widest auction value; the title line stays 3/4 of the width. Not seen in the game.
+
+**0.7.1 (2026-12-07): only from loot, and a switch for items handed over.** The owner, on
+"opening something bought or mailed counts": "i want it only from loot i think", then "maybe add
+a switch to settings, to allow items handed to you on/off".
+- `KeepbagCharDB.looted`: every counted item noted by ID (as `fished`, capped at the bags by
+  `Held`). An opening counts if the opened item is noted as looted (the note goes down), never
+  if fished, never if taken apart; anything else (bought, mailed, looted before 0.7.1) only with
+  the switch. A window whose source the game won't give: if a noted looted item left the bags,
+  count; a fished one, skip; none and the game said "item", the switch decides; never said, it
+  was a corpse or chest: count (an opening always uses an item up).
+- Setting `handedItems` (off): Options > General > Gold per hour > "Count items handed to you"
+  (options window 400 tall). On: "You receive item" lines (LOOT_ITEM_PUSHED_SELF, with or without
+  a count: quest rewards and the like) count as Loot, except while a vendor is open (purchases
+  write the same line); openings of things not looted count. The tooltip says which way it is.
+- Tests: a bought clam's pearl skipped, then counted with the switch; a quest reward counted only
+  with the switch and never at a vendor; the unnamed-lockbox case now loots the lockbox first.
+Note for the owner: clams already in the bags from before 0.7.1 aren't noted as looted, so
+opening those counts nothing unless the switch is on. Not seen in the game.
+
+**0.7.0 (2026-12-07): gathering on a line of its own.** The owner: "add a seperate line for
+things that came from herbing, skinning or mining. only the active act of mining a vein and its
+loot, collecting herbs from plants, skinning from a dead animal ... X gives me this loot, my
+profession gives me this, and it all totals into this".
+- Told by the cast, not the loot window (skinning loots the same corpse GUID; a vein is a
+  GameObject like a chest): UNIT_SPELLCAST_SUCCEEDED for "player" with Mining / Herb Gathering /
+  Skinning (IDs of every classic and TBC rank, and any spell with the name the game gives those
+  IDs: `Gold.GatherKind`), then a loot window within 3 s, makes that window `gather` (kind).
+  Its items add to `entry.gathered`, its coins to `session.gatherMoney`.
+- `Gold.Summary` splits into `loot` and `gather` ({ vendor, auction, per hour }); the totals stay
+  `vendor`/`auction`. Tooltip: Coins, then Loot (coins included) / Gathering / Total as
+  "vendor / auction", the same per hour (Total in gold). Small window: 280 px wide (was 200),
+  Time and Coins, then a "Per hour | Vendor | Auction" heading and Loot / Gathering / Total rows
+  (172 px tall); the title line stays at 3/4 (210 px).
+- The loot log now keeps each window's `gather` and the player's last spell (`spell`,
+  `spellName`): if gathering is ever missed, the log says which spell the game cast.
+Not seen in the game. Unverified: that Forever's gathering casts use these spell IDs or names
+(the log will show). The owner asked meanwhile whether trade skills or other players' loot lines
+in a city count: they don't (own "You receive loot" lines only; "You create" is not read).
+Open: opening something bought or mailed (a clam from the auction house) counts its contents;
+the owner's rule was "anything opened that was looted"; offered to close it by noting looted
+openables as fished ones are noted.
+
+**0.6.5 (2026-12-07): clam loot counts (found with the loot log).** The owner: "clam loot is
+still not counting". After a /reload, `KeepbagCharDB.goldLog` had the opening: source "item",
+item 7973 (Big-mouth Clam), 2 lines seen, kind "skip", `fished` empty. So the source was read
+right and the lines arrived; the decision was wrong: 0.6.3's `Gold.TakenApart` took every trade
+good (class 7) as prospecting/milling, and on this client a Big-mouth Clam is a trade good. Now
+only trade goods of subclass 7 (metal and stone) and 9 (herb) are taken apart, besides weapons,
+armour and anything with a gear slot; and an item known to be opened (`Gold.ToOpen`: a clam ID,
+opened before, or the tooltip line) is never taken apart. Test: the clam as class 7 subclass 8,
+mithril ore (7/7) still skipped; the old code fails it the way the game did. **0.6.3's "the
+tooltip check failed" was never confirmed either**: the log shows the class rule as what
+skipped it in 0.6.4; whether the tooltip line exists for clams is still unknown (no longer
+matters). Lesson: read the log first.
+
+**0.6.4 (2026-12-07):** the owner: "change label of the new session button as well to New
+Session", "and centre it in the window". The gold window's "Start again" is now "New Session"
+(96 px), centred at the bottom. The tooltip's hint says "Right-click: new session", and only on
+the money's tooltip (`FillTooltip(tip, noReset)`): right-clicking the small window never did
+anything. Not seen in the game yet.
+
+**0.6.3 (2026-12-07): looted clams' contents count; the window opened in combat shows its
+slots.** The owner: "seems like nothing from a looted clam being opened is being added", and
+"when I open the bag window during combat, the outer frame loads but no slots or items".
+- Clams: an opening only counted when the opened item's tooltip had the game's "<Right Click to
+  Open>" (`Gold.Openable`); on this client clams didn't pass that (unconfirmed why: the line
+  missing, or worded differently), so every clam opening was taken as "taken apart" and dropped.
+  **This, not the clam's price, was also behind 0.6.1's report**: the saved session had the
+  clams with `opened = 0` (Opened was never called), and the rate fell only because time passed.
+  0.6.1's rule (things to open count nothing themselves) stays; it was not the cause. Now: loot
+  from an item counts unless that item was fished (noted), or is gear / weapon or armour class /
+  a trade good (`Gold.TakenApart`: disenchanting, prospecting, milling). Things to open
+  (`Gold.ToOpen`): the tooltip line, or opened before (`KeepbagDB.openables`, learned at each
+  counted opening), or a known clam ID (5523, 5524, 7973, 15874, 24476). Fishing now notes every
+  item it brings (`KeepbagCharDB.fished`), not only tooltip-openable ones, so a fished clam is
+  still left out.
+- `KeepbagCharDB.goldLog`: the last 40 loot windows (time, source kind and item, fishing, the
+  decision, lines seen), to read after a /reload when a count looks wrong. Read this before
+  guessing next time.
+- Combat: the buttons are only placed out of combat (`Place`), and were first placed on the first
+  opening out of combat, so a session's first opening in combat showed no slots until combat
+  ended. Now `Window.Layout()` places everything with the window closed: at login (Prepare), and
+  0.5 s after any change while closed (`Window.Soon`), and after combat. Only a change to the bags
+  during that same combat still waits. `test_combat_open.lua` (fails without the fix).
+Not seen in the game yet.
+
+**0.6.2 (2026-12-07):** the owner: "in the gold tracking window add a line seperator between the
+title and version and the tracking values. not the full width of the window say 75% width". A
+1 px line (`W.Faint`, 0.3: the look's own faint shade, dark in Windows 95), 150 of the window's
+200 px, centred, 7 px above the first value; the values moved down 8 px, the window 8 px taller.
+Not seen in the game yet.
+
+**0.6.1 (2026-12-07): things to open count nothing themselves.** The owner: "i opened a clam
+and received two pearl and it seemed the per hour income dropped by around 1g"; the clams were
+looted, not fished. 0.6.0 counted a looted clam at its own (auction) price and, once opened,
+swapped that for its contents (Keepnet's rule for opened catches): a clam priced above its pearls
+lowered the figure. Now an openable item (`Gold.Openable`) counts nothing, opened or not; only
+what comes out counts, so opening only ever adds. The tooltip says "N still to open". The price:
+an unopened lockbox that gets sold never counts. (My first guess, fishing loot counted by mistake,
+was wrong: Raw Spotted Yellowtail and Fish Oil in that session came from mobs; fishing detection
+was not changed.) Test: a clam the auction prices at 2g, with a 25s pearl. Seen in the game: not yet.
+
+**0.6.0 (2026-12-07): gold per hour from loot.** The owner: "track gold income per hour.
+everything looted, based on actual vendor value, auctioneer value, anything opened that was
+looted and was not fished up". Chosen by the owner when asked: a session from login that
+survives /reload, clock paused while AFK, reset by hand; vendor and auction values side by
+side; shown in a tooltip. Then: "if you hover over the amount of money in the bags, the
+tracking is displayed. add an option to toggle a small window"; "in settings add the option to
+select whichever auction addon the person is using".
+- `Prices.lua`: Keepnet's, copied and trimmed (no session rows), caller "Keepbag". Settings under
+  Keepnet's names: `priceSource` ("auto" default), `auctionCut` (off, no switch in the options).
+- `Gold.lua`: reads the game's loot lines (`CHAT_MSG_LOOT` "You receive loot", with or without
+  a count; `CHAT_MSG_MONEY` "You loot" / "Your share of the loot"), so fast loot, rolls and
+  master loot count, quest rewards ("You receive item") don't. Each line goes to the loot window
+  open (or closed less than 1 s ago): fishing (`IsFishingLoot`) never counts, openable items it
+  brings are noted in `KeepbagCharDB.fished` by item ID (kept across sessions, capped at what is
+  in the bags); a window from an item ("Item-" GUID) counts only if the game calls the item
+  openable (its tooltip's "<Right Click to Open>") and it is not a noted fished one; a window
+  whose source isn't known yet holds its lines until the game says (a later sending) or, 2 s
+  after closing, the bags say (a noted fished item left: skip). Opening an item looted this
+  session takes it out of the values (its contents count instead). Session in
+  `KeepbagCharDB.gold` = { started, active seconds, money, items[itemKey] = { id, link, count,
+  opened } }; values worked out when shown (prices move; items not yet cached get a price later).
+  New session on PLAYER_ENTERING_WORLD with isInitialLogin; clock = 1 s ticker, skipped while
+  `UnitIsAFK`, a gap counted up to 60 s.
+- Shown: the money on the bag window's bottom line has a hover (tooltip: time, coins, both
+  totals, both rates, top 5 items, unpriced count, price source; right-click starts again);
+  `UI\GoldWindow.lua` (setting `goldWindow`, off by default; Options > General > Gold per hour,
+  or `/kb gold`; movable, place in `KeepbagCharDB.goldPosition`, updates on loot and every 5 s,
+  hover = the same tooltip, "Start again" button). Options: "Prices from" drop-down
+  (`Prices.Choices`) and an "In use: ..." line (orange when the chosen addon isn't loaded).
+  Options window 50 px taller (380).
+- Tests: `test_gold.lua` (47 checks); the stand-in game got loot windows (`Stub.loot`), loot and
+  money lines, item counts, sell price and bind type from GetItemInfo, openable tooltips, AFK.
+Not seen in the game. To check: that Forever sends CHAT_MSG_LOOT / CHAT_MSG_MONEY in the
+English wording (the patterns come from the game's own LOOT_ITEM_SELF etc., so other languages
+should work too); a clam fished then opened; a lockbox from a mob opened; disenchanting not
+counted; the small window in each look (title bar fits?); the tooltip's coin pictures.
+
+**0.5.0 (2026-12-07): bag order, the game's Clean Up, kind outlines.** The owner: "the order of
+bag slots is pretty chaotic. i think each bag should be loaded and displayed in sequence. pretty
+much how the normal game does. just allowing the pinning of items." Then: "also, add back the
+outline around the slots for each bag type."
+- The window shows bag order: the backpack's slots, then bag 1's, and so on, each slot where it
+  really is (`Layout.Arrange(slots, pins)`). Pins stay as they were: one stack of the item in
+  its cell, the other slots flowing round the pins in bag order; kept (ghost) cells unchanged.
+  Special-kind rows unchanged, bag order within each.
+- The saved display order is gone (`KeepbagCharDB.order` dropped on load, `Data.Order/SetOrder`
+  removed), with `Layout.Sort`/`Layout.Before` and the "Sort on every change" option
+  (`autoSort` dropped on load). This replaces the 0.1.0 "display-only order" design below.
+- The Sort button (and `/kb sort`) calls the game's own Clean Up Bags, `C_Container.SortBags`
+  (in Forever's interface source: the documentation and the bag menu's "Clean Up Bags" entry
+  in Mainline `ContainerFrame.lua`). It really moves the items, so the window, in bag order,
+  still matches the bags. If the client lacks it, chat says so. My choice: a display-only sort
+  would have brought back the same mismatch with the real bags. Pinned items are not moved by
+  the game's sort, but Keepbag still shows them in their cells.
+- The outline: before 0.2.2 a special bag's cell had its border in the kind's colour; it went
+  with the tints. Now each special slot's cover has `kindEdge`, a 1 px line in `W.KINDS` just
+  outside the cell (in the 4 px gap between cells), so it shows round full slots too and never
+  meets the quality border inside the cell's edge. Faded bag icons stay.
+Tests updated: `test_layout.lua` rewritten for bag order, the window tests check bag order,
+Sort -> SortBags, and the outlines. Seen in the game: the owner, "that works well thanks"
+(2026-12-07). Not singled out: Sort in combat, the outline on every look.
+
+**0.4.2 (2026-12-06): the money on the bottom line.** The owner asked for "a line at the
+bottom, same height as the slot count, showing how much money a character has". The window
+already had one (right end of the footer) but a capture of the game showed nothing there:
+it was `GetCoinTextureString(GetMoney())` behind an `if GetCoinTextureString`, so most likely
+that function is missing on Forever (unconfirmed; the stand-in had it, so tests never saw
+it). Now `Window.MoneyText(copper)` builds "12[g] 34[s] 56[c]" with
+`Interface\MoneyFrame\UI-Gold/Silver/CopperIcon` (coins at 0 left out, 0 copper when broke),
+and PLAYER_MONEY refreshes the footer while the window is open (before, only bag changes
+did). The stand-in no longer has GetCoinTextureString. `test_money.lua`. Seen in the game:
+the owner, "yep works" (2026-12-06).
+
+**0.4.1 (2026-12-06):** BugSack: "[ADDON_ACTION_BLOCKED] AddOn 'Keepbag' tried to call the
+protected function" from `ShowCover` -> `pcall(cover.SetPassThroughButtons, cover)` when B
+opened Keepbag in combat (0.4.0's key button runs Window.Toggle at once; pcall does not
+silence a blocked action). Now SetPassThroughButtons is only called when the cover's choice
+changes, and never in combat (COMBAT_OVER's refresh applies it). The stand-in now refuses it
+in combat; tests cover B in combat and the vendor guard's pass-through.
+
+**0.4.0 (2026-12-06): Keepbag takes the bag keys.** The owner chose this fix for the
+QuestJunkSweeper stall (below) over turning off its bag marks or only reporting it. Every key
+bound to OPENALLBAGS, TOGGLEBACKPACK, TOGGLEBAG1-5, TOGGLEREAGENTBAG, TOGGLEKEYRING gets an
+override binding to `CLICK KeepbagToggleButton:LeftButton` (UI\Takeover.lua), so a key press
+runs none of the game's bag functions or anyone's hooks on them. Re-applied on UPDATE_BINDINGS
+(only when the keys really changed: overrides fire that event too), on SETTINGS (off = keys
+given back), after combat (never set in combat). The key button toggles once per press
+whether the binding clicks on key down, up or both. Vendors/mailbox still call OpenAllBags,
+so QuestJunkSweeper still walks then. Its green checks on Keepbag's buttons need one walk per
+session (Keepbag's buttons are permanent): unverified whether they still show. An issue draft
+for its authors was written (kept outside this repo since 2026-12-07; the owner posts it). Seen in the game: the
+owner, "b opens instantly" (2026-12-06). Still unchecked: vendor/mailbox openings (expected to
+stall while QuestJunkSweeper walks), its green checks on Keepbag's buttons.
+
+**0.3.5 (2026-12-06):** the owner: "the game hitches when bags are opened (it is not just
+ours), can you see if you can figure out what is causing that?" Static look first: of the
+installed addons, ForeverForge (repins the game's bag frames on `UpdateContainerFrameAnchors`),
+RXPGuides 4.11.42 (`InventoryManager`: hooks ToggleAllBags/ToggleBag -> `InitializeBags`, which
+only schedules work until its junk icons exist), QuestJunkSweeper, Mastercraft, MoveAny,
+ForeverMail, Postbox and Auctionator touch the bags; nothing conclusive from reading. So
+`/kb hitch` (Core.lua): a minute of every frame's time; per opening/closing (the game's bag
+functions, whoever calls them) the slowest frame in the next second, with `C_AddOnProfiler`'s
+LastTime for all addons, the whole game tick, and the top addons (that frame and the next).
+Chat summary + `KeepbagDB.hitch` (read from the account's SavedVariables\Keepbag.lua after a
+/reload). Waiting for the owner's run.
+
+**0.3.6 (2026-12-06), the owner's first run** ("every close and open hitches it"; Glass look,
+Keepbag taking over): 8 toggles, each one's slowest frame 730-830 ms (normal frame 13 ms),
+with all addons' Lua in that frame only 0.1-0.2 ms; most toggles had a second 740-840 ms frame
+about 1.0-1.1 s later, also with ~0 addon time. The frame after an opening showed Keepbag's
+own Lua at 15-30 ms (its refresh: worth trimming later, but not the stall). So the stall is
+not addon Lua. Ruled out by reading: Mastercraft's `collectgarbage("collect")` (only after an
+AH scan); memory-count calls in Altoholic/DataStore options (only when their pages open).
+Next: `/kb hitch test` toggles the bags itself 6 times, timing ToggleAllBags through
+`C_AddOnProfiler.MeasureCall` (all Lua of an opening, the game's included) and listing the
+>= 100 ms frames in the next 1.5 s with their offset and Lua memory (`KeepbagDB.hitchTest`).
+Slow call = Lua (game bag code or a hook); quick call + slow frame = outside Lua.
+
+**0.3.7, the owner's `/kb hitch test`:** the ToggleAllBags call itself took 747-827 ms every
+time (open and close alike), making 3.7-6.0 MB of Lua garbage per call; Lua memory 578 ->
+616 MB over the run (rising, no collection). The slow frame came 11-45 ms after the call (the
+call's own frame), and a second 732-872 ms frame 992-1057 ms after, with no call of ours then.
+So it is Lua inside the call, and (from the first run) not addon Lua by the profiler: the
+game's own bag code, or something it calls. `/kb hitch parts` (0.3.7) times the pieces on
+their own: Keepbag's window, backpack, each bag, the EventRegistry "ContainerFrame.OpenAllBags
+/ CloseAllBags" messages, UpdateContainerFrameAnchors, OpenAllBags/CloseAllBags.
+
+**0.3.8, the owner's `/kb hitch parts`:** OpenBackpack 828 ms (4.1 MB made; slow frames +38 ms
+and +1047 ms), OpenAllBags 773 ms (it includes the backpack); every other bag 1.6-5.3 ms to
+open (keyring shows as bag -1 on this client), every close 0-0.2 ms; the EventRegistry
+messages and UpdateContainerFrameAnchors 0-0.1 ms; Keepbag's window 32 ms to show (2.8 MB:
+trim later), 0.9 ms to hide. So: only the backpack's opening. Backpack-only code in Forever's
+ContainerFrame.lua: `IsAccountSecured()` in its size, the currency tracker
+(BackpackTokenFrame, Camelot Blizzard_TokenUI), the search box, money frame, portrait.
+`/kb hitch backpack` (0.3.8) opens it and times each ContainerFrame_GenerateFrame step on the
+backpack's frame plus those, twice each (`KeepbagDB.hitchBackpack`).
+
+**0.3.9, the owner's `/kb hitch backpack`:** OpenBackpack 732 ms (4.1 MB), but every step of
+ContainerFrame_GenerateFrame on the backpack's frame 0-3.2 ms (Update 3 ms, UpdateItems 2.5),
+IsAccountSecured 0, currency tracker 0.1, search box 0, UpdateContainerFrameAnchors 0.1. So
+the time is in the route: OpenBackpack -> ToggleBackpack -> ToggleBag(0) ->
+ToggleBag_Individual, which alone asks `CanAutoSetGamePadCursorControl(true)` (and may call
+`SetGamePadCursorControl(true)`); the other bags open through OpenBag_Individual, which
+doesn't. No GamePad CVars in Config.wtf (defaults). `/kb hitch gamepad` (0.3.9) times that
+question alone and the backpack opened by OpenBag(0) vs ToggleBag(0), and saves the gamepad
+CVars (`KeepbagDB.hitchGamepad`).
+
+**FOUND (0.3.9 run):** CanAutoSetGamePadCursorControl 0 ms; OpenBag(0) 4-8 ms, ToggleBag(0)
+728-744 ms. Same game code, so the cost is a hook: **QuestJunkSweeper 0.5.2** (CurseForge
+1799338, GPL-3.0, forgejo.speakspeak.net/helmet/wow-QuestJunkSweeper) hooks OpenAllBags,
+OpenBackpack, ToggleAllBags, ToggleBackpack, ToggleBag (not OpenBag) -> `Q.OpenBagDiscovery`
+-> `Discover` (Bags.lua ~1084): walks EVERY frame with EnumerateFrames (up to 50000, a `seen`
+table = the 3.7-4 MB), and with budget 2 again after `DiscoveryAfter(1)` = the second freeze
+~1 s later. It walks when `GenericNeeded()` (Bags.lua ~1361) is true: a catalogued bag addon is
+loaded, or a discovered candidate button has no reader/native container (Keepbag's buttons,
+once found), or no native bag frame is visible (Keepbag hides them). It has reader
+integrations only for BetterBags, AdiBags, Baganator, EllesmereUIBags; no public API for
+others. Its `Q.options.mark = false` (bag marks off) skips the walk. My earlier "not addon
+code" (from the profiler's per-tick LastTime) was wrong: that reading missed the hook's time;
+MeasureCall around the whole call is what caught it.
+
+**0.3.3 (2026-12-06):** the owner: "the coin icon is too basic", "see if you can find an
+ingame icon for it". The junk mark and the Junk button now use the game's own junk coin, atlas
+`bags-junkcoin` (the template's `JunkIcon`, Forever's Mainline `ContainerFrame.xml`), 15 px in
+the cell's top left where the game puts it. `Media\Coin.tga` only stands in when
+`C_Texture.GetAtlasInfo` doesn't know the atlas. Seen in the game after a /reload: the owner,
+"looks good" (2026-12-06, the first time Keepbag ran in the game; WoW had not been restarted
+before). The rest of the in-game checklists below are still unconfirmed one by one.
+
+**0.3.2 (2026-12-06):** the owner: "the addon should automatically detect default junk items
+and mark them accordingly". It already did (every grey since 0.1.0; the owner had not seen it:
+the game had not been restarted since Keepbag was first installed). Now the rule is exactly
+the game's (`Data.GameJunk`: quality Poor and not `hasNoValue`, from
+`ContainerFrameItemButtonMixin:UpdateJunkItem`, which is also what "Sell junk" sells): a grey
+that can't be sold is no longer junk unless marked by hand. Hand marks still win either way.
+
+**0.3.1 (2026-12-06):** the owner: "remove the ellesmere look". `UI\Adopt.lua` deleted, the
+look and every `ns.Adopt` call gone from Look/Native/Options, its CREDITS row removed. A saved
+`theme = "ellesmereui"` becomes "forever" (what it was built on) in `Migrate`, as Keepnet did
+for its old ElvUI look. Don't bring it back unasked.
+
+**0.3.0 also has (asked while the looks were being ported):** "make the bag bar also hidable in
+the window. use a downward facing arrow to collapse it, with an upward one to pop it back up";
+"the buttons in the bar, sort, pin, protect, junk, we need icons for them instead of just words.
+the options button should be a cog". The arrow (`Media\Arrow.tga`, flipped by tex coords for
+up) sits left of the search box and flips `settings.bagBar`, the same setting as the Options
+check. Header buttons are 30x22 with a 16 px picture: `Media\Sort.tga` (new, bars), and the
+marks each mode sets (pin and shield in their mark colours, repainted on THEME; coin in its
+gold); Options is the game's `Interface\Buttons\UI-OptionsButton` cog, as Keepnet's live panel
+uses. Names are in the tooltips. Unseen in the game: how the pictures sit on Forever's and
+Windows 95's buttons.
+
+**0.3.0 (2026-12-06): Keepnet's looks.** The owner's ask from 0.2.0: "theming options, the same
+as keepnet". Keepnet's whole look engine is in: `UI\Look.lua` (was the slim copy; now
+Keepnet's `Widgets.lua`, still `ns.Look`), `UI\Round.lua`, `UI\Retro.lua`, `UI\Native.lua`,
+`UI\Adopt.lua`, and `Media\RoundFill4/8`, `RoundRing4/8`, `GlassShadow8.tga` copied unchanged.
+Same look keys, schemes, names, defaults and behaviour as Keepnet (look "keepnet", scheme
+"keepnet", Overpass; colours change at once, another way of drawing asks for a /reload through
+`KEEPBAG_RELOAD_FOR_THEME`). The options window now has two tabs: General (as before, less
+Size) and Appearance (Keepnet's tab less the live-panel parts: look, colours, accent + swatch,
+"Windows" opacity / Glass tint, Size of the bag window, thin borders, font, reset).
+Decisions:
+- Settings under Keepnet's names (`theme`, `schemes`, `accentMode`, `accentColor`,
+  `windowOpacity`, `glassWindow`, `borders`, `font`). Keepbag's item border style moved from
+  `borders` to `itemBorders`; `Data.Load` moves an old word value across (tested).
+- Both Keepbag windows are group "window": one opacity setting for both (Keepnet's second,
+  the live panel's, has no use here). Size stays Keepbag's own `scale` (bag window only),
+  shown on the Appearance page as Keepnet shows its size there.
+- Cells, ghosts' cells and the bag bar are skinned as item slots (`kind = "slot"`), the
+  windows as "window". Cell colours now come from the look (PaintBack only draws the bag
+  icon); `Window.Repaint` on "THEME" repaints the pin marks, the picked item's edge, the hint
+  and the bag bar's kind edges.
+- Forever and Windows 95 bring their own title bar: `W.TitleBar(window, title, onClose,
+  holder)` puts the title there, and `W.ChromeTop(window)` (22) moves the bag bar and header
+  down. In Windows 95 a mode button stays pressed in (Keepnet's `Retro.Latch`) instead of the
+  accent line.
+- Keepbag's own pieces kept on top of Keepnet's: `W.Toggle`, `W.Grip` (dots via `W.Faint`),
+  `W.TitleBar`, `W.Movable`, `W.EditBox(parent, width, placeholder, onChange)` (built on
+  Keepnet's text box, now `W.TextBox`, so it is the game's own in Forever), `W.MARKS`,
+  `W.KINDS`. Left out as unused: Keepnet's table, column heading, item button, menu, bar
+  filling. `W.IconButton` kept (for the header's coming icon buttons).
+- Retro tries `Media\W95FA.otf` as Keepnet does; neither addon bundles it (falls back to the
+  game's Arial Narrow).
+Not seen in the game (offline tests only, `test_looks.lua`): everything above. Worth a look:
+the Forever window's title bar height against the 22 px offset; the native close button;
+the native tabs hanging under the options window; Glass cells (9 % white patches) over a bright
+scene; Windows 95 cells (sunken) with the game's item buttons on top; EllesmereUI untested
+without the suite.
+
+**0.2.2 (2026-12-06):** the owner: "instead of tinting the slots by the colour for reagent/ammo
+etc etc. there are icons ingame i think which can be used". Forever's own combined bag
+(Camelot `ContainerFrame.lua`: `ShouldUseBagIconForEmptySlot` = `IsCombined()`) shows the bag's
+own icon, desaturated and dimmed, in its empty slots; Keepbag now does the same for special
+bags only (normal bags stay plain, else every cell would carry a backpack). Tints removed from
+cells; W.KINDS still colours the bag-bar borders. Also "search should be names only": it
+already was (decision confirmed, no change).
+
+**0.2.1 (2026-12-06):** the owner: "the reagent and quiver bag slots, should always be the last
+rows regardless of the layout selected". `Layout.Sections`: normal bags fill the window (pins
+and sort as before); then each special kind (Bags.KINDS order: reagent, profession, soul,
+quiver, ammo, keyring) gets its own rows, each starting a new row, slots in the window's order
+within it. Applied to every special kind, not only reagent and quiver (my reading: same reason
+for all of them). Pins can't go into, or come from, those rows (chat says why). Offline tests
+pass; not seen in the game.
+
+**0.2.0 (2026-12-06): built on the owner's asks the same day, after "ok that looks good" for
+0.1.0 (only its screenshots/description seen, not the game). Offline tests pass (109 checks);
+NOT seen in the game.** Asks, in order: "a proper options window, not the dropdown. a minimap
+icon, a listing under options > addons which opens the settings window"; "a search ... text bar
+at the top right ... dims every icon except what matches ... live and not wait for complete
+words"; "scalable with a drag pin, which also adjusts columns and rows on the fly"; "the option
+to make the item colours more visible ... glow/thickness increase"; "above the name ... a
+version of the bag bar in our own colours (with a setting toggle it on and off) ... click a
+specific bag it gets removed as visible or added as visible"; "the slot icons should have a
+differentiation for what is normal bags and what are reagent bags, quivers and keyrings";
+"theming options, the same as keepnet" (NOT done yet: next); "the blizzard bag bar should be
+hidden as well".
+
+What 0.2.0 has (details in the code's comments):
+- `UI\Options.lua`: the options window (Window: cells across, rows shown, size, search box,
+  bag bar; Item borders: Game's / Thick / Glow + thickness; Behaviour: bag key, sort on every
+  change, buy back, hide the game's bag bar, minimap button; Pins: take every pin off). A page
+  under Options > AddOns (Settings.RegisterCanvasLayoutCategory, present on this client) with
+  a button that closes the game's settings and opens Keepbag's.
+- `Minimap.lua`: Keepnet's minimap button, adapted (left: bags, right: options; LibDBIcon when
+  someone else loaded it). Addon-menu entry in the TOC. Icon: `Media\Icon.tga` (a pouch with a
+  gold shield, Keepnet's icon colours; `tools\make_art.py`).
+- Search: substring of the item name, case-insensitive, every keystroke; non-matches (and
+  empty slots) at 22% alpha; cleared when the window closes. Name only (not type): typing
+  "cloth" would otherwise light every cloth armour too; easy to add if wanted.
+- Sizing corner: width -> columns (6-24), height -> rows shown (2-40), live; the window is then
+  held by its top left. More rows than shown: the grid is in a ScrollFrame, the wheel scrolls
+  by a row, a thin accent bar shows where.
+- Bag bar: `Bags.List()` incl. the keyring (when `C_ActionBar.ShouldShowKeyring()`); click
+  hides/shows a bag (`KeepbagCharDB.hiddenBags`); hover dims other bags; dropping a bag/item
+  calls `PutItemInBag(invSlot)` / `PutItemInBackpack()`, dragging calls `PickupBagFromSlot`
+  (unproven on this client).
+- Kinds: `Bags.Kind` from `GetContainerNumFreeSlots`' family flags (1 quiver, 2 ammo, 4 soul,
+  256 keys, other = profession) + reagent bag + keyring. Empty cells tinted, sort groups the
+  empties by kind (normal first). Free count = normal bags; tooltip lists each kind.
+- Item borders: four strips on the cover in the quality colour (uncommon and up) or quest gold;
+  "glow" adds `Media\Glow.tga` (additive). Default stays "game".
+- The game's bag bar (`BagsBar`) under the hidden frame while "Hide the game's bag bar" is on
+  (default); back at once when turned off; only out of combat.
+
+To see in the game, on top of 0.1.0's list: the minimap button and its two clicks; Options >
+AddOns > Keepbag; the options window's sliders and boxes; search while typing; dragging the
+corner; the wheel; the bag bar (icons right? keyring icon?); putting a bag on through it; that
+the game's bag bar is gone and Edit Mode doesn't complain; thick/glow borders.
+
+**0.1.0 (2026-12-06): the first build. Bags only. Passes the offline tests; NOT yet seen in the
+game.** The owner: "create a new addon for wow call it keepbag for now. combine all bags, into a
+single window. start with the look that is the default keepnet look. I want a sort function,
+the option to lock items into a specific spot in the window. mark gear as protected/unprotected,
+to prevent it from selling by mistake. markers for what is junk items." Then: "we will first make
+the bags work, then we will expand to bank and guild bank".
+
+To see in the game (first run):
+- The bag key and the bag buttons open Keepbag, not the game's bags; a vendor opens it and
+  closes it again; bags opened by hand stay open after the vendor.
+- Items show with their icons, counts, quality borders, cooldowns, quest marks, new-item glow;
+  right-click uses, at a vendor sells; drag and drop, split stacks (Shift-click) work; using a
+  potion from it in combat works (no "action blocked").
+- The game's own bags never show (also after a full-screen window such as the world map).
+- Sort, Pin, Protect, Junk as described in README.
+- At a vendor: right-click on a protected item says it is protected and doesn't sell; the left
+  click still picks it up. A protected item sold some other way should be bought straight
+  back: easiest test is to protect a grey item and press the vendor's own "Sell junk" button.
+- The empty-slot look: Keepbag hides the game's slot frame (NormalTexture) and draws its own
+  cells; whether the game's empty-slot picture still shows is unknown.
+
+Open questions:
+- Does `BuybackItem` work from an event without a click on this client? The wiki lists no
+  restriction and BagItemLock says it does this; unproven here. If it is blocked, chat says
+  the item is on the Buyback tab.
+- `SetPassThroughButtons` (left clicks pass the vendor guard): if this client refuses it, the
+  guard takes left clicks too (the protected item can't be picked up at a vendor). Harmless.
+
+## Design (0.1.0)
+
+**One window, display-only order** (replaced in 0.5.0 by bag order and the game's Clean Up
+Bags; kept here for the history). Every bag slot has a cell; `Layout.lua` decides which. The
+real items never move: sorting is a new order of slot names (`KeepbagCharDB.order`), so it is
+instant, works in combat and has none of the item-by-item shuffling of a real sort (which also
+fights the server and other addons). The cost: the game's bags and other bag addons still see
+the real order. Between sorts the order is kept, so the window behaves like a bag (a sale
+leaves a gap where the item was, loot lands in an empty cell). "Sort on every change" is an
+option (off by default: items jumping while you loot is the usual complaint about always-sorted
+bags).
+
+**Pins** ("lock items into a specific spot"): item key -> cell, per character. One stack of the
+item is always shown in its cell; sorting flows round it. With none in the bags, the cell is
+kept and shows the item faded ("ghost"), so the spot stays reserved. Other stacks of a pinned
+item flow like any item (my choice; simplest to explain). A pin past the end of the grid makes
+the grid longer, with blank gaps. One pin per cell.
+
+**Marks are by kind of item** (`Util.ItemKey`): item ID, plus the random-suffix number (the
+link's 7th field) when there is one, so "of the Bear" and "of the Eagle" are told apart. Enchant,
+gems and level-at-drop are left out so enchanting or levelling doesn't lose a mark. So
+protecting one copy protects every copy. Marks (protected, junk) are account-wide in
+`KeepbagDB`; pins and order per character in `KeepbagCharDB`. Junk = grey, plus marked, minus
+kept greys, minus protected.
+
+**Marking by modes, not modifier clicks.** Pin / Protect / Junk are toggle buttons. While one is
+on, Keepbag's own cover over every button takes the clicks, so nothing can be used or sold by a
+marking click, and Keepbag never has to touch the game button's click code (which would taint
+item use in combat).
+
+**Protection, two guards** (`Protect.lua`): (1) at a vendor the cover over a protected item takes
+the clicks (left clicks passed through where the client allows) and says why; (2) any protected
+item that appears on the buyback list during this visit is bought back at once
+(`BuybackItem`), whatever sold it. Items already on the list when the vendor opened, or
+protected after being sold, are left alone. Needs enough money (it is the price it sold for).
+The game's "Sell junk" button (`C_MerchantFrame.SellAllJunkItems`) can't be stopped by any addon;
+guard 2 covers it.
+
+**Buttons** (research 2026-12-06, see CREDITS): the game's own `ContainerFrameItemButtonTemplate`
+(an `ItemButton`), parented to a plain frame per bag whose ID is the bag (the template's
+`GetBagID` reads `self.bagID or self:GetParent():GetID()`); `SetID(slot)`. Never set `.bagID` or
+override a method: the client's own comment says bagID set from addon code taints item use.
+Every button is made at login and stays its slot's for good (Bagnon's fix for "action blocked"
+on Forever). Drawn with the same calls in the same order as the game's own bags
+(`ContainerFrameMixin:UpdateItems`), minus the game's junk coin.
+
+**Take-over** (`UI\Takeover.lua`): the bag functions are followed with `hooksecurefunc`, never
+replaced; the game's bag frames go under a hidden frame, and again after
+`ContainerFrame_SetFullScreenFrame`/`_Clear` (the client reparents them there). A toggle
+outweighs the opens/closes it makes on the way; `CloseAllBags(frame)` only closes what that
+frame opened (as the game does).
+
+**Look**: Keepnet's default look only (flat, scheme "Keepnet", Overpass), in `UI\Look.lua`, a
+slim copy of Keepnet's `Widgets.lua`. Since 0.3.0 all of Keepnet's looks (see RESUME HERE);
+a change to Keepnet's look engine can be carried over file by file (names: `ns.Widgets` ->
+`ns.Look`, `keepnet...` frame fields -> `keepbag...`, Keepnet's `W.EditBox` -> `W.TextBox`).
+
+**Not in 0.1.0**: bank, guild bank (next, after the bags work), keyring (Forever has one:
+`C_ActionBar.ShouldShowKeyring()`, bag -2), search, a sell-junk button (the owner uses
+JunkSellerForever), new-item highlight beyond the game's glow, equipment-set protection.
+
+**The owner's other bag addons**: LazyBags (combined bag + "drag-to-protect socket" + auto-sell,
+All Rights Reserved) was in the AddOns folder at the start of this session and gone minutes
+later; the owner pointed at it for its protection feature. JunkSellerForever (sells greys,
+Alt-click keep/force) is installed: it sells greys, so a grey the owner protects would be sold
+by it and bought back by Keepbag; better to also keep such an item in JunkSellerForever.
+
+## Log
+
+- 2026-12-07: 0.10.1 + 0.10.2: Alt + right-click moves every stack of an item (bank, guild bank).
+- 2026-12-07: 0.10.0: the guild bank window (one tab at a time, copies per guild, Options > Banks).
+- 2026-12-07: 0.9.4: bags opened before the bank stay open.
+- 2026-12-07: 0.9.3: the bank's own scale, icon size and padding (Options > Banks).
+- 2026-12-07: 0.9.2: the bank remade for Forever's tab bank (right click in and out, money); bags follow moves again.
+- 2026-12-07: 0.9.1: the gold window shows its version at the foot, beside New Session.
+- 2026-12-07: 0.9.0: the bank: its own window at a banker, and anywhere as last seen.
+- 2026-12-07: 0.8.2: gold window: own size slider, collapses to two lines.
+- 2026-12-07: 0.8.1: icon size and padding sliders beside the window scale.
+- 2026-12-07: 0.8.0: sections for item types (Quest Items, Gear, Food and Drink, Professions), off by default.
+- 2026-12-07: 0.7.7: a line under the bag window title (3/4 wide).
+- 2026-12-07: 0.7.6: "Hover for tracking" / "Right Click to reset" round the money.
+- 2026-12-07: 0.7.5: pin, protect and junk marks are the game's own padlock, shield and coins.
+- 2026-12-07: 0.7.4: the gold window clock ticks every second (figures still every 5 s).
+- 2026-12-07: 0.7.3: session time as a growing h:mm:ss clock.
+- 2026-12-07: 0.7.2: the gold window sizes itself to its figures.
+- 2026-12-07: 0.7.1: openings count only of looted items; switch for items handed over.
+- 2026-12-07: 0.7.0: gathering (mining, herbalism, skinning) on a line of its own.
+- 2026-12-07: 0.6.5: clams are trade goods here; only ore and herbs count as taken apart.
+- 2026-12-07: 0.6.4: New Session button, centred.
+- 2026-12-07: 0.6.3: looted clams count; slots laid out before an opening in combat; loot log.
+- 2026-12-07: 0.6.2: a line under the gold window's title.
+- 2026-12-07: 0.6.1: things to open count nothing themselves, only their contents.
+- 2026-12-07: 0.6.0: gold per hour from loot (see RESUME HERE). New test `test_gold.lua`.
+- 2026-12-07: 0.5.0: bag order, Sort = the game's Clean Up Bags, kind outlines (see RESUME HERE).
+- 2026-12-06: 0.3.0: Keepnet's looks (ported by a background agent, reviewed), header pictures,
+  bag-bar fold arrow. New test `test_looks.lua`.
+- 2026-12-06: 0.3.0 (see RESUME HERE). New test `test_looks.lua` (each look built after a
+  reload, scheme changes recolouring the bag window, the reload question, the Appearance page);
+  the stand-in game got colours, the game's templates, the colour picker, the reload popup and
+  `Stub.reload()`. `test_window_v2.lua` uses `itemBorders`.
+- 2026-12-06: 0.2.0 (see RESUME HERE). New test `test_window_v2.lua`.
+- 2026-12-06: 0.1.0 built. Tests: `test_layout.lua` (sorting, pins, ghosts, bags changing),
+  `test_window.lua` (the whole addon in the stand-in: modes, marks, vendor guards, buyback,
+  take-over, combat, columns).

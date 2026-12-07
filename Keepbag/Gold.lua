@@ -1,0 +1,735 @@
+-- Keepbag: gold per hour from loot (0.6.0). The owner: "track gold income per hour. everything
+-- looted, based on actual vendor value, auctioneer value, anything opened that was looted and
+-- was not fished up". Shown in the tooltip of the money on the bag window's bottom line, and in
+-- a small window of its own when the options turn it on (UI\GoldWindow.lua).
+--
+-- What counts:
+--   * Coins looted: the game's "You loot ..." and "Your share of the loot is ..." lines.
+--   * Items looted: the game's "You receive loot: ..." lines (so fast loot, rolls won and
+--     master loot all count). Quest rewards, things made, bought or sent by mail are other
+--     lines ("You receive item", "You create") and don't count.
+--   * Fishing never counts (Keepnet counts it): a loot window the game calls fishing loot
+--     (IsFishingLoot) is left out, coins and items.
+--   * Things opened (a clam, a lockbox, a trunk): what comes out counts if the thing was looted
+--     (KeepbagCharDB.looted, noted like the fished ones, 0.7.1), never if it was fished up.
+--     Things bought or sent, and items handed over ("You receive item": quest rewards), count
+--     only with Options > "Count items handed to you" (never at a vendor: bought). Keepbag notes every openable item that fishing brings (KeepbagCharDB.fished,
+--     by item ID, kept between sessions: a clam may be opened days later); opening one of
+--     those is left out. The things to open count nothing themselves, opened or not (0.6.1):
+--     only what comes out of them counts, so opening one never lowers the figure.
+--   * Taking an item apart (disenchanting, prospecting, milling) also shows as loot from an
+--     item; only items the game calls openable ("<Right Click to Open>") count, so those don't.
+--
+-- Time: the session starts at login, carries on through /reload, and its clock stops while the
+-- character is AFK. Right-click the money (or the window's New Session button) to start again.
+--
+-- Values: each item at the vendor's price, and at the auction price (Prices.Unit: the auction
+-- addon's price; the vendor's for grey or soulbound items or when there is none). Both totals
+-- include the coins. An item with no price at all is counted apart, never as 0.
+--
+-- How a loot window's source is found (an item's GUID starts with "Item-"; the game may only
+-- say on a later sending of the window; when it won't say which item, the bags are watched for
+-- the one that leaves) is Keepnet's Fishing.lua, which learned it from Mastercraft, AllTheThings,
+-- Everloot and Open Sesame (ideas only). Reading the game's loot lines is written from scratch.
+-- See CREDITS.md.
+local _, ns = ...
+
+local Gold = {}
+ns.Gold = Gold
+
+local LATE_SECONDS = 1     -- loot lines can come just after the loot window closes
+local IDENTIFY_SECONDS = 2 -- when the game didn't say which item was opened: how long to watch the bags
+local MIN_SECONDS = 60     -- less time than this and there is no rate yet
+
+-- ---------------------------------------------------------------------------------------------
+-- Reading the game's loot lines
+-- ---------------------------------------------------------------------------------------------
+-- A Lua pattern from one of the game's lines ("You receive loot: %s." -> captures)
+function Gold.Pattern(text)
+    local p = text:gsub("%%%d?%$?([sd])", "\001%1")
+    p = p:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+    p = p:gsub("\001s", "(.+)"):gsub("\001d", "(%%d+)")
+    return "^" .. p .. "$"
+end
+
+local patterns
+local function Patterns()
+    if patterns then return patterns end
+    patterns = {
+        -- the one with a count first: the plain one would take "[item]x3" as the item
+        lootMany = Gold.Pattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d."),
+        loot = Gold.Pattern(LOOT_ITEM_SELF or "You receive loot: %s."),
+        handedMany = Gold.Pattern(LOOT_ITEM_PUSHED_SELF_MULTIPLE or "You receive item: %sx%d."),
+        handed = Gold.Pattern(LOOT_ITEM_PUSHED_SELF or "You receive item: %s."),
+        money = Gold.Pattern(YOU_LOOT_MONEY or "You loot %s"),
+        share = Gold.Pattern(LOOT_MONEY_SPLIT or "Your share of the loot is %s."),
+        coins = {
+            { (GOLD_AMOUNT or "%d Gold"):gsub("%%d", "(%%d+)"), 10000 },
+            { (SILVER_AMOUNT or "%d Silver"):gsub("%%d", "(%%d+)"), 100 },
+            { (COPPER_AMOUNT or "%d Copper"):gsub("%%d", "(%%d+)"), 1 },
+        },
+    }
+    return patterns
+end
+
+-- The item and count of a "You receive loot" line, or nil
+function Gold.ReadLoot(text)
+    if type(text) ~= "string" then return nil end
+    local p = Patterns()
+    local link, count = text:match(p.lootMany)
+    if link and link:find("|Hitem:") then return link, tonumber(count) or 1 end
+    link = text:match(p.loot)
+    if link and link:find("|Hitem:") then return link, 1 end
+end
+
+-- The item and count of a "You receive item" line (an item handed over: a quest reward, and
+-- also anything bought), or nil
+function Gold.ReadHanded(text)
+    if type(text) ~= "string" then return nil end
+    local p = Patterns()
+    local link, count = text:match(p.handedMany)
+    if link and link:find("|Hitem:") then return link, tonumber(count) or 1 end
+    link = text:match(p.handed)
+    if link and link:find("|Hitem:") then return link, 1 end
+end
+
+-- The copper of a "You loot ..." / "Your share ..." line, or nil
+function Gold.ReadMoney(text)
+    if type(text) ~= "string" then return nil end
+    local p = Patterns()
+    local coins = text:match(p.money) or text:match(p.share)
+    if not coins then return nil end
+    local copper = 0
+    for _, coin in ipairs(p.coins) do
+        local amount = coins:match(coin[1])
+        if amount then copper = copper + tonumber(amount) * coin[2] end
+    end
+    return copper > 0 and copper or nil
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The session (KeepbagCharDB.gold)
+-- ---------------------------------------------------------------------------------------------
+local function Now() return GetTime and GetTime() or 0 end
+
+-- A value the game keeps hidden from addons ("secret"), which must not be compared or stored
+local function Hidden(value)
+    return issecretvalue and issecretvalue(value) or false
+end
+
+local function Session()
+    return ns.char and ns.char.gold
+end
+
+function Gold.Reset()
+    if not ns.char then return end
+    ns.char.gold = { started = time and time() or 0, active = 0, money = 0, items = {} }
+    ns.Fire("GOLD")
+end
+
+local function Valid()
+    local char = ns.char
+    if type(char.gold) ~= "table" or type(char.gold.items) ~= "table" then
+        Gold.Reset()
+    end
+    char.gold.active = tonumber(char.gold.active) or 0
+    char.gold.money = tonumber(char.gold.money) or 0
+    char.fished = type(char.fished) == "table" and char.fished or {}
+    char.looted = type(char.looted) == "table" and char.looted or {}
+    char.goldLog = type(char.goldLog) == "table" and char.goldLog or {}
+    ns.db.openables = type(ns.db.openables) == "table" and ns.db.openables or {}
+end
+
+-- gather: true when it came from gathering (a vein mined, a herb picked, a corpse skinned)
+local function AddItem(link, count, id, gather)
+    local session = Session()
+    if not session then return end
+    local key = ns.Util.ItemKey(link, id)
+    if not key then return end
+    local entry = session.items[key]
+    if not entry then
+        entry = { id = id or ns.Util.LinkID(link), link = link, count = 0, opened = 0 }
+        session.items[key] = entry
+    end
+    entry.count = entry.count + (count or 1)
+    if gather then entry.gathered = (entry.gathered or 0) + (count or 1) end
+    -- Noted by item ID (kept between sessions): opening one later counts only if it was looted
+    -- (0.7.1, the owner: "only from loot"). Never more than the bags hold: Held.
+    local looted = ns.char.looted
+    if entry.id then looted[entry.id] = (looted[entry.id] or 0) + (count or 1) end
+    ns.Fire("GOLD")
+end
+
+local function AddMoney(copper, gather)
+    local session = Session()
+    if not session or not copper or copper <= 0 then return end
+    session.money = session.money + copper
+    if gather then session.gatherMoney = (session.gatherMoney or 0) + copper end
+    ns.Fire("GOLD")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Gathering (0.7.0). The owner: "a seperate line for things that came from herbing, skinning or
+-- mining. only the active act of mining a vein and its loot, collecting herbs from plants,
+-- skinning from a dead animal". The loot window can't tell: skinning loots the same corpse as
+-- before, and a vein is a world object like a chest. The player's own cast can: Mining, Herb
+-- Gathering or Skinning succeeding just before the loot window opens makes that window
+-- gathering. A chest opened, herbs dropped by a mob, ore bought: plain loot.
+-- The spells are known by their IDs (every rank, classic and the Burning Crusade's) and, for
+-- any other rank this client has, by the names the game gives those IDs.
+-- ---------------------------------------------------------------------------------------------
+local GATHER_WINDOW = 3 -- seconds from the cast to the loot window
+local GATHER_SPELLS = {
+    mining = { 2575, 2576, 3564, 10248, 29354, 50310 },
+    herbalism = { 2366, 2368, 3570, 11993, 28695, 50300 },
+    skinning = { 8613, 8617, 8618, 10768, 32678, 50305 },
+}
+Gold.GATHER_NAMES = { mining = "Mining", herbalism = "Herbalism", skinning = "Skinning" }
+
+local gatherByID, gatherByName
+local function SpellName(spellID)
+    if C_Spell and C_Spell.GetSpellName then
+        local ok, name = pcall(C_Spell.GetSpellName, spellID)
+        if ok and type(name) == "string" then return name end
+    end
+    if GetSpellInfo then
+        local ok, name = pcall(GetSpellInfo, spellID)
+        if ok and type(name) == "string" then return name end
+    end
+end
+
+-- "mining", "herbalism", "skinning" for a gathering spell, else nil
+function Gold.GatherKind(spellID)
+    if Hidden(spellID) or type(spellID) ~= "number" then return nil end
+    if not gatherByID then
+        gatherByID, gatherByName = {}, {}
+        for kind, ids in pairs(GATHER_SPELLS) do
+            for _, id in ipairs(ids) do
+                gatherByID[id] = kind
+                local name = SpellName(id)
+                if name then gatherByName[name] = kind end
+            end
+        end
+    end
+    if gatherByID[spellID] then return gatherByID[spellID] end
+    local name = SpellName(spellID)
+    return name and gatherByName[name] or nil
+end
+
+local lastGather -- { kind, at } of the last gathering cast that succeeded
+local lastSpell  -- { id, name } of the player's last spell (for the loot log)
+
+local function OnCast(unit, spellID)
+    if unit ~= "player" or Hidden(spellID) then return end
+    lastSpell = { id = spellID, name = SpellName(spellID) }
+    local kind = Gold.GatherKind(spellID)
+    if kind then lastGather = { kind = kind, at = Now() } end
+end
+
+-- An item looted this session was opened: it no longer counts at its own price
+local function Opened(itemID)
+    local session = Session()
+    if not session or not itemID then return end
+    for _, entry in pairs(session.items) do
+        if entry.id == itemID and entry.opened < entry.count then
+            entry.opened = entry.opened + 1
+            ns.Fire("GOLD")
+            return
+        end
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Which loot window the lines belong to
+-- ---------------------------------------------------------------------------------------------
+
+local function ItemCount(itemID)
+    if C_Item and C_Item.GetItemCount then
+        local ok, count = pcall(C_Item.GetItemCount, itemID)
+        if ok and type(count) == "number" then return count end
+    end
+    return 0
+end
+
+-- Whether the game calls an item openable: "<Right Click to Open>" on its tooltip
+local openable = {}
+function Gold.Openable(itemID)
+    if not itemID then return false end
+    local cached = openable[itemID]
+    if cached ~= nil then return cached end
+    if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) then return false end
+    local ok, data = pcall(C_TooltipInfo.GetItemByID, itemID)
+    if not (ok and data and data.lines) then return false end -- not readable yet: ask again
+    local result = false
+    local wanted = ITEM_OPENABLE or "<Right Click to Open>"
+    for _, line in ipairs(data.lines) do
+        if not Hidden(line.leftText) and line.leftText == wanted then result = true end
+    end
+    openable[itemID] = result
+    return result
+end
+
+local function ItemOfGUID(guid)
+    if C_Item and C_Item.GetItemIDByGUID then
+        local ok, id = pcall(C_Item.GetItemIDByGUID, guid)
+        if ok and not Hidden(id) and type(id) == "number" and id > 0 then return id end
+    end
+    if C_Item and C_Item.GetItemLinkByGUID then
+        local ok, link = pcall(C_Item.GetItemLinkByGUID, guid)
+        if ok and not Hidden(link) and type(link) == "string" then return ns.Util.LinkID(link) end
+    end
+end
+
+-- Where the loot on screen comes from: "item" and its ID (nil when the game won't say which),
+-- "other" for a corpse, a herb, a chest in the world; nil when the game doesn't say
+local function LootSource()
+    if not (GetLootSourceInfo and GetNumLootItems) then return nil end
+    for slot = 1, GetNumLootItems() or 0 do
+        local ok, guid = pcall(GetLootSourceInfo, slot)
+        if ok and not Hidden(guid) and type(guid) == "string" then
+            if not guid:find("^Item%-") then return "other" end
+            return "item", ItemOfGUID(guid)
+        end
+    end
+end
+
+-- How many fished, still unopened, of an item there can be: never more than are in the bags
+-- How many of an item a note (ns.char.fished or ns.char.looted) can still hold: never more
+-- than are in the bags
+local function Held(notes, itemID)
+    local held = notes[itemID] or 0
+    if held > 0 then
+        local have = ItemCount(itemID)
+        if held > have then held = have end
+        notes[itemID] = held > 0 and held or nil
+    end
+    return held
+end
+
+local function FishedHeld(itemID) return Held(ns.char.fished, itemID) end
+
+local function TakeNote(notes, itemID)
+    notes[itemID] = (notes[itemID] or 0) - 1
+    if notes[itemID] <= 0 then notes[itemID] = nil end
+end
+
+-- Whether items handed over count (Options: "Count items handed to you"): quest rewards and
+-- the like, and the contents of things opened that weren't looted (bought, mailed)
+local function Handed()
+    return ns.settings and ns.settings.handedItems and true or false
+end
+
+-- The loot window now (or just closed). kind:
+--   "fishing"  fishing loot: nothing counts; openable items in it are noted as fished
+--   "count"    counts (a corpse, a node, an item opened that wasn't fished)
+--   "skip"     doesn't count (a fished item opened, something taken apart)
+--   "unsure"   an item was opened and the game won't say which: what comes is held back until
+--              the bags show whether a fished one left
+local window
+
+-- Whether loot from an item is that item being taken apart, not opened: gear (disenchanting)
+-- or a trade good (prospecting, milling). Everything else that gives loot is opened.
+function Gold.TakenApart(itemID)
+    if not (C_Item and C_Item.GetItemInfoInstant) then return false end
+    local ok, _, _, _, equipLoc, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, itemID)
+    if not ok then return false end
+    if type(equipLoc) == "string" and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
+        and equipLoc ~= "INVTYPE_NON_EQUIP" then
+        return true
+    end
+    -- Weapons and armour without a slot given; of the trade goods only ore and stone (7,
+    -- prospecting) and herbs (9, milling). (0.6.3 took every trade good: on this client a
+    -- Big-mouth Clam is one, so clam openings were still skipped; the loot log showed it.)
+    if classID == 2 or classID == 4 then return true end
+    return classID == 7 and (subclassID == 7 or subclassID == 9)
+end
+
+-- Whether an item is one that gets opened, so it counts nothing itself (only what comes out
+-- does): the game's "<Right Click to Open>", or seen opened before (KeepbagDB.openables), or
+-- one of the clams. (0.6.3: the tooltip line alone was not enough on this client: clams
+-- didn't pass it, and nothing out of a looted clam counted.)
+local CLAMS = { [5523] = true, [5524] = true, [7973] = true, [15874] = true, [24476] = true }
+function Gold.ToOpen(itemID)
+    if not itemID then return false end
+    if CLAMS[itemID] then return true end
+    if ns.db and ns.db.openables and ns.db.openables[itemID] then return true end
+    return Gold.Openable(itemID)
+end
+
+-- Whether an opened item's loot counts: not if it was fished up, not if it is being taken
+-- apart; if it was looted, yes; anything else (bought, mailed, from before the notes) only
+-- with "Count items handed to you"
+local function Decide(itemID)
+    if FishedHeld(itemID) > 0 then
+        TakeNote(ns.char.fished, itemID)
+        return "skip"
+    end
+    -- Something known to be opened (a clam, or opened before) is never taken apart
+    if not Gold.ToOpen(itemID) and Gold.TakenApart(itemID) then return "skip" end
+    if Held(ns.char.looted, itemID) > 0 then
+        TakeNote(ns.char.looted, itemID)
+    elseif not Handed() then
+        return "skip"
+    end
+    if ns.db then ns.db.openables[itemID] = true end
+    return "count"
+end
+
+local function OnLootWindow()
+    local session = Session()
+    if not session then return end
+    if window and not window.closedAt then
+        -- The same window sent again: the game may only now say where it came from
+        if window.kind == "unsure" then
+            local kind, itemID = LootSource()
+            window.sourceKind, window.sourceItem = kind, itemID
+            if kind == "other" then
+                window.kind = "count"
+                Gold.Release(window)
+            elseif kind == "item" and itemID then
+                window.kind = Decide(itemID)
+                if window.kind == "count" then Opened(itemID) end
+                Gold.Release(window)
+            end
+        end
+        return
+    end
+    window = { at = Now(), held = {}, spell = lastSpell }
+    if lastGather and Now() - lastGather.at <= GATHER_WINDOW then window.gather = lastGather.kind end
+    lastGather = nil
+    if IsFishingLoot and IsFishingLoot() then
+        window.kind = "fishing"
+        return
+    end
+    local kind, itemID = LootSource()
+    window.sourceKind, window.sourceItem = kind, itemID
+    if kind == "other" or not GetLootSourceInfo then
+        window.kind = "count"
+    elseif kind == "item" and itemID then
+        window.kind = Decide(itemID)
+        if window.kind == "count" then Opened(itemID) end
+    else
+        -- Not known yet (the game may say on its next sending of the window), or an item the
+        -- game won't name: what comes is held back. The fished items in the bags are watched:
+        -- if one leaves, that was what was opened.
+        -- (since 0.7.1 the looted ones too: if one of those leaves, it counts)
+        window.kind = "unsure"
+        window.fromItem = kind == "item"
+        window.counts = {}
+        for _, notes in ipairs({ ns.char.fished, ns.char.looted }) do
+            for id in pairs(notes) do
+                if Held(notes, id) > 0 then window.counts[id] = ItemCount(id) end
+            end
+        end
+    end
+end
+
+-- What an unsure window held back, now that it is known
+function Gold.Release(w)
+    local held = w.held
+    w.held = {}
+    if w.kind ~= "count" then return end
+    for _, entry in ipairs(held) do
+        if entry.money then AddMoney(entry.money, w.gather) else AddItem(entry.link, entry.count, nil, w.gather) end
+    end
+end
+
+local function Settle(w)
+    if w.kind == "unsure" then
+        -- Which noted item left the bags: a fished one, skip; a looted one, count. None: if
+        -- the game said it was an item, one that wasn't looted (counts only with handed items
+        -- on); if it never said, a corpse or chest (an opening always uses an item up): count.
+        local left
+        for id, before in pairs(w.counts or {}) do
+            if ItemCount(id) < before then left = id break end
+        end
+        if left and (ns.char.fished[left] or 0) > 0 then
+            TakeNote(ns.char.fished, left)
+            w.kind = "skip"
+        elseif left then
+            TakeNote(ns.char.looted, left)
+            w.kind = "count"
+        elseif w.fromItem then
+            w.kind = Handed() and "count" or "skip"
+        else
+            w.kind = "count"
+        end
+        Gold.Release(w)
+    end
+    -- The last 40 loot windows, for looking into a count that seems wrong (saved with the
+    -- character: read KeepbagCharDB.goldLog after a /reload)
+    local log = ns.char.goldLog
+    log[#log + 1] = { at = time and time() or 0, source = w.sourceKind, item = w.sourceItem,
+        fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0,
+        gather = w.gather, spell = w.spell and w.spell.id, spellName = w.spell and w.spell.name }
+    while #log > 40 do table.remove(log, 1) end
+    if window == w then window = nil end
+end
+
+local function OnLootClosed()
+    local w = window
+    if not w or w.closedAt then return end
+    w.closedAt = Now()
+    C_Timer.After(w.kind == "unsure" and IDENTIFY_SECONDS or LATE_SECONDS, function() Settle(w) end)
+end
+
+-- The window a loot line belongs to, or nil for loot without one (a roll won, a share)
+local function Current()
+    if not window then return nil end
+    if window.closedAt and Now() - window.closedAt > (window.kind == "unsure" and IDENTIFY_SECONDS or LATE_SECONDS) then
+        return nil
+    end
+    return window
+end
+
+local function OnLoot(text)
+    if Hidden(text) then return end
+    local link, count = Gold.ReadLoot(text)
+    if not link then
+        -- Handed over: counts as loot only with the switch on, and never at a vendor (bought)
+        link, count = Gold.ReadHanded(text)
+        if link and Handed() and not ns.atMerchant then AddItem(link, count) end
+        return
+    end
+    local w = Current()
+    if w then w.lines = (w.lines or 0) + 1 end
+    local kind = w and w.kind or "count"
+    if kind == "fishing" then
+        -- Every fished item is noted (only one that is opened later ever matters; the note
+        -- never holds more than the bags do: FishedHeld)
+        local id = ns.Util.LinkID(link)
+        if id then ns.char.fished[id] = (ns.char.fished[id] or 0) + count end
+    elseif kind == "unsure" then
+        table.insert(w.held, { link = link, count = count })
+    elseif kind == "count" then
+        AddItem(link, count, nil, w and w.gather)
+    end
+end
+
+local function OnMoney(text)
+    if Hidden(text) then return end
+    local copper = Gold.ReadMoney(text)
+    if not copper then return end
+    local w = Current()
+    if w then w.lines = (w.lines or 0) + 1 end
+    local kind = w and w.kind or "count"
+    if kind == "unsure" then
+        table.insert(w.held, { money = copper })
+    elseif kind == "count" then
+        AddMoney(copper, w and w.gather)
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The clock: a second at a time, not while AFK
+-- ---------------------------------------------------------------------------------------------
+local lastTick
+local function Tick()
+    local session = Session()
+    local now = Now()
+    if session and lastTick then
+        local afk = UnitIsAFK and UnitIsAFK("player")
+        if not afk then
+            -- (a long gap is a loading screen or a stall: counted, but never more than a minute)
+            session.active = session.active + math.min(now - lastTick, 60)
+        end
+    end
+    lastTick = now
+end
+
+-- The session's active seconds, without valuing anything (the window's clock, every second)
+-- (with the time since the clock's last tick, so the shown second never depends on which
+-- one-second timer runs first)
+function Gold.Seconds()
+    local session = Session()
+    if not session then return 0 end
+    local extra = 0
+    if lastTick and not (UnitIsAFK and UnitIsAFK("player")) then
+        extra = math.max(0, math.min(Now() - lastTick, 60))
+    end
+    return session.active + extra
+end
+
+function Gold.Paused()
+    return UnitIsAFK and UnitIsAFK("player") and true or false
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- What it comes to
+-- ---------------------------------------------------------------------------------------------
+-- Per hour, or nil when there isn't a minute yet
+function Gold.PerHour(value, seconds)
+    if not seconds or seconds < MIN_SECONDS then return nil end
+    return math.floor(value * 3600 / seconds + 0.5)
+end
+
+local function ItemFacts(entry)
+    local item = { id = entry.id, link = entry.link }
+    if C_Item and C_Item.GetItemInfo then
+        local name, _, quality, _, _, _, _, _, _, icon, sell, _, _, bind = C_Item.GetItemInfo(entry.link or entry.id)
+        item.name, item.quality, item.icon, item.sell = name, quality, icon, sell
+        item.bind = bind == 1 -- binds when picked up: can't be auctioned
+    end
+    return item
+end
+
+-- { seconds, coins, vendor, auction, vendorPerHour, auctionPerHour, loot, gather, unpriced,
+--   toOpen, rows, source }
+-- vendor and auction are the totals, coins included. loot and gather split them (0.7.0):
+-- each { vendor, auction, vendorPerHour, auctionPerHour }; gather is what came from mining,
+-- herbalism and skinning, loot everything else (coins too). rows: one per item still held (not
+-- opened), with { link, name, count, vendor, auction } in copper, highest auction value first.
+function Gold.Summary()
+    local session = Session()
+    local out = {
+        seconds = 0, coins = 0, vendor = 0, auction = 0, unpriced = 0, toOpen = 0, rows = {},
+        loot = { vendor = 0, auction = 0 }, gather = { vendor = 0, auction = 0 },
+    }
+    if not session then return out end
+    local settings = ns.settings or {}
+    out.seconds = session.active
+    out.coins = session.money
+    local gatherCoins = math.min(session.gatherMoney or 0, session.money)
+    local loot, gather = out.loot, out.gather
+    loot.vendor, loot.auction = session.money - gatherCoins, session.money - gatherCoins
+    gather.vendor, gather.auction = gatherCoins, gatherCoins
+    for _, entry in pairs(session.items) do
+        local left = entry.count - (entry.opened or 0)
+        -- Things to open (a clam, a lockbox) count nothing themselves: what comes out does, once
+        -- opened. (0.6.0 counted a looted clam at its own price and swapped that for its
+        -- contents when opened.)
+        if left > 0 and Gold.ToOpen(entry.id) then
+            out.toOpen = out.toOpen + left
+        elseif left > 0 then
+            local item = ItemFacts(entry)
+            local vendorUnit = item.sell and item.sell > 0 and item.sell or nil
+            local auctionUnit = ns.Prices.Unit(item, settings)
+            if not vendorUnit and not auctionUnit then out.unpriced = out.unpriced + 1 end
+            local gathered = math.min(entry.gathered or 0, left)
+            local looted = left - gathered
+            local function Value(unit, count) return unit and math.floor(unit * count + 0.5) or 0 end
+            loot.vendor = loot.vendor + Value(vendorUnit, looted)
+            loot.auction = loot.auction + Value(auctionUnit, looted)
+            gather.vendor = gather.vendor + Value(vendorUnit, gathered)
+            gather.auction = gather.auction + Value(auctionUnit, gathered)
+            out.rows[#out.rows + 1] = {
+                link = entry.link, name = item.name, count = left,
+                vendor = Value(vendorUnit, left), auction = Value(auctionUnit, left),
+            }
+        end
+    end
+    table.sort(out.rows, function(a, b)
+        if a.auction ~= b.auction then return a.auction > b.auction end
+        return tostring(a.name or a.link) < tostring(b.name or b.link)
+    end)
+    out.vendor = loot.vendor + gather.vendor
+    out.auction = loot.auction + gather.auction
+    out.vendorPerHour = Gold.PerHour(out.vendor, out.seconds)
+    out.auctionPerHour = Gold.PerHour(out.auction, out.seconds)
+    for _, part in ipairs({ loot, gather }) do
+        part.vendorPerHour = Gold.PerHour(part.vendor, out.seconds)
+        part.auctionPerHour = Gold.PerHour(part.auction, out.seconds)
+    end
+    out.source = ns.Prices.Describe(settings)
+    return out
+end
+
+-- A clock that grows (0.7.3, the owner: "hh:mm:ss don't use 0s for values not there yet"):
+-- "45", "3:07", "1:05:09"; only the fields after the first are padded
+function Gold.Duration(seconds)
+    seconds = math.max(0, math.floor(seconds or 0))
+    local hours, minutes = math.floor(seconds / 3600), math.floor(seconds / 60) % 60
+    seconds = seconds % 60
+    if hours > 0 then return ("%d:%02d:%02d"):format(hours, minutes, seconds) end
+    if minutes > 0 then return ("%d:%02d"):format(minutes, seconds) end
+    return tostring(seconds)
+end
+
+local function Money(copper)
+    return ns.Window and ns.Window.MoneyText and ns.Window.MoneyText(copper or 0) or tostring(copper)
+end
+
+-- The tracking, in a tooltip (the money's on the bag window, the small window's)
+-- (noReset: leave out the right-click hint, for the small window, which has a button for it)
+function Gold.FillTooltip(tooltip, noReset)
+    local s = Gold.Summary()
+    local grey = 0.6
+    tooltip:AddLine("Loot this session")
+    tooltip:AddDoubleLine("Time" .. (Gold.Paused() and " (paused: AFK)" or ""), Gold.Duration(s.seconds), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Coins", Money(s.coins), 1, 1, 1, 1, 1, 1)
+    -- Loot, gathering and their total, each at vendor / auction price (0.7.0)
+    local SLASH = "  |cff808080/|r  "
+    local function Pair(vendor, auction)
+        return (vendor and Money(vendor) or "-") .. SLASH .. (auction and Money(auction) or "-")
+    end
+    tooltip:AddLine(" ")
+    tooltip:AddDoubleLine(" ", "vendor" .. SLASH .. "auction", 1, 1, 1, grey, grey, grey)
+    tooltip:AddDoubleLine("Loot (coins included)", Pair(s.loot.vendor, s.loot.auction), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Gathering", Pair(s.gather.vendor, s.gather.auction), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Total", Pair(s.vendor, s.auction), 1, 1, 1, 1, 1, 1)
+    tooltip:AddLine(" ")
+    tooltip:AddDoubleLine("Per hour", "vendor" .. SLASH .. "auction", 1, 0.82, 0, grey, grey, grey)
+    tooltip:AddDoubleLine("Loot", Pair(s.loot.vendorPerHour, s.loot.auctionPerHour), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Gathering", Pair(s.gather.vendorPerHour, s.gather.auctionPerHour), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Total", Pair(s.vendorPerHour, s.auctionPerHour), 1, 0.82, 0, 1, 1, 1)
+    if #s.rows > 0 then
+        tooltip:AddLine(" ")
+        tooltip:AddLine("Most worth (auction price)")
+        for index = 1, math.min(5, #s.rows) do
+            local row = s.rows[index]
+            local label = (row.link or row.name or "?") .. (row.count > 1 and (" x" .. row.count) or "")
+            tooltip:AddDoubleLine(label, Money(row.auction), 1, 1, 1, 1, 1, 1)
+        end
+    end
+    if s.toOpen > 0 then
+        tooltip:AddLine(("%d still to open (counted once opened)"):format(s.toOpen), grey, grey, grey)
+    end
+    if s.unpriced > 0 then
+        tooltip:AddLine(("%d item%s without a price"):format(s.unpriced, s.unpriced == 1 and "" or "s"), grey, grey, grey)
+    end
+    tooltip:AddLine(" ")
+    tooltip:AddLine("Prices: " .. tostring(s.source), grey, grey, grey)
+    tooltip:AddLine("Gathering: veins mined, herbs picked, corpses skinned.", grey, grey, grey, true)
+    tooltip:AddLine("Fishing is left out, and anything opened that was fished up.", grey, grey, grey, true)
+    tooltip:AddLine(Handed() and "Items handed to you count too (Options)."
+        or "Only loot counts: items handed to you don't (Options).", grey, grey, grey, true)
+    if not noReset then tooltip:AddLine("Right-click: new session", grey, grey, grey) end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Events
+-- ---------------------------------------------------------------------------------------------
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("LOOT_READY")
+events:RegisterEvent("LOOT_OPENED")
+events:RegisterEvent("LOOT_CLOSED")
+events:RegisterEvent("CHAT_MSG_LOOT")
+events:RegisterEvent("CHAT_MSG_MONEY")
+events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+events:SetScript("OnEvent", function(_, event, a, b, c)
+    if not ns.char then return end
+    if event == "PLAYER_ENTERING_WORLD" then
+        -- A new login starts a new session; a /reload or a loading screen carries on
+        if a == true then Gold.Reset() end
+    elseif event == "LOOT_READY" or event == "LOOT_OPENED" then
+        OnLootWindow()
+    elseif event == "LOOT_CLOSED" then
+        OnLootClosed()
+    elseif event == "CHAT_MSG_LOOT" then
+        OnLoot(a)
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        OnCast(a, c) -- (unit, cast GUID, spell ID)
+    elseif event == "CHAT_MSG_MONEY" then
+        OnMoney(a)
+    end
+end)
+
+ns.On("INIT", function()
+    Valid()
+    lastTick = Now()
+    C_Timer.NewTicker(1, Tick)
+end)
+
+-- (for the tests)
+function Gold.Window() return window end

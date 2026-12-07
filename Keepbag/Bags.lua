@@ -1,0 +1,758 @@
+-- Keepbag: what is in the bags. Reads every slot of the backpack and the bags worn, and tells the
+-- other files when that changed (BAGS). Creates no frames that show.
+local _, ns = ...
+local Util = ns.Util
+
+local Bags = {}
+ns.Bags = Bags
+
+-- The keyring's bag number (Forever has a keyring, shown when C_ActionBar.ShouldShowKeyring())
+Bags.KEYRING = (Enum and Enum.BagIndex and Enum.BagIndex.Keyring) or KEYRING_CONTAINER or -2
+
+local function HasKeyring()
+    if not (C_ActionBar and C_ActionBar.ShouldShowKeyring) then return false end
+    local ok, shown = pcall(C_ActionBar.ShouldShowKeyring)
+    return ok and shown and true or false
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The bank (0.9.0; remade for Forever's real bank in 0.9.2). Forever's bank is the modern one
+-- (Gethe/wow-ui-source branch forever: Camelot\BankFrame.lua on Mainline's BankPanel; not the
+-- Vanilla bank 0.9.0 was written for, whose container -1 is the KEYRING here). Its slots are
+-- "bank tabs", containers CharacterBankTab_1 (6) on: tab 1 is the bank's own slots, each further
+-- tab is a bank bag slot (C_Bank.ShouldUsePlayerBagsInBank), whose bag item sits in container
+-- Characterbanktab (-2) at that tab's number. C_Bank says how many tabs there can be and how
+-- many are bought; the next one is bought with the game's CONFIRM_BUY_BANK_TAB question.
+-- Each visit is copied to KeepbagCharDB.bank, so the bank window can show it anywhere,
+-- read-only ("as last seen").
+-- ---------------------------------------------------------------------------------------------
+local BagIndex = Enum and Enum.BagIndex or {}
+Bags.BANK_TYPE = (Enum and Enum.BankType and Enum.BankType.Character) or 0
+Bags.BANK = BagIndex.CharacterBankTab_1 or 6 -- tab 1: the bank's own slots
+Bags.BANK_BAGS = BagIndex.Characterbanktab or -2 -- the bank's bags themselves, slot n for tab n
+
+local atBank = false
+function Bags.AtBank() return atBank end
+
+local function BankCall(name, ...)
+    local fn = C_Bank and C_Bank[name]
+    if not fn then return nil end
+    local ok, value = pcall(fn, ...)
+    if ok then return value end
+end
+
+-- How many tabs the bank can have (bought or not), as the game says or as last seen
+function Bags.BankTabs()
+    local max = BankCall("FetchMaxNumBankTabs", Bags.BANK_TYPE)
+    if (not max or max == 0) and ns.char and ns.char.bank then max = ns.char.bank.max end
+    if not max or max == 0 then max = 6 end
+    return max
+end
+
+-- How many tabs are bought (at the bank as the game says, away as last seen)
+function Bags.BankBought()
+    if atBank then
+        local bought = BankCall("FetchNumPurchasedBankTabs", Bags.BANK_TYPE)
+        if bought then return bought end
+    end
+    return ns.char and ns.char.bank and ns.char.bank.bought or 0
+end
+
+-- The bank's containers: the first and the last
+local function BankBagRange()
+    return Bags.BANK, Bags.BANK + Bags.BankTabs() - 1
+end
+Bags.BankBagRange = BankBagRange
+
+-- A bank bag slot's tab number (1 for the bank's own slots), from its container
+function Bags.BankTab(bag)
+    return bag - Bags.BANK + 1
+end
+
+-- The bag put in a bank bag slot (at the bank): its picture and link, or nil
+function Bags.BankBagItem(bag)
+    local tab = Bags.BankTab(bag)
+    if tab <= 1 then return nil end
+    local get = C_Container and C_Container.GetContainerItemInfo
+    if get then
+        local ok, info = pcall(get, Bags.BANK_BAGS, tab)
+        if ok and type(info) == "table" and (info.iconFileID or info.hyperlink) then
+            return info.iconFileID, info.hyperlink
+        end
+    end
+    if C_Item and C_Item.GetItemIcon and ItemLocation and ItemLocation.CreateFromBagAndSlot then
+        local ok, icon = pcall(function()
+            local location = ItemLocation:CreateFromBagAndSlot(Bags.BANK_BAGS, tab)
+            if location.IsValid and not location:IsValid() then return nil end
+            return C_Item.GetItemIcon(location)
+        end)
+        if ok and icon then return icon, nil end
+    end
+end
+
+-- The money kept in the bank, where the game's bank takes money (its own, or else the warband
+-- bank's): amount, or nil where it takes none. Away, as last seen.
+function Bags.BankMoney()
+    if not atBank then return ns.char and ns.char.bank and ns.char.bank.money end
+    local types = { Bags.BANK_TYPE, Enum and Enum.BankType and Enum.BankType.Account or 2 }
+    for _, bankType in ipairs(types) do
+        if BankCall("DoesBankTypeSupportMoneyTransfer", bankType) and BankCall("CanViewBank", bankType) ~= false then
+            return BankCall("FetchDepositedMoney", bankType)
+        end
+    end
+end
+
+-- The bags Keepbag shows. where "bags" (the default): the backpack (0), the bags worn (1 to 4,
+-- and the reagent bag where the client has one) and the keyring where it has one. where
+-- "bank": the bank's own slots, then each bank bag slot (bought or not).
+function Bags.List(where)
+    local list = {}
+    if where == "bank" then
+        local first, last = BankBagRange()
+        for bag = first, last do list[#list + 1] = bag end
+        return list
+    end
+    local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+    for bag = 0, last do list[#list + 1] = bag end
+    if HasKeyring() then list[#list + 1] = Bags.KEYRING end
+    return list
+end
+
+-- Whether a bag is one of the bank's (its own slots or a bank bag)
+function Bags.IsBank(bag)
+    if type(bag) ~= "number" then return false end
+    local first, last = BankBagRange()
+    return bag >= first and bag <= last
+end
+
+-- Right-click at the bank, on an item in the bags or the bank: into the bank, or back into the
+-- bags. As Bagnon does it (BagBrother core\classes\containerItem.lua, Item:PreClick; CREDITS.md):
+-- with the game's bank frame out of sight its own click doesn't reach the bank, so Keepbag
+-- says which bank (the character's) itself.
+function Bags.UseAtBank(bag, slot)
+    if not atBank or not (C_Container and C_Container.UseContainerItem) then return false end
+    C_Container.UseContainerItem(bag, slot, nil, Bags.BANK_TYPE)
+    return true
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Kinds of bag. Special bags take only some items: the window tints their empty cells so it
+-- shows where what can go. The game tells a bag's kind by its "family" (the second value of
+-- C_Container.GetContainerNumFreeSlots): 0 for a normal bag, otherwise flags of what it takes.
+-- ---------------------------------------------------------------------------------------------
+Bags.KINDS = {
+    -- in the order the sort puts their empty cells, with their name for the screen
+    { key = "normal", name = "Bag" },
+    { key = "reagent", name = "Reagent bag" },
+    { key = "profession", name = "Profession bag" },
+    { key = "soul", name = "Soul bag" },
+    { key = "quiver", name = "Quiver" },
+    { key = "ammo", name = "Ammo pouch" },
+    { key = "keyring", name = "Keyring" },
+}
+Bags.KIND_RANK = {}
+for rank, kind in ipairs(Bags.KINDS) do Bags.KIND_RANK[kind.key] = rank end
+
+function Bags.Kind(bag)
+    if bag == Bags.KEYRING then return "keyring" end
+    if bag == Bags.BANK then return "normal" end
+    -- Away from the bank, a bank bag's kind as last seen
+    if Bags.IsBank(bag) and not atBank then
+        local copy = ns.char and ns.char.bank
+        local seen = copy and copy.bags and copy.bags[bag]
+        return seen and seen.kind or "normal"
+    end
+    local reagent = (Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag) or 5
+    if NUM_REAGENTBAG_SLOTS and NUM_REAGENTBAG_SLOTS > 0 and bag == reagent then return "reagent" end
+    if bag == 0 then return "normal" end
+    local family = 0
+    if C_Container and C_Container.GetContainerNumFreeSlots then
+        local ok, _, kind = pcall(C_Container.GetContainerNumFreeSlots, bag)
+        if ok and type(kind) == "number" then family = kind end
+    end
+    if family == 0 then return "normal" end
+    local function Has(flag) return math.floor(family / flag) % 2 == 1 end
+    if Has(1) then return "quiver" end      -- arrows
+    if Has(2) then return "ammo" end        -- bullets
+    if Has(4) then return "soul" end        -- soul shards
+    if Has(256) then return "keyring" end   -- keys
+    return "profession"                     -- herbs, enchanting, mining, gems, leather ...
+end
+
+function Bags.KindName(kind)
+    for _, entry in ipairs(Bags.KINDS) do
+        if entry.key == kind then return entry.name end
+    end
+    return "Bag"
+end
+
+local function Info(bag, slot)
+    local get = C_Container and C_Container.GetContainerItemInfo
+    if not get then return nil end
+    local ok, info = pcall(get, bag, slot)
+    if ok and type(info) == "table" and info.itemID then return info end
+end
+
+-- Everything known about the item in a slot, for sorting and marking, or nil for an empty slot
+local function Item(bag, slot)
+    local info = Info(bag, slot)
+    if not info then return nil end
+    local id, link = info.itemID, info.hyperlink
+    local item = {
+        id = id,
+        link = link,
+        key = Util.ItemKey(link, id),
+        count = info.stackCount or 1,
+        quality = info.quality,
+        icon = info.iconFileID,
+        locked = info.isLocked,
+        bound = info.isBound,
+        noValue = info.hasNoValue,
+    }
+    if C_Item and C_Item.GetItemInfoInstant then
+        local _, _, _, equipLoc, _, class, subclass = C_Item.GetItemInfoInstant(id)
+        item.class, item.subclass, item.equipLoc = class, subclass, equipLoc
+    end
+    if C_Item and C_Item.GetItemInfo then
+        -- (nil until the game has the item's details; it sends GET_ITEM_INFO_RECEIVED then)
+        local name, _, quality, level = C_Item.GetItemInfo(link or id)
+        item.name, item.level = name, level
+        item.quality = item.quality or quality
+    end
+    -- A quest item, or one that starts a quest: its border is drawn in the quest colour
+    if C_Container.GetContainerItemQuestInfo then
+        local ok, quest = pcall(C_Container.GetContainerItemQuestInfo, bag, slot)
+        if ok and type(quest) == "table" then
+            item.quest = (quest.isQuestItem or quest.questID) and true or false
+        end
+    end
+    item.readable = info.isReadable
+    item.junk = ns.Data.IsJunk(item.key, item.quality, item.noValue)
+    item.protected = ns.Data.IsProtected(item.key)
+    return item
+end
+
+-- An item known only by its link (the bank's copy): what the game can tell without the slot
+local function ItemOfLink(link, id, count, quest)
+    id = id or Util.LinkID(link)
+    if not id then return nil end
+    local item = { id = id, link = link, key = Util.ItemKey(link, id), count = count or 1, quest = quest or nil }
+    if C_Item and C_Item.GetItemInfoInstant then
+        local _, _, _, equipLoc, icon, class, subclass = C_Item.GetItemInfoInstant(id)
+        item.class, item.subclass, item.equipLoc, item.icon = class, subclass, equipLoc, icon
+    end
+    if C_Item and C_Item.GetItemInfo then
+        local name, _, quality, level, _, _, _, _, _, icon, sell, _, _, bind = C_Item.GetItemInfo(link or id)
+        item.name, item.quality, item.level = name, quality, level
+        item.icon = item.icon or icon
+        item.noValue = sell == 0 or nil
+    end
+    if not item.icon and C_Item and C_Item.GetItemIconByID then item.icon = C_Item.GetItemIconByID(id) end
+    item.junk = ns.Data.IsJunk(item.key, item.quality, item.noValue)
+    item.protected = ns.Data.IsProtected(item.key)
+    return item
+end
+
+-- The bank as last seen: the same slots as Read gives at the bank, each marked copy (and keyed
+-- "copy:bag:slot", so a copy never takes a live slot's button)
+local function ReadCopy()
+    local slots = {}
+    local copy = ns.char and ns.char.bank
+    if not copy or not copy.bags then return slots end
+    for _, bag in ipairs(Bags.List("bank")) do
+        local seen = copy.bags[bag]
+        local size = seen and seen.size or 0
+        for slot = 1, size do
+            local saved = copy.items and copy.items[bag .. ":" .. slot]
+            slots[#slots + 1] = {
+                key = "copy:" .. bag .. ":" .. slot, bag = bag, slot = slot, kind = seen.kind or "normal", copy = true,
+                item = saved and ItemOfLink(saved.link, saved.id, saved.count, saved.quest) or nil,
+            }
+        end
+    end
+    return slots
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The guild bank (0.10.0). Not containers: up to MAX_GUILDBANK_TABS (8) tabs of
+-- MAX_GUILDBANK_SLOTS_PER_TAB (98) slots, read with GetGuildBankItemInfo(tab, slot) and
+-- GetGuildBankItemLink, and the server sends a tab's items only when it is asked for
+-- (QueryGuildBankTab), so the guild bank shows one tab at a time, as the game's and Bagnon's
+-- do (Forever: Blizzard_GuildBankUI\Mainline; BagBrother frames\guild; CREDITS.md). Every
+-- character in a guild sees the same bank, so its copy is the account's:
+-- KeepbagDB.guildBanks["Guild - Realm"] = { seen, money, count, tabs = { [tab] = { name, icon,
+-- viewable, seen, items = { [slot] = { link, id, count } } } } }. A tab's items are copied when
+-- the game sends them (GUILDBANKBAGSLOTS_CHANGED), never on opening, when they aren't there yet.
+-- ---------------------------------------------------------------------------------------------
+Bags.GUILD = "guild"
+Bags.GUILD_SLOTS = MAX_GUILDBANK_SLOTS_PER_TAB or 98
+local atGuild = false
+function Bags.AtGuild() return atGuild end
+
+-- The guild this character is in, "Guild - Realm"; nil when in none. Kept for when the game
+-- doesn't know it yet (just after login).
+function Bags.GuildKey()
+    local name = GetGuildInfo and GetGuildInfo("player")
+    if name and name ~= "" then
+        local key = name .. " - " .. (GetRealmName and GetRealmName() or "")
+        if ns.char then ns.char.guildKey = key end
+        return key
+    end
+    if IsInGuild and not IsInGuild() then
+        if ns.char then ns.char.guildKey = nil end
+        return nil
+    end
+    return ns.char and ns.char.guildKey
+end
+
+-- The guild bank's copy (make: start one when there is none)
+function Bags.GuildCopy(make)
+    local key = Bags.GuildKey()
+    if not key or not ns.db then return nil end
+    ns.db.guildBanks = type(ns.db.guildBanks) == "table" and ns.db.guildBanks or {}
+    local copy = ns.db.guildBanks[key]
+    if not copy and make then
+        copy = { tabs = {} }
+        ns.db.guildBanks[key] = copy
+    end
+    return copy
+end
+
+-- The tab shown: the game's current one at the guild bank, otherwise the one last looked at
+function Bags.GuildTab()
+    if atGuild and GetCurrentGuildBankTab then
+        local tab = GetCurrentGuildBankTab()
+        if tab and tab > 0 then return tab end
+    end
+    return ns.char and ns.char.guildTab or 1
+end
+
+-- Shows another tab: at the guild bank the game is asked for its items
+function Bags.SetGuildTab(tab)
+    if ns.char then ns.char.guildTab = tab end
+    if atGuild then
+        if SetCurrentGuildBankTab then SetCurrentGuildBankTab(tab) end
+        if QueryGuildBankTab then QueryGuildBankTab(tab) end
+    end
+    ns.Fire("GUILD")
+end
+
+-- The tabs, 1 to n: { name, icon, viewable, deposit, withdraw, remaining } (as last seen away)
+function Bags.GuildTabs()
+    local tabs = {}
+    if atGuild and GetNumGuildBankTabs and GetGuildBankTabInfo then
+        for tab = 1, GetNumGuildBankTabs() or 0 do
+            local name, icon, viewable, deposit, withdraw, remaining = GetGuildBankTabInfo(tab)
+            tabs[tab] = { name = name, icon = icon, viewable = viewable and true or false, deposit = deposit,
+                withdraw = withdraw, remaining = remaining }
+        end
+        return tabs
+    end
+    local copy = Bags.GuildCopy()
+    if not copy or not copy.tabs then return tabs end
+    for tab = 1, copy.count or #copy.tabs do
+        local seen = copy.tabs[tab] or {}
+        tabs[tab] = { name = seen.name, icon = seen.icon, viewable = seen.viewable ~= false, seen = seen.items ~= nil }
+    end
+    return tabs
+end
+
+-- The money in the guild bank (as last seen away)
+function Bags.GuildMoney()
+    if atGuild and GetGuildBankMoney then return GetGuildBankMoney() end
+    local copy = Bags.GuildCopy()
+    return copy and copy.money
+end
+
+local function GuildItem(tab, slot)
+    if not GetGuildBankItemInfo then return nil end
+    local texture, count, locked, _, quality = GetGuildBankItemInfo(tab, slot)
+    if not texture then return nil end
+    local link = GetGuildBankItemLink and GetGuildBankItemLink(tab, slot)
+    local item = ItemOfLink(link, nil, count)
+    if not item then return nil end
+    item.icon = texture
+    item.locked = locked or nil
+    item.quality = quality or item.quality
+    return item
+end
+
+-- The tab shown, slot by slot ({ key = "guild:slot", bag = "guild", tab, slot, guild = true });
+-- away from the guild bank as last seen (copy = true, keyed "copy:guild:slot")
+local function ReadGuild()
+    local slots = {}
+    local tab = Bags.GuildTab()
+    if atGuild then
+        local info = Bags.GuildTabs()[tab]
+        if not info or not info.viewable then return slots end
+        for slot = 1, Bags.GUILD_SLOTS do
+            slots[#slots + 1] = { key = "guild:" .. slot, bag = Bags.GUILD, tab = tab, slot = slot, kind = "normal",
+                guild = true, item = GuildItem(tab, slot) }
+        end
+        return slots
+    end
+    local copy = Bags.GuildCopy()
+    local seen = copy and copy.tabs and copy.tabs[tab]
+    if not seen or not seen.items then return slots end
+    for slot = 1, Bags.GUILD_SLOTS do
+        local saved = seen.items[slot]
+        slots[#slots + 1] = { key = "copy:guild:" .. slot, bag = Bags.GUILD, tab = tab, slot = slot, kind = "normal",
+            guild = true, copy = true, item = saved and ItemOfLink(saved.link, saved.id, saved.count) or nil }
+    end
+    return slots
+end
+
+-- Copies the guild bank: its tabs and money, and (withItems: the game has just sent them) the
+-- items of the tab shown
+function Bags.SaveGuild(withItems)
+    if not atGuild then return end
+    local copy = Bags.GuildCopy(true)
+    if not copy then return end
+    copy.seen = time and time() or 0
+    copy.money = Bags.GuildMoney() or copy.money
+    local tabs = Bags.GuildTabs()
+    copy.count = #tabs
+    copy.tabs = copy.tabs or {}
+    for tab, info in ipairs(tabs) do
+        local seen = copy.tabs[tab] or {}
+        seen.name, seen.icon, seen.viewable = info.name, info.icon, info.viewable
+        copy.tabs[tab] = seen
+    end
+    for tab in pairs(copy.tabs) do
+        if type(tab) ~= "number" or tab > #tabs then copy.tabs[tab] = nil end
+    end
+    if not withItems then return end
+    local tab = Bags.GuildTab()
+    local seen = copy.tabs[tab]
+    if not seen or not seen.viewable or not GetGuildBankItemInfo then return end
+    seen.items, seen.seen = {}, copy.seen
+    for slot = 1, Bags.GUILD_SLOTS do
+        local texture, count = GetGuildBankItemInfo(tab, slot)
+        local link = texture and GetGuildBankItemLink and GetGuildBankItemLink(tab, slot)
+        if link then seen.items[slot] = { link = link, id = Util.LinkID(link), count = count or 1 } end
+    end
+end
+
+-- The guild bank opened (its event, or the game showing its frame, whichever comes first)
+function Bags.GuildOpened()
+    if atGuild then return end
+    atGuild = true
+    Bags.GuildKey()
+    Bags.SaveGuild(false)
+    if QueryGuildBankTab then QueryGuildBankTab(Bags.GuildTab()) end
+    ns.Fire("GUILD", "opened")
+end
+
+local guildWatcher = CreateFrame("Frame")
+guildWatcher:SetScript("OnEvent", function(_, event)
+    if event == "GUILDBANKFRAME_OPENED" then
+        Bags.GuildOpened()
+    elseif event == "GUILDBANKFRAME_CLOSED" then
+        if not atGuild then return end
+        Bags.SaveGuild(false)
+        atGuild = false
+        ns.Fire("GUILD", "closed")
+    elseif event == "PLAYER_GUILD_UPDATE" then
+        Bags.GuildKey()
+    elseif atGuild then
+        if event == "GUILDBANKBAGSLOTS_CHANGED" then
+            Bags.SaveGuild(true)
+        elseif event ~= "GUILDBANK_ITEM_LOCK_CHANGED" then
+            Bags.SaveGuild(false)
+        end
+        ns.Fire("GUILD")
+    end
+end)
+
+-- Every slot, in bag order: { key = "bag:slot", bag, slot, item = Item or nil }. where: "bags"
+-- (the default), "bank" (live at the bank, otherwise the copy) or "guild" (the guild bank's tab
+-- shown, live or as last seen)
+-- ---------------------------------------------------------------------------------------------
+-- Every stack of one item at once (0.10.1). Alt + right-click on an item at the bank moves all of
+-- it, bags to bank or bank to bags; at the guild bank, bags to the tab shown or the tab to the
+-- bags. (Alt because the game leaves Alt + right-click on an item unused: Shift + right is its
+-- socket click, Ctrl its dress-up; RinseOBags uses Alt for the same thing, CREDITS.md.)
+-- One stack at a time, as the game's own moves go: the next waits until the last one is done
+-- (its slot unlocked), the guild bank slower (its server refuses quick moves). A move that
+-- leaves the stack where it was means there is no room (or no withdrawals left): the rest stays.
+-- ---------------------------------------------------------------------------------------------
+local moving -- the move under way: { id, list, next, last, still, move, holds, step, full, waits }
+
+local function IdOfLink(link) return link and tonumber(link:match("item:(%d+)")) end
+
+-- What a place holds: the item's id, how many, whether it is moving
+local function BagHolds(entry)
+    local info = C_Container.GetContainerItemInfo(entry.bag, entry.slot)
+    if not info then return nil end
+    return info.itemID, info.stackCount, info.isLocked
+end
+
+local function GuildHolds(entry)
+    if not GetGuildBankItemInfo then return nil end
+    local texture, count, locked = GetGuildBankItemInfo(entry.tab, entry.slot)
+    if not texture then return nil end
+    return IdOfLink(GetGuildBankItemLink and GetGuildBankItemLink(entry.tab, entry.slot)), count, locked
+end
+
+-- The bags carried (not the keyring): where an item from a bank goes, and comes from
+local function CarriedBags()
+    local list = {}
+    for _, bag in ipairs(Bags.List()) do
+        if bag ~= Bags.KEYRING then list[#list + 1] = bag end
+    end
+    return list
+end
+
+-- Every place in these bags holding the item, the one clicked first
+local function BagPlaces(id, bags, first)
+    local list = { first }
+    for _, bag in ipairs(bags) do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            if C_Container.GetContainerItemID(bag, slot) == id and not (bag == first.bag and slot == first.slot) then
+                list[#list + 1] = { bag = bag, slot = slot }
+            end
+        end
+    end
+    return list
+end
+
+-- Which bank the game's own click would name: the one its bank frame shows (when Keepbag's
+-- bank is switched off), else the character's
+local function ActiveBankType()
+    if BankFrame and BankFrame.GetActiveBankType then
+        local ok, bankType = pcall(BankFrame.GetActiveBankType, BankFrame)
+        if ok and bankType ~= nil then return bankType end
+    end
+    return Bags.BANK_TYPE
+end
+
+local function StopMoving(message)
+    local job = moving
+    moving = nil
+    if job and message then
+        local left = 0
+        for index = job.next - 1, #job.list do
+            local entry = job.list[index]
+            if entry and job.holds(entry) == job.id then left = left + 1 end
+        end
+        ns.Print(("%s: %d stack%s left where %s."):format(message, left, left == 1 and "" or "s",
+            left == 1 and "it was" or "they were"))
+    end
+end
+
+local function MoveStep()
+    local job = moving
+    if not job then return end
+    if not job.still() or InCombatLockdown() then return StopMoving() end
+    local last = job.last
+    if last then
+        local id, count, locked = job.holds(last)
+        if locked and id == job.id then
+            job.waits = job.waits + 1
+            -- (an answer that never comes: give up rather than wait for ever)
+            if job.waits > 40 then return StopMoving("Keepbag stopped moving: the game didn't answer") end
+            return C_Timer.After(job.step, MoveStep)
+        end
+        if id == job.id and count == last.count then
+            return StopMoving(job.full)
+        end
+        job.last, job.waits = nil, 0
+    end
+    while job.next <= #job.list do
+        local entry = job.list[job.next]
+        job.next = job.next + 1
+        local id, count, locked = job.holds(entry)
+        if id == job.id and not locked then
+            entry.count = count
+            job.last = entry
+            job.move(entry)
+            return C_Timer.After(job.step, MoveStep)
+        end
+    end
+    StopMoving()
+end
+
+local function StartMoving(job)
+    StopMoving()
+    if #job.list == 0 then return false end
+    job.next, job.waits = 1, 0
+    moving = job
+    MoveStep()
+    return true
+end
+
+-- (for the tests) whether a move is under way
+function Bags.Moving() return moving ~= nil end
+
+-- Alt + right-click on an item in the bags or the bank (a live one)
+function Bags.MoveAll(bag, slot)
+    if InCombatLockdown() or not (C_Container and C_Container.UseContainerItem) then return false end
+    local id = C_Container.GetContainerItemID(bag, slot)
+    if not id then return false end
+    local first = { bag = bag, slot = slot }
+    if atBank then
+        local fromBank = Bags.IsBank(bag)
+        local bankType = ActiveBankType()
+        return StartMoving({
+            id = id, list = BagPlaces(id, fromBank and Bags.List("bank") or CarriedBags(), first),
+            holds = BagHolds, step = 0.1,
+            still = function() return atBank end,
+            move = function(entry) C_Container.UseContainerItem(entry.bag, entry.slot, nil, bankType) end,
+            full = fromBank and "Your bags are full" or "The bank is full",
+        })
+    elseif atGuild and not Bags.IsBank(bag) then
+        -- (into the tab shown: the game's own right click at the guild bank)
+        return StartMoving({
+            id = id, list = BagPlaces(id, CarriedBags(), first),
+            holds = BagHolds, step = 0.5,
+            still = function() return atGuild end,
+            move = function(entry) C_Container.UseContainerItem(entry.bag, entry.slot) end,
+            full = "The guild bank tab is full, or takes no deposits from you",
+        })
+    end
+    return false
+end
+
+-- Alt + right-click on an item in the guild bank: all of it in the tab shown, to the bags
+function Bags.MoveAllGuild(tab, slot)
+    if InCombatLockdown() or not atGuild or not AutoStoreGuildBankItem then return false end
+    local first = { tab = tab, slot = slot }
+    local id = GuildHolds(first)
+    if not id then return false end
+    local list = { first }
+    for other = 1, Bags.GUILD_SLOTS do
+        local entry = { tab = tab, slot = other }
+        if other ~= slot and GuildHolds(entry) == id then list[#list + 1] = entry end
+    end
+    return StartMoving({
+        id = id, list = list, holds = GuildHolds, step = 0.5,
+        still = function() return atGuild end,
+        move = function(entry) AutoStoreGuildBankItem(entry.tab, entry.slot) end,
+        full = "Your bags are full, or no withdrawals are left today",
+    })
+end
+
+function Bags.Read(where)
+    local slots = {}
+    if where == "guild" then return ReadGuild() end
+    if where == "bank" and not atBank then return ReadCopy() end
+    local count = C_Container and C_Container.GetContainerNumSlots
+    if not count then return slots end
+    for _, bag in ipairs(Bags.List(where)) do
+        local size = count(bag) or 0
+        local kind = Bags.Kind(bag)
+        for slot = 1, size do
+            slots[#slots + 1] = { key = bag .. ":" .. slot, bag = bag, slot = slot, kind = kind, item = Item(bag, slot) }
+        end
+    end
+    return slots
+end
+
+-- How many slots are free and how many there are, in the bags of one kind ("normal" when not
+-- said): the free count that matters is that of the bags that take anything
+function Bags.Space(slots, kind)
+    kind = kind or "normal"
+    local free, all = 0, 0
+    for _, slot in ipairs(slots) do
+        if (slot.kind or "normal") == kind then
+            all = all + 1
+            if not slot.item then free = free + 1 end
+        end
+    end
+    return free, all
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Watching the bags. A loot or a sale sends many BAG_UPDATEs in one go; the game follows them
+-- with one BAG_UPDATE_DELAYED, so BAGS goes out once.
+-- ---------------------------------------------------------------------------------------------
+local watcher = CreateFrame("Frame")
+watcher:SetScript("OnEvent", function(_, event)
+    if event == "ITEM_LOCK_CHANGED" then
+        ns.Fire("LOCKS")
+    else
+        ns.Fire("BAGS")
+    end
+end)
+
+-- The bank's copy, made from what is there now (at the bank only)
+function Bags.SaveBank()
+    if not atBank or not ns.char then return end
+    local copy = { seen = time and time() or 0, bags = {}, items = {} }
+    copy.max = Bags.BankTabs()
+    copy.bought = Bags.BankBought()
+    copy.money = Bags.BankMoney()
+    for _, bag in ipairs(Bags.List("bank")) do
+        local size = C_Container.GetContainerNumSlots(bag) or 0
+        local seen = { size = size, kind = Bags.Kind(bag) }
+        if bag ~= Bags.BANK then
+            local icon, link = Bags.BankBagItem(bag)
+            seen.icon = icon
+            seen.name = link and link:match("%[(.-)%]") or (C_Container.GetBagName and C_Container.GetBagName(bag)) or nil
+        end
+        copy.bags[bag] = seen
+        for slot = 1, size do
+            local info = Info(bag, slot)
+            if info then
+                local item = { link = info.hyperlink, id = info.itemID, count = info.stackCount or 1 }
+                if C_Container.GetContainerItemQuestInfo then
+                    local ok, quest = pcall(C_Container.GetContainerItemQuestInfo, bag, slot)
+                    if ok and type(quest) == "table" and (quest.isQuestItem or quest.questID) then item.quest = true end
+                end
+                copy.items[bag .. ":" .. slot] = item
+            end
+        end
+    end
+    ns.char.bank = copy
+end
+
+-- At the bank and away: BANK goes out on opening and closing, and when the bank's own slots
+-- change (PLAYERBANKSLOTS_CHANGED; the bank bags send BAG_UPDATE like the others). The copy is
+-- kept up while the bank is open.
+-- The bank opened (the event, or the game showing its bank frame, whichever comes first: the
+-- game's frame may hear the event before Keepbag does)
+function Bags.BankOpened()
+    if atBank then return end
+    atBank = true
+    Bags.SaveBank()
+    ns.Fire("BANK", "opened")
+end
+
+local bankWatcher = CreateFrame("Frame")
+bankWatcher:SetScript("OnEvent", function(_, event)
+    if event == "BANKFRAME_OPENED" then
+        Bags.BankOpened()
+    elseif event == "BANKFRAME_CLOSED" then
+        if atBank then Bags.SaveBank() end
+        atBank = false
+        ns.Fire("BANK", "closed")
+    elseif atBank then
+        Bags.SaveBank()
+        ns.Fire("BANK")
+    end
+end)
+
+ns.On("BAGS", function()
+    if atBank then Bags.SaveBank() end
+end)
+
+-- Registers events one by one: an event this client doesn't have is said once and skipped, never
+-- stopping the rest (0.9.0's PLAYERBANKBAGSLOTS_CHANGED, unknown to Forever, left the bags' own
+-- events unregistered, so the window didn't follow items moved until opened again)
+local function Listen(frame, events)
+    for _, event in ipairs(events) do
+        local ok = pcall(frame.RegisterEvent, frame, event)
+        if not ok then ns.Print("this client has no " .. event .. " event (left out).") end
+    end
+end
+
+ns.On("INIT", function()
+    Listen(watcher, { "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "GET_ITEM_INFO_RECEIVED", "ITEM_LOCK_CHANGED",
+        "BAG_CONTAINER_UPDATE" })
+    Listen(bankWatcher, { "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "BANK_TABS_CHANGED",
+        "PLAYER_MONEY", "ACCOUNT_MONEY" })
+    Listen(guildWatcher, { "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED", "GUILDBANKBAGSLOTS_CHANGED",
+        "GUILDBANK_ITEM_LOCK_CHANGED", "GUILDBANK_UPDATE_TABS", "GUILDBANK_UPDATE_MONEY", "GUILDBANK_UPDATE_WITHDRAWMONEY",
+        "PLAYER_GUILD_UPDATE" })
+    Bags.GuildKey()
+end)

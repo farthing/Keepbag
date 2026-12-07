@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+# Raw captures of the game window: they can show other players' names
+media/raw/
+# Built zips
+dist/

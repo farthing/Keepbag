@@ -1,0 +1,130 @@
+# Keepbag
+
+All your bags in one window, for World of Warcraft: Forever. In Keepnet's looks.
+
+- **One window** for the backpack and every bag you wear. The bag keys open it directly
+  (whatever keys you have bound to the bags: Keepbag takes them over, so the game's own bag
+  code and other addons' hooks on it don't run on a key press); a vendor or the mailbox open
+  it in place of the game's bags.
+- **Bag order**, as the game shows its bags: the backpack's slots, then bag 1's, bag 2's and
+  so on, each item where it really is.
+- **Sections for item types** (Options > General > Window, off by default): Quest Items, Gear,
+  Food and Drink and Professions each get rows of their own under the rest of your bags, with a
+  heading, in bag order. Pinned items stay in their cells and empty slots stay at the top.
+- **Bank** (0.9.0): at a banker Keepbag's bank window opens in place of the game's, with the
+  same look and tools (search, sort with the game's Clean Up Bank, pins of its own, marks,
+  sections, a bag bar where bank bag slots not bought yet show red and can be bought, the
+  money kept in the bank). Right-click moves an item into the bank or back out;
+  **Alt + right-click moves every stack of that item** at once. Every
+  visit is remembered: the Bank button in the bag window (or `/kb bank`) shows your bank
+  anywhere, as you last saw it (read-only). Options > Banks has its own size, icon size and
+  padding, and "Open Keepbag's bank at a banker" to turn it off.
+- **Guild bank** (0.10.0): at the guild vault Keepbag's guild bank window opens in place of
+  the game's, one tab at a time as the game shows it, with the tabs as its bar (the guild
+  leader can buy the next). Search, pins (per tab), marks and sections as in the bags; right
+  click takes an item out, the guild's money is shown (click to deposit, right-click to
+  withdraw). Every tab you open is remembered for every character in the guild: the Guild
+  bank button in the bag window (or `/kb guild`) shows it anywhere, as last seen. Options >
+  Banks has its size settings and the switch. Alt + right-click moves every stack of an item
+  in the tab shown to your bags, or from your bags into the tab (a stack every half second:
+  the guild bank refuses faster moves).
+- **Sort** with one click: the game's own Clean Up Bags, which really moves the items.
+- **Pin** an item to its own cell. It is always shown there, wherever it really is, and the
+  other slots flow round it in bag order. While you have none of it, the cell stays free and
+  shows the item faded, so the spot is kept for it.
+- **Protect** gear (or anything) from being sold. At a vendor a right click on a protected
+  item does nothing but say it is protected. If it gets sold another way (the game's own bags,
+  another addon's junk selling), Keepbag buys it straight back and tells you.
+- **Junk** is marked with a coin by itself: every grey item that sells (the game's own idea
+  of junk, what its "Sell junk" sells), plus anything you mark yourself. You can
+  also keep a grey item off the junk list. A protected item is never junk.
+- **Search** box at the top right: type part of an item's name (names only) and everything
+  else dims, letter by letter.
+- **Sizes** (Options > Appearance > Size): the window's scale, the icon size (24 to 56 px; the
+  game's own is 37) and the padding between icons (0 to 12 px).
+- **Size it by the corner**: drag the bottom right corner sideways for more or fewer cells
+  across, up and down for more or fewer rows; with more rows than shown, the mouse wheel
+  scrolls.
+- **Bag bar** above the title, in Keepbag's colours: click a bag to hide its slots from the
+  window or show them again; with the mouse on a bag, every other bag's slots dim. Drop a bag on
+  it to put it on, drag one off to take it out. The game's own bag bar is hidden.
+- **Kinds of bag**: empty cells of special bags (reagent bag, profession bag, soul bag,
+  quiver, ammo pouch, keyring) show that bag's own icon, faded, as the game's combined bag
+  does, and every slot of a special bag, full or empty, is outlined in its kind's colour (the
+  same colour as its bag on the bag bar); normal bags' cells stay plain. Each kind has rows
+  of its own at the bottom of the window: arrows stay in the quiver's rows,
+  reagents in the reagent bag's. The keyring is in the window too. The free count is for normal
+  bags; its tooltip has the others.
+- **Item borders** you can see: thick borders in the quality colour (green, blue, purple,
+  orange; quest items gold), with a glow if you like.
+- **Looks**: the same choices as Keepnet's Appearance tab, on the options' Appearance page:
+  the look (Keepnet, Keepnet rounded, Glass, Windows 95, Forever = the game's own windows),
+  its colours (Keepnet's seven including Matrix, Glass's six, Windows 95's
+  nineteen), the accent (the colours' own, your class colour, or your own), how solid the
+  windows are (or how dense the Glass tint), thin borders, and the font (Overpass, the game's,
+  or any font another addon shares). Colours change at once; another look reloads the
+  interface (it asks first).
+- **Gold per hour from loot**: hover over the money at the bottom of the window. Coins and
+  items looted this session, the items at vendor price and at auction price side by side, each
+  per hour, split into **Loot** (kills, chests, things opened, coins), **Gathering** (veins you
+  mine, herbs you pick, corpses you skin: told by your own cast just before the loot) and the
+  **Total**, and the items worth the most. Counts corpses, herbs and ore, chests, rolls won, and
+  whatever comes out of things you looted and open (clams, lockboxes; the things themselves
+  count nothing, so opening one only ever adds). Quest rewards and other items handed to you, and
+  what comes out of things you bought or were sent, count only with Options > "Count items
+  handed to you" (off by default; purchases at a vendor never count). Leaves out fishing, anything that
+  comes out of something you fished up, and things you take apart (disenchanting and the
+  like). Quest rewards, purchases and mail aren't loot. The session starts at login, carries
+  on through /reload, and its clock stops while you are AFK; right-click the money for a new
+  session. The same in a small window of its own: Options > "Show the gold-per-hour window", or
+  `/kb gold`; its - button collapses it to two lines (the time and the total per hour), + opens
+  it again, and Options > Appearance > Size > "Gold window" sets its size. Auction prices come from the addon chosen under "Prices from" (Automatic: the
+  first installed of Auctionator, TradeSkillMaster, Auctioneer, aux, RECrystallize, Oribos
+  Exchange); grey and soulbound items, and items it has no price for, at vendor price.
+- **Options window** (Options button, `/kb options`, right click on the minimap button, or the
+  game's Options > AddOns > Keepbag) with General, Appearance and Banks pages, and a **minimap
+  button**.
+
+## Problems and ideas
+
+Open an issue at https://github.com/farthing/Keepbag/issues ("Report a problem" or "Suggest a
+feature"). That is the one place for them.
+
+## How to use
+
+| Button | What it does |
+|---|---|
+| Sort (bars) | Cleans up the bags (the game's own sort). |
+| Pin (padlock) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
+| Protect (shield) | While on: click items to protect them or take the protection off. |
+| Junk (coin) | While on: click items to mark them as junk or take the mark off. |
+| Options (cog) | Opens the options window. |
+| Arrow, left of the search box | Down: folds the bag bar away. Up: brings it back. |
+
+The buttons are pictures; each names itself when the mouse is on it.
+
+While Pin, Protect or Junk is on, clicks in the window only mark: nothing is used or sold.
+Click the button again to go back to normal.
+
+Marks (the game's own pictures): shield = protected, coins = junk, padlock = pinned.
+
+Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb options`,
+`/kb gold` (the gold-per-hour window; `/kb gold reset` starts the session again), `/kb bank` (your
+bank, anywhere: as last seen away from a banker), `/kb guild` (your guild bank, likewise), `/kb minimap`,
+`/kb columns N`. For tracking down stalls when bags open: `/kb hitch` (records
+a minute of openings), `/kb hitch test`, `/kb hitch parts`, `/kb hitch backpack`,
+`/kb hitch gamepad`; results go to chat and to the saved file.
+
+Marks (protected, junk) are for the whole account and go by kind of item: every copy of it
+carries the mark. Random "of the ..." items are told apart by their ending. Pins and hidden
+bags are each character's own.
+
+## Development
+
+- `Keepbag\` is the addon. `tools\install.ps1` copies it into the game.
+- Tests: `.venv\Scripts\python tests\run_tests.py` (Lua 5.1 through `lupa`; `tests\wowstub.lua`
+  stands in for the game). They prove Keepbag's own logic, not the real client.
+- `tools\make_art.py` draws the marks in `Keepbag\Media`.
+- `DEVLOG.md` has the state of the work and the decisions.
+
+MIT licence. Credits in `CREDITS.md`.

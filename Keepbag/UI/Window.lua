@@ -1,0 +1,1815 @@
+-- Keepbag: the window. All bags in one grid of cells, in the look chosen under Options >
+-- Appearance (UI\Look.lua: Keepnet's looks; the cells and the bag bar are item slots to it).
+--
+--   [bag][bag][bag][bag][bag][reagent][keys]       (the bag bar: click a bag to hide or show it)
+--   [Keepbag v0.2.0]                                     [Search    ] [x]
+--   [Sort] [Pin] [Protect] [Junk]                                 [Options]
+--   [cells ... (the mouse wheel scrolls when there are more rows than shown)]
+--   38/80 free                         (what a mode does)          12g 3s :
+--
+-- Every bag slot has its own item button, made from the game's own bag button
+-- (ContainerFrameItemButtonTemplate) so that clicking, dragging, using in combat, selling,
+-- splitting stacks and the tooltip are the game's own. The button only knows its bag (the ID
+-- of the frame holding it) and its slot (its own ID); Layout.lua says which cell it is drawn
+-- in. Keepbag never overrides the button's own code, so using an item stays the game's secure
+-- click.
+--
+-- Over each button lies Keepbag's own "cover" (a plain frame, never the game's): it draws the
+-- marks (protected, junk, pinned) and the stronger item borders and, while a mode is on or at a
+-- vendor over a protected item, it takes the clicks itself so nothing gets used or sold.
+--
+-- The grid sits in a scroll frame: as many cells across as the settings say, as many rows as
+-- they say before it scrolls. The corner at the bottom right sizes the window: sideways for
+-- the cells across, up and down for the rows, redrawn while it is dragged.
+--
+-- The search box dims every item whose name doesn't hold what is typed, letter by letter.
+--
+-- The bag bar shows each bag; a click hides its slots from the window or shows them again, and
+-- with the mouse on a bag every other slot dims. The arrow left of the search box folds the bag
+-- bar away (pointing down) and brings it back (pointing up): the same setting as in Options.
+-- Empty cells of special bags (reagent bag, quiver, ammo pouch, soul bag, profession bag,
+-- keyring) show that bag's own icon, faded, and each kind has rows of its own at the bottom
+-- (Layout.Sections).
+--
+-- The header's buttons are pictures: Sort (bars), Pin, Protect and Junk (the marks they set)
+-- and Options (the game's small cog, as Keepnet uses); each names itself in its tooltip.
+--
+-- In combat the game may refuse to move its buttons, so the cells are only rearranged out of
+-- combat; what each button shows is always kept up to date.
+local _, ns = ...
+local W = ns.Look
+local Layout, Data, Bags = ns.Layout, ns.Data, ns.Bags
+
+-- Two windows are made from this code (0.9.0): the bags' (ns.Window) and the bank's
+-- (ns.BankWindow). Make(spec) builds one, with its own frames, cells and state; spec says what
+-- differs (see the two calls at the end of the file).
+local function Make(spec)
+local Window = {}
+Window.spec = spec
+
+-- A cell's size and the gap between cells, in the window's own units: Options > Appearance >
+-- Size, "Icon size" and "Icon padding" (0.8.1). Every cell frame (the game's item button, its
+-- back, cover and kept-place picture) is made BASE wide, the size the game's item button is
+-- drawn for, and scaled to SIZE (CELL_SCALE), so the button's own art stays right at any size.
+-- Read again before each layout, never in combat (the cells are only moved out of combat).
+local BASE = 37
+local SIZE = BASE   -- a cell
+local GAP = 4
+local KIND_EDGE = 1 -- the outline round a special bag's slot, outside the cell (in the gap)
+local STEP = SIZE + GAP
+local CELL_SCALE = 1
+local ICON_MIN, ICON_MAX, PADDING_MIN, PADDING_MAX = 24, 56, 0, 12
+local function CellMetrics()
+    if InCombatLockdown() then return end
+    local settings = ns.settings or {}
+    -- (each window its own: the bags' iconSize / iconPadding, the bank's bankIconSize ..., 0.9.3)
+    SIZE = math.max(ICON_MIN, math.min(ICON_MAX, math.floor(tonumber(settings[spec.iconSize]) or BASE)))
+    GAP = math.max(PADDING_MIN, math.min(PADDING_MAX, math.floor(tonumber(settings[spec.iconPadding]) or 4)))
+    STEP = SIZE + GAP
+    CELL_SCALE = SIZE / BASE
+end
+-- Where this window's pins are kept: the bags' (nil), the bank's ("bank"), or for the guild bank
+-- the tab shown's ("guild:<guild>:<tab>", the account's: Data.Pins)
+local function PinScope()
+    if spec.where ~= "guild" then return spec.pins end
+    return "guild:" .. (Bags.GuildKey() or "none") .. ":" .. Bags.GuildTab()
+end
+local PAD = 10     -- inside the window's edge
+local TOP = 66     -- title and buttons above the grid
+local BAR = 32     -- the bag bar above the title, when shown
+local BOTTOM = 40  -- the line under it (the money between "Hover for tracking" and "Right Click to reset")
+local MIN_WIDTH = 330 -- room for the buttons along the top; a narrower grid is centred
+local COLUMNS_MIN, COLUMNS_MAX = 6, 24
+local ROWS_MIN, ROWS_MAX = 2, 40
+local DIM = 0.22   -- how much of an item that doesn't match the search still shows
+local GLOW = 10    -- how far the glow of the "glow" borders reaches outside a cell
+
+local MEDIA = "Interface\\AddOns\\Keepbag\\Media\\"
+local ICON = { protected = MEDIA .. "Shield", junk = MEDIA .. "Coin", pinned = MEDIA .. "Pin" }
+local COG = "Interface\\Buttons\\UI-OptionsButton"
+local BANK_ICON = "Interface\\Minimap\\Tracking\\Banker" -- (the game's banker picture)
+-- (the guild bank's: the game's own, Camelot BankFrame.xml uses it for a bank page tab)
+local GUILD_ICON = "Interface\\Icons\\Achievement_GuildPerk_MobileBanking"
+local GLYPH = 16 -- the size of the picture on a header button
+
+-- The marks are the game's own pictures, chosen by the owner in the game with a picker (0.7.5):
+-- a coin item icon for junk (inv_misc_coin_01, J10; was the bags' junk coin, atlas
+-- "bags-junkcoin"), a padlock for pinned (atlas "Legionfall_Padlock", P6) and an achievement
+-- shield for protected (atlas "ui-achievement-shield-1", S4). They keep their own colours.
+-- Keepbag's drawn pictures (Media\Pin, Shield, Coin) only stand in on a client without the
+-- atlases, the pin and shield tinted with the marks' colours (W.MARKS) as before.
+local MARK_PICTURE = {
+    junk = { file = "Interface\\Icons\\inv_misc_coin_01", crop = 0.08 }, -- (an item icon: its own border cropped)
+    pinned = { atlas = "Legionfall_Padlock" },
+    protected = { atlas = "ui-achievement-shield-1" },
+}
+local function MarkPicture(texture, mark)
+    local picture = MARK_PICTURE[mark]
+    local atlas = picture and picture.atlas
+    if picture and picture.file then
+        texture:SetTexture(picture.file)
+        local crop = picture.crop or 0
+        texture:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+        texture.keepbagGame = true
+    elseif atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) and texture.SetAtlas then
+        texture:SetAtlas(atlas)
+        texture.keepbagGame = true
+    else
+        texture:SetTexture(ICON[mark])
+        texture.keepbagGame = nil
+    end
+end
+-- The mark's colour, on a drawn stand-in only (the game's pictures have their own; the drawn
+-- coin was never tinted either)
+local function Tint(texture, mark)
+    if texture.keepbagGame or mark == "junk" then return end
+    texture:SetVertexColor(unpack(W.MARKS[mark]))
+end
+local QUEST_COLOR = { 1, 0.82, 0 }
+
+local MODE_HINTS = {
+    pin = "Click an item, then the cell to pin it to. Right-click a pinned item to unpin it.",
+    protect = "Click an item to protect it from selling, or to take the protection off.",
+    junk = "Click an item to mark it as junk, or to take the mark off.",
+}
+
+local frame, header, view, grid, footer, money, hint, modeButtons, search, grip, track, thumb
+local moneyAbove, moneyBelow, moneyHover -- the hints round the money, and its hover
+local titleRule -- the line under the title
+
+-- The money's hover is as wide as the widest of the money and its two hints
+local function MoneyHoverWidth()
+    if not moneyHover then return end
+    local widest = 0
+    for _, text in ipairs({ money, moneyAbove, moneyBelow }) do
+        widest = math.max(widest, math.ceil(text:GetStringWidth() or 0))
+    end
+    moneyHover:SetWidth(widest + 8)
+end
+local fold -- the arrow that folds the bag bar away and back
+local bagBar, bagButtons = nil, {}
+local focusBag      -- the bag the mouse is on in the bag bar: every other slot dims
+local holders = {}  -- bag -> the frame whose ID is the bag
+local buttons = {}  -- slot name -> item button
+local covers = {}   -- slot name -> cover
+local backs = {}    -- cell -> the cell's background
+local ghosts = {}   -- cell -> the faded picture of a pinned item that isn't in the bags
+local mode          -- nil, "pin", "protect", "junk"
+local picked        -- in pin mode: the item key picked to be pinned
+local slots, cells = {}, {}
+local total = 0     -- cells in the grid
+local mainTotal = 0 -- of which the normal bags' part (special bags have rows of their own after it)
+local heads = {}    -- [row] = the name of the section that starts on that row (item sections on)
+local headTexts = {} -- the headings' texts, made as needed
+local HEAD = 16     -- the height a heading adds above its section's first row
+local placed = {}   -- slot name -> the cell its button is drawn in now
+local relayout = false -- cells waiting for the end of combat
+local searchText = "" -- what the search box holds, in lower case, spaces trimmed
+local firstRow = 0  -- how far the grid is scrolled, in rows
+
+-- ---------------------------------------------------------------------------------------------
+-- Building
+-- ---------------------------------------------------------------------------------------------
+local function Columns()
+    return math.max(COLUMNS_MIN, math.min(COLUMNS_MAX, math.floor(tonumber(ns.settings[spec.columns]) or spec.defaultColumns)))
+end
+
+local function RowsShown()
+    return math.max(ROWS_MIN, math.min(ROWS_MAX, math.floor(tonumber(ns.settings[spec.rows]) or spec.defaultRows)))
+end
+
+-- How far down the grid a row's top is (0-based row): the rows above it, and a heading's
+-- height for each section that starts on or above it
+local function RowY(row)
+    local y = row * STEP
+    for headRow in pairs(heads) do
+        if headRow <= row then y = y + HEAD end
+    end
+    return y
+end
+
+local function CellPoint(cell)
+    local columns = Columns()
+    local index = cell - 1
+    return (index % columns) * STEP, -RowY(math.floor(index / columns))
+end
+
+-- The headings over the sections, where Place put the cells
+local function PlaceHeads()
+    for _, text in pairs(headTexts) do text:Hide() end
+    local index = 0
+    local rows = {}
+    for row in pairs(heads) do rows[#rows + 1] = row end
+    table.sort(rows)
+    for _, row in ipairs(rows) do
+        index = index + 1
+        local text = headTexts[index]
+        if not text then
+            text = W.Text(grid, "GameFontNormalSmall", "")
+            text:SetJustifyH("LEFT")
+            headTexts[index] = text
+        end
+        text:ClearAllPoints()
+        text:SetPoint("BOTTOMLEFT", grid, "TOPLEFT", 2, -RowY(row) + 3)
+        text:SetText(heads[row])
+        text:Show()
+    end
+end
+
+local function Holder(bag)
+    local holder = holders[bag]
+    if not holder then
+        holder = CreateFrame("Frame", nil, grid)
+        holder:SetID(bag)
+        holder:SetAllPoints(grid)
+        holders[bag] = holder
+    end
+    return holder
+end
+
+local Cover -- further down
+local BankRightClick -- just below
+
+-- A cell of the bank's copy (0.9.0): a picture, its count and its tooltip, nothing more. Not
+-- the game's button: away from the bank there is nothing to use or move, and a plain frame
+-- can be made at any time, in combat too.
+local function CopyButton(slot)
+    local button = CreateFrame("Button", nil, grid)
+    button:SetSize(BASE, BASE)
+    button:SetFrameLevel(grid:GetFrameLevel() + 5)
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 1, -1)
+    button.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    button.icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+    button.count = W.Text(button, "NumberFontNormal", "")
+    button.count:SetPoint("BOTTOMRIGHT", -2, 2)
+    button.copy = slot.copy and true or nil
+    button.plain = true
+    button:SetScript("OnEnter", function(self)
+        if not (self.slot and self.slot.item) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        Window.ItemTooltip(self.slot)
+        if self.slot.copy then
+            GameTooltip:AddLine(self.slot.guild and "As last seen at the guild bank" or "As last seen at the bank",
+                0.62, 0.62, 0.62)
+        end
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return button
+end
+
+-- Alt held (nothing else): every stack of the item (Bags.MoveAll, 0.10.1)
+local function MoveAllClick()
+    return IsAltKeyDown and IsAltKeyDown() and not (IsShiftKeyDown and IsShiftKeyDown())
+        and not (IsControlKeyDown and IsControlKeyDown())
+end
+Window.MoveAllClick = MoveAllClick
+
+-- A guild bank slot's clicks, as the game's own (Blizzard_GuildBankUI\Mainline,
+-- GuildBankItemButtonMixin) and Bagnon's (BagBrother frames\guild\item.lua): a link or dress-up
+-- click, a split, money on the cursor, a right click to the bags, a left click to pick it up.
+local function GuildClick(self, mouse)
+    local slot = self.slot
+    if not slot or slot.copy then return end
+    if mouse == "RightButton" and MoveAllClick() then return Bags.MoveAllGuild(slot.tab, slot.slot) end
+    local link = slot.item and slot.item.link
+    if link and HandleModifiedItemClick and HandleModifiedItemClick(link) then return end
+    if IsModifiedClick and IsModifiedClick("SPLITSTACK") then
+        local item = slot.item
+        if item and not item.locked and (item.count or 1) > 1 and not (CursorHasItem and CursorHasItem())
+            and StackSplitFrame and StackSplitFrame.OpenStackSplitFrame then
+            StackSplitFrame:OpenStackSplitFrame(item.count, self, "BOTTOMLEFT", "TOPLEFT")
+        end
+        return
+    end
+    local kind, amount
+    if GetCursorInfo then kind, amount = GetCursorInfo() end -- (both values: "a and f()" keeps one)
+    if kind == "money" then
+        DepositGuildBankMoney(amount)
+        ClearCursor()
+    elseif kind == "guildbankmoney" then
+        DropCursorMoney()
+        ClearCursor()
+    elseif mouse == "RightButton" then
+        AutoStoreGuildBankItem(slot.tab, slot.slot)
+    else
+        PickupGuildBankItem(slot.tab, slot.slot)
+    end
+end
+
+local function GuildPickup(self)
+    if self.slot and not self.slot.copy and PickupGuildBankItem then PickupGuildBankItem(self.slot.tab, self.slot.slot) end
+end
+
+local function GuildButton(slot)
+    local button = CopyButton(slot)
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:RegisterForDrag("LeftButton")
+    button:SetScript("OnClick", GuildClick)
+    button:SetScript("OnDragStart", GuildPickup)
+    button:SetScript("OnReceiveDrag", GuildPickup)
+    button.SplitStack = function(self, split)
+        if self.slot and SplitGuildBankItem then SplitGuildBankItem(self.slot.tab, self.slot.slot, split) end
+    end
+    return button
+end
+
+-- (Keepbag's bank in place of the game's only: otherwise the game's own click reaches its bank)
+BankRightClick = function(self, mouse)
+    if mouse == "RightButton" and MoveAllClick() then
+        -- (the game's own click with Alt held does nothing: no stack goes twice)
+        local holder = self:GetParent()
+        if holder and holder.GetID and not InCombatLockdown() then Bags.MoveAll(holder:GetID(), self:GetID()) end
+        return
+    end
+    if mouse ~= "RightButton" or not Bags.AtBank() or InCombatLockdown() then return end
+    if not (ns.settings and ns.settings.bankTakeOver) then return end
+    if IsModifiedClick and (IsModifiedClick("SPLITSTACK") or IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP")) then
+        return
+    end
+    -- (where the game's own click already names a bank, it moves the item itself: never twice)
+    if BankFrame and BankFrame.GetActiveBankType then
+        local ok, bankType = pcall(BankFrame.GetActiveBankType, BankFrame)
+        if ok and bankType ~= nil then return end
+    end
+    local holder = self:GetParent()
+    if holder and holder.GetID then Bags.UseAtBank(holder:GetID(), self:GetID()) end
+end
+
+local function Button(slot)
+    local button = buttons[slot.key]
+    if button then return button end
+    if slot.copy or slot.guild then
+        button = slot.copy and CopyButton(slot) or GuildButton(slot)
+        buttons[slot.key] = button
+        covers[slot.key] = Cover(slot.key)
+        return button
+    end
+    if InCombatLockdown() then return nil end -- made after combat
+    -- The game's bag item button, for the bank's tabs too (they are containers like the bags)
+    local template = "ContainerFrameItemButtonTemplate"
+    local ok, made = pcall(CreateFrame, "ItemButton", nil, Holder(slot.bag), template)
+    if not ok or not made then
+        made = CreateFrame("Button", nil, Holder(slot.bag), template)
+    end
+    button = made
+    -- Right-click at the bank: into the bank or back into the bags (Bags.UseAtBank, Bagnon's way)
+    button:HookScript("PreClick", BankRightClick)
+    button:SetID(slot.slot)
+    button:SetSize(BASE, BASE)
+    -- Above the cell's background, under Keepbag's cover with the marks
+    button:SetFrameLevel(grid:GetFrameLevel() + 5)
+    -- The game's slot frame is not drawn: the cell behind is Keepbag's
+    local normal = button.GetNormalTexture and button:GetNormalTexture()
+    if normal then normal:SetAlpha(0) end
+    buttons[slot.key] = button
+    covers[slot.key] = Cover(slot.key)
+    return button
+end
+
+local function Back(cell)
+    local back = backs[cell]
+    if not back then
+        back = CreateFrame("Frame", nil, grid, "BackdropTemplate")
+        back:SetSize(BASE, BASE)
+        -- An item slot, as Keepnet skins its item slots: each look draws it its own way
+        W.Skin(back, W.COLORS.button, nil, "slot")
+        back:SetFrameLevel(grid:GetFrameLevel() + 1)
+        backs[cell] = back
+    end
+    return back
+end
+
+local function GhostID(itemKey)
+    return tonumber(tostring(itemKey):match("^(%d+)"))
+end
+
+local function Ghost(cell)
+    local ghost = ghosts[cell]
+    if not ghost then
+        ghost = CreateFrame("Button", nil, grid)
+        ghost:SetSize(BASE, BASE)
+        ghost:SetFrameLevel(grid:GetFrameLevel() + 2)
+        ghost.icon = ghost:CreateTexture(nil, "ARTWORK")
+        ghost.icon:SetPoint("TOPLEFT", 2, -2)
+        ghost.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+        ghost.icon:SetDesaturated(true)
+        ghost.icon:SetAlpha(0.35)
+        ghost.pin = ghost:CreateTexture(nil, "OVERLAY")
+        ghost.pin:SetSize(14, 14)
+        ghost.pin:SetPoint("BOTTOMLEFT", 1, 1)
+        MarkPicture(ghost.pin, "pinned")
+        Tint(ghost.pin, "pinned")
+        ghost:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        ghost:SetScript("OnClick", function(self, mouse) Window.ClickCell(self.cell, nil, mouse) end)
+        ghost:SetScript("OnEnter", function(self)
+            if not self.itemKey then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            local id = GhostID(self.itemKey)
+            if id and GameTooltip.SetItemByID then GameTooltip:SetItemByID(id) end
+            local accent = W.COLORS.accent
+            GameTooltip:AddLine("Keepbag: this cell is kept for it. Right-click to unpin.", accent[1], accent[2], accent[3], true)
+            GameTooltip:Show()
+        end)
+        ghost:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        ghosts[cell] = ghost
+    end
+    return ghost
+end
+
+-- The cover over a slot's button: the marks, the stronger borders, and the clicks while a mode
+-- is on
+function Cover(slotKey)
+    local cover = CreateFrame("Button", nil, grid)
+    cover.slotKey = slotKey
+    cover:SetSize(BASE, BASE)
+    cover:SetFrameLevel(grid:GetFrameLevel() + 10)
+    cover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    cover:EnableMouse(false)
+
+    -- The stronger border: four strips inside the cell's edge, under the marks
+    cover.edges = {}
+    for i = 1, 4 do
+        cover.edges[i] = cover:CreateTexture(nil, "ARTWORK")
+    end
+    -- The glow round it, reaching out of the cell
+    cover.glow = cover:CreateTexture(nil, "BACKGROUND")
+    cover.glow:SetTexture(MEDIA .. "Glow")
+    cover.glow:SetBlendMode("ADD")
+    cover.glow:SetPoint("TOPLEFT", -GLOW, GLOW)
+    cover.glow:SetPoint("BOTTOMRIGHT", GLOW, -GLOW)
+    cover.glow:Hide()
+
+    cover.junk = cover:CreateTexture(nil, "OVERLAY")
+    cover.junk:SetSize(15, 15)
+    cover.junk:SetPoint("TOPLEFT", 1, -1)
+    MarkPicture(cover.junk, "junk")
+    cover.protected = cover:CreateTexture(nil, "OVERLAY")
+    cover.protected:SetSize(14, 14)
+    cover.protected:SetPoint("TOPRIGHT", -1, -1)
+    MarkPicture(cover.protected, "protected")
+    Tint(cover.protected, "protected")
+    cover.pin = cover:CreateTexture(nil, "OVERLAY")
+    cover.pin:SetSize(14, 14)
+    cover.pin:SetPoint("BOTTOMLEFT", 1, 1)
+    MarkPicture(cover.pin, "pinned")
+    Tint(cover.pin, "pinned")
+    -- The edge of the item picked to be pinned
+    cover.edge = CreateFrame("Frame", nil, cover, "BackdropTemplate")
+    cover.edge:SetAllPoints()
+    cover.edge:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 2 })
+    -- (in the accent colour: painted again with the marks when the look's colours change)
+    cover.edge:SetBackdropBorderColor(W.COLORS.accent[1], W.COLORS.accent[2], W.COLORS.accent[3], 1)
+    cover.edge:Hide()
+    -- The outline of a special bag's slot (reagent bag, quiver, ...) in its kind's colour
+    -- (W.KINDS, as on the bag bar). It lies just outside the cell, in the gap between cells, so
+    -- it shows round full slots too and never meets the quality border inside the cell's edge.
+    cover.kindEdge = CreateFrame("Frame", nil, cover, "BackdropTemplate")
+    cover.kindEdge:SetPoint("TOPLEFT", -KIND_EDGE, KIND_EDGE)
+    cover.kindEdge:SetPoint("BOTTOMRIGHT", KIND_EDGE, -KIND_EDGE)
+    cover.kindEdge:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = KIND_EDGE })
+    cover.kindEdge:Hide()
+
+    cover:SetScript("OnClick", function(self, mouse) Window.ClickCell(placed[self.slotKey], self.slotKey, mouse) end)
+    cover:SetScript("OnEnter", function(self)
+        local slot = self.slot
+        if not slot then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        Window.ItemTooltip(slot)
+        GameTooltip:Show()
+    end)
+    cover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return cover
+end
+
+-- An item's tooltip: the bags' as the game's bags show it, the bank's own slots as the game's
+-- bank does (by the inventory slot), the copy by the item's link
+function Window.ItemTooltip(slot)
+    local item = slot and slot.item
+    if not item then return end
+    if slot.copy then
+        if item.link and GameTooltip.SetHyperlink then GameTooltip:SetHyperlink(item.link) end
+    elseif slot.guild then
+        if GameTooltip.SetGuildBankItem then GameTooltip:SetGuildBankItem(slot.tab, slot.slot) end
+    elseif GameTooltip.SetBagItem then
+        GameTooltip:SetBagItem(slot.bag, slot.slot)
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Drawing
+-- ---------------------------------------------------------------------------------------------
+-- Calls one of the button's own methods, when this client's button has it
+local function Call(button, method, ...)
+    local fn = button[method]
+    if type(fn) == "function" then pcall(fn, button, ...) end
+end
+
+-- Draws a slot's item on its button. The same steps, in the same order, as the game's own bags
+-- (ContainerFrameMixin:UpdateItems in the client's ContainerFrame.lua), less the game's junk
+-- coin and search dimming: Keepbag draws its own marks and dims its own way.
+local function ShowCopy(button, slot)
+    button.slot = slot
+    local item = slot.item
+    button.icon:SetTexture(item and item.icon or nil)
+    button.icon:SetShown(item ~= nil)
+    button.count:SetText(item and item.count and item.count > 1 and tostring(item.count) or "")
+    -- (an item being moved, as the game's: greyed)
+    button.icon:SetDesaturated(item and item.locked and true or false)
+end
+
+local function ShowItem(button, slot)
+    if button.plain then return ShowCopy(button, slot) end
+    local item = slot.item
+    local texture = item and item.icon or nil
+    if ClearItemButtonOverlay then pcall(ClearItemButtonOverlay, button) end
+    Call(button, "SetHasItem", texture)
+    if button.SetItemButtonTexture then
+        Call(button, "SetItemButtonTexture", texture)
+    elseif SetItemButtonTexture then
+        SetItemButtonTexture(button, texture)
+    end
+    Call(button, "SyncAppearanceWithHasItem")
+    if SetItemButtonQuality then
+        pcall(SetItemButtonQuality, button, item and item.quality or nil, item and item.link or nil, false,
+            item and item.bound or nil)
+    end
+    if SetItemButtonCount then SetItemButtonCount(button, item and item.count or 0) end
+    if SetItemButtonDesaturated then SetItemButtonDesaturated(button, item and item.locked or false) end
+    local quest = item and C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(slot.bag, slot.slot)
+    Call(button, "UpdateQuestItem", quest and quest.isQuestItem, quest and quest.questID, quest and quest.isActive)
+    Call(button, "UpdateNewItem", item and item.quality or nil)
+    if type(button.JunkIcon) == "table" then button.JunkIcon:Hide() end
+    Call(button, "UpdateCooldown", texture)
+    Call(button, "SetReadable", item and item.readable or nil)
+    Call(button, "CheckUpdateTooltip", GameTooltip.GetOwner and GameTooltip:GetOwner())
+    Call(button, "SetMatchesSearch", true)
+end
+
+-- The colour of an item's border: quest items in the quest colour, then uncommon (green) and
+-- up in the game's colour of their quality; nil for common and poor items
+function Window.BorderColor(item)
+    if not item then return nil end
+    if item.quest then return QUEST_COLOR end
+    local quality = item.quality
+    if not quality or quality < 2 then return nil end
+    if C_Item and C_Item.GetItemQualityColor then
+        local r, g, b = C_Item.GetItemQualityColor(quality)
+        if r then return { r, g, b } end
+    end
+    local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    if color and color.r then return { color.r, color.g, color.b } end
+end
+
+-- The stronger border of a cover (Options: Item borders). (The setting is "itemBorders":
+-- "borders" is the look's, the thin borders round the frames.)
+local function ShowBorder(cover, item)
+    local style = ns.settings.itemBorders
+    local color = style ~= "game" and Window.BorderColor(item) or nil
+    local edges = cover.edges
+    if not color then
+        for _, edge in ipairs(edges) do edge:Hide() end
+        cover.glow:Hide()
+        return
+    end
+    local size = math.max(1, math.min(4, math.floor(tonumber(ns.settings.borderSize) or 2)))
+    local top, bottom, left, right = edges[1], edges[2], edges[3], edges[4]
+    for _, edge in ipairs(edges) do
+        edge:ClearAllPoints()
+        edge:SetColorTexture(color[1], color[2], color[3], 1)
+        edge:Show()
+    end
+    top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(size)
+    bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT"); bottom:SetHeight(size)
+    left:SetPoint("TOPLEFT", 0, -size); left:SetPoint("BOTTOMLEFT", 0, size); left:SetWidth(size)
+    right:SetPoint("TOPRIGHT", 0, -size); right:SetPoint("BOTTOMRIGHT", 0, size); right:SetWidth(size)
+    if style == "glow" then
+        cover.glow:SetVertexColor(color[1], color[2], color[3], 0.9)
+        cover.glow:Show()
+    else
+        cover.glow:Hide()
+    end
+end
+
+-- Whether an item's name holds what is typed in the search box (any part of the name, from the
+-- first letter typed)
+function Window.Matches(item)
+    if searchText == "" then return true end
+    local name = item and item.name
+    if type(name) ~= "string" then return false end
+    return name:lower():find(searchText, 1, true) ~= nil
+end
+
+-- The cover's marks, and whether it takes the clicks
+local function ShowCover(cover, slot)
+    cover.slot = slot
+    local item = slot.item
+    cover.junk:SetShown(item and item.junk or false)
+    cover.protected:SetShown(item and item.protected or false)
+    local pins = Data.Pins(PinScope())
+    local pinned = item and pins[item.key] ~= nil and placed[slot.key] == pins[item.key]
+    cover.pin:SetShown(pinned and true or false)
+    cover.edge:SetShown(mode == "pin" and picked ~= nil and item ~= nil and item.key == picked)
+    ShowBorder(cover, item)
+    local tint = W.KINDS[slot.kind or "normal"]
+    if tint then cover.kindEdge:SetBackdropBorderColor(tint[1], tint[2], tint[3], 1) end
+    cover.kindEdge:SetShown(tint ~= nil)
+    -- Clicks: every click while a mode is on; at a vendor, the clicks on a protected item
+    local guard = ns.atMerchant and item and item.protected
+    cover:EnableMouse((mode ~= nil or guard) and true or false)
+    -- A left click still reaches the button under a vendor guard (pick it up, move it); only
+    -- selling is stopped. The game allows SetPassThroughButtons out of combat only (in combat
+    -- it reports ADDON_ACTION_BLOCKED even inside pcall), so it is only called when the choice
+    -- changes, and never in combat: there the guard takes left clicks too until combat ends.
+    local through = (guard and not mode) and "LeftButton" or ""
+    if cover.SetPassThroughButtons and (cover.passThrough or "") ~= through and not InCombatLockdown() then
+        local ok
+        if through == "" then
+            ok = pcall(cover.SetPassThroughButtons, cover)
+        else
+            ok = pcall(cover.SetPassThroughButtons, cover, through)
+        end
+        if ok then cover.passThrough = through end
+    end
+end
+
+-- Dims what doesn't match the search; everything shows fully when the box is empty
+local function Dim()
+    for _, slot in ipairs(slots) do
+        local button = buttons[slot.key]
+        if button then
+            local alpha = (Window.Matches(slot.item) and (focusBag == nil or focusBag == slot.bag)) and 1 or DIM
+            button:SetAlpha(alpha)
+            covers[slot.key]:SetAlpha(alpha)
+        end
+    end
+    for _, ghost in pairs(ghosts) do
+        local id = ghost.itemKey and GhostID(ghost.itemKey)
+        local name = id and C_Item and C_Item.GetItemInfo and C_Item.GetItemInfo(id)
+        ghost:SetAlpha((Window.Matches({ name = name }) and focusBag == nil) and 1 or DIM)
+    end
+end
+
+-- The scroll bar on the right: only when the grid is taller than what is shown. It scrolls a
+-- row at a time (a row with a heading shows its heading); the last step stops at the bottom.
+local function ShowScroll(needed, gridHeight, viewHeight)
+    local deepest = math.max(0, gridHeight - viewHeight)
+    local function Offset(row) return RowY(row) - (heads[row] and HEAD or 0) end
+    local most = 0
+    while most < needed - 1 and Offset(most) < deepest do most = most + 1 end
+    firstRow = math.max(0, math.min(most, firstRow))
+    view:SetVerticalScroll(math.min(Offset(firstRow), deepest))
+    if deepest <= 0 then
+        track:Hide()
+        return
+    end
+    track:Show()
+    local part = math.max(16, viewHeight * viewHeight / gridHeight)
+    thumb:SetHeight(part)
+    thumb:ClearAllPoints()
+    thumb:SetPoint("TOP", track, "TOP", 0, -(viewHeight - part) * firstRow / math.max(1, most))
+end
+
+local function Size()
+    CellMetrics()
+    local columns = Columns()
+    local needed = math.max(1, math.ceil(total / columns))
+    local width = columns * SIZE + (columns - 1) * GAP
+    local gridHeight = RowY(needed) - GAP
+    local viewHeight = math.min(RowsShown() * STEP - GAP, gridHeight)
+    grid:SetSize(width, gridHeight)
+    view:SetSize(width, viewHeight)
+    -- (the bag bar, and a look's own title bar, push everything else down)
+    local bar = (ns.settings[spec.bar] and BAR or 0) + W.ChromeTop(frame)
+    if fold then
+        if ns.settings[spec.bar] then
+            fold.icon:SetTexCoord(0, 1, 0, 1)
+            fold.tooltip = "Fold the bag bar away"
+        else
+            fold.icon:SetTexCoord(0, 1, 1, 0) -- upside down: pointing up
+            fold.tooltip = "Show the bag bar"
+        end
+    end
+    header:ClearAllPoints()
+    header:SetPoint("TOPLEFT", 0, -bar)
+    header:SetPoint("TOPRIGHT", 0, -bar)
+    frame:SetSize(math.max(MIN_WIDTH, width + 2 * PAD), viewHeight + TOP + BOTTOM + bar)
+    titleRule:SetWidth(math.floor(frame:GetWidth() * 0.75 + 0.5))
+    titleRule:SetShown(not frame.nativeFrame and not W.retro)
+    ShowScroll(needed, gridHeight, viewHeight)
+end
+
+local BagIcon -- (below, with the bag bar)
+
+-- A cell's background. A slot of a special bag (reagent bag, quiver, ammo pouch, soul bag,
+-- profession bag, keyring) shows that bag's own icon, grey and faded, as the game's combined
+-- bag does for its empty slots (ContainerFrameItemButtonMixin:SetAppearanceToEmptyBagSlot,
+-- Forever's Camelot code); an item in the slot covers it. Normal bags' slots stay plain.
+local FADED = 0.4
+-- (The cell itself is painted by the look: W.Skin, and again by W.ApplyTheme on a change of
+-- colours.)
+local function PaintBack(back, slot)
+    if not back.bagIcon then
+        back.bagIcon = back:CreateTexture(nil, "ARTWORK")
+        back.bagIcon:SetPoint("TOPLEFT", 2, -2)
+        back.bagIcon:SetPoint("BOTTOMRIGHT", -2, 2)
+        back.bagIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    local special = slot and slot.kind and slot.kind ~= "normal"
+    if special then
+        back.bagIcon:SetTexture(BagIcon(slot.bag))
+        back.bagIcon:SetDesaturated(true)
+        back.bagIcon:SetVertexColor(0.8, 0.8, 0.8, FADED)
+        back.bagIcon.bag = slot.bag
+    else
+        back.bagIcon.bag = nil
+    end
+    back.bagIcon:SetShown(special and true or false)
+end
+
+-- Puts every button, cover, background and ghost in its cell (out of combat only)
+local function Place()
+    Size()
+    for _, back in pairs(backs) do back:Hide() end
+    for _, ghost in pairs(ghosts) do
+        ghost:Hide()
+        ghost.itemKey = nil
+    end
+    placed = {}
+    for cell = 1, total do
+        local x, y = CellPoint(cell)
+        x, y = x / CELL_SCALE, y / CELL_SCALE -- (offsets of a scaled frame are in its own units)
+        local entry = cells[cell]
+        local back = Back(cell)
+        back:ClearAllPoints()
+        back:SetScale(CELL_SCALE)
+        back:SetPoint("TOPLEFT", grid, "TOPLEFT", x, y)
+        back:SetShown(entry ~= false)
+        PaintBack(back, entry and entry.slot)
+        if entry and entry.slot then
+            local button = Button(entry.slot)
+            if button then
+                button:ClearAllPoints()
+                button:SetScale(CELL_SCALE)
+                button:SetPoint("TOPLEFT", grid, "TOPLEFT", x, y)
+                button:Show()
+                local cover = covers[entry.slot.key]
+                cover:ClearAllPoints()
+                cover:SetScale(CELL_SCALE)
+                cover:SetPoint("TOPLEFT", grid, "TOPLEFT", x, y)
+                cover:Show()
+                placed[entry.slot.key] = cell
+            end
+        elseif entry and entry.ghost then
+            local ghost = Ghost(cell)
+            ghost.cell, ghost.itemKey = cell, entry.ghost
+            local id = GhostID(entry.ghost)
+            local icon = id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
+            ghost.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            ghost:ClearAllPoints()
+            ghost:SetScale(CELL_SCALE)
+            ghost:SetPoint("TOPLEFT", grid, "TOPLEFT", x, y)
+            ghost:Show()
+        end
+    end
+    PlaceHeads()
+    -- Buttons of slots that are gone (a bag taken off)
+    for key, button in pairs(buttons) do
+        if not placed[key] then
+            button:Hide()
+            covers[key]:Hide()
+        end
+    end
+end
+
+-- The character's money, "12 [g] 3 [s] 74 [c]" with the game's coin pictures. Keepbag builds
+-- it itself: on this client the window showed nothing there (0.4.2), the game's own
+-- GetCoinTextureString most likely being missing (the line was skipped without it).
+local COINS = {
+    { 10000, "Interface\\MoneyFrame\\UI-GoldIcon" },
+    { 100, "Interface\\MoneyFrame\\UI-SilverIcon" },
+    { 1, "Interface\\MoneyFrame\\UI-CopperIcon" },
+}
+function Window.MoneyText(copper)
+    copper = math.max(0, math.floor(tonumber(copper) or 0))
+    local parts = {}
+    for _, coin in ipairs(COINS) do
+        local count = math.floor(copper / coin[1])
+        copper = copper - count * coin[1]
+        if count > 0 then parts[#parts + 1] = ("%d|T%s:0:0:2:0|t"):format(count, coin[2]) end
+    end
+    if #parts == 0 then parts[1] = ("0|T%s:0:0:2:0|t"):format(COINS[3][2]) end
+    return table.concat(parts, " ")
+end
+
+-- When the bank's copy was made, "today 14:05" or "3 Dec 14:05"
+local function Seen(stamp)
+    if not stamp or stamp == 0 or not date then return "never" end
+    local day = date("%d %b", stamp)
+    if day == date("%d %b") then day = "today" end
+    return day .. " " .. date("%H:%M", stamp)
+end
+
+-- What the guild bank's footer says: the tab, and whether it is the guild bank itself or as
+-- last seen
+function Window.GuildStatus()
+    if not Bags.GuildKey() then return "Not in a guild" end
+    local tab = Bags.GuildTab()
+    local info = Bags.GuildTabs()[tab]
+    local name = info and info.name and info.name ~= "" and info.name or ("Tab " .. tab)
+    if Bags.AtGuild() then
+        if not info then return "No tabs bought yet" end
+        if not info.viewable then return name .. ": you can't view this tab" end
+        return name .. ": at the guild bank"
+    end
+    local copy = Bags.GuildCopy()
+    if not copy then return "Visit your guild bank to see it here" end
+    local seen = copy.tabs and copy.tabs[tab]
+    if not seen or not seen.items then return name .. ": not seen yet" end
+    return name .. ": as last seen " .. Seen(seen.seen)
+end
+
+local function Footer()
+    local free, count = Bags.Space(slots)
+    footer.label:SetText(("%d/%d free"):format(free, count))
+    footer:SetWidth((footer.label:GetStringWidth() or 60) + 4)
+    if spec.money then
+        money:SetText(Window.MoneyText(GetMoney and GetMoney() or 0))
+        MoneyHoverWidth()
+    else
+        local kept
+        if spec.where == "guild" then kept = Bags.GuildMoney() else kept = Bags.BankMoney() end
+        money:SetText(kept and Window.MoneyText(kept) or "")
+    end
+    local status = ""
+    if spec.where == "guild" then
+        status = Window.GuildStatus()
+    elseif not spec.money then
+        local copy = ns.char.bank
+        status = Bags.AtBank() and "At the bank"
+            or (copy and ("As last seen: " .. Seen(copy.seen)) or "Visit a banker to see your bank here")
+    end
+    hint:SetText(mode and MODE_HINTS[mode] or status)
+    for key, button in pairs(modeButtons) do button:SetOn(mode == key) end
+end
+
+-- Reads the bags and works out which slot goes in which cell
+local function Arrange()
+    slots = Bags.Read(spec.where)
+    -- What the window shows: the slots of the bags not hidden, and the pins of items that
+    -- aren't only in a hidden bag (those would show as kept cells otherwise)
+    local visible, inHidden, seen = {}, {}, {}
+    for _, slot in ipairs(slots) do
+        if Data.BagHidden(slot.bag) then
+            if slot.item then inHidden[slot.item.key] = true end
+        else
+            visible[#visible + 1] = slot
+            if slot.item then seen[slot.item.key] = true end
+        end
+    end
+    local pins = {}
+    for itemKey, cell in pairs(Data.Pins(PinScope())) do
+        if seen[itemKey] or not inHidden[itemKey] then pins[itemKey] = cell end
+    end
+    cells, total, mainTotal, heads = Layout.Sections(visible, pins, Columns(), ns.settings.sections)
+    heads = heads or {}
+end
+
+-- Reads the bags and draws everything again
+function Window.Refresh()
+    if not frame or not frame:IsShown() then return end
+    search:SetShown(ns.settings.search and true or false)
+    Arrange()
+    Window.RefreshBagBar()
+    if InCombatLockdown() then
+        relayout = true
+    else
+        relayout = false
+        Place()
+    end
+    for _, slot in ipairs(slots) do
+        local button = buttons[slot.key]
+        if button then
+            ShowItem(button, slot)
+            ShowCover(covers[slot.key], slot)
+        end
+    end
+    Dim()
+    Footer()
+end
+
+-- Puts every slot in its cell while the window is closed (0.6.3). The buttons are only moved
+-- out of combat, so a window opened for the first time in combat used to show its frame with
+-- no slots until combat ended (the owner: "the outer frame loads but no slots or items").
+-- Laid out ahead, at login and after every change out of combat, opening it in combat finds
+-- every button already in its cell; only a change to the bags during that combat waits.
+function Window.Layout()
+    if not frame or InCombatLockdown() then return end
+    if frame:IsShown() then
+        Window.Refresh()
+        return
+    end
+    Arrange()
+    relayout = false
+    Place()
+end
+
+-- Many changes come in one go (a loot, the game sending item details): drawn once, next frame.
+-- With the window closed only the layout is kept up, a moment later (looting with the bags
+-- closed stays cheap).
+local pending, pendingLayout = false, false
+function Window.Soon()
+    if not frame then return end
+    if not frame:IsShown() then
+        if pendingLayout then return end
+        pendingLayout = true
+        C_Timer.After(0.5, function()
+            pendingLayout = false
+            Window.Layout()
+        end)
+        return
+    end
+    if pending then return end
+    pending = true
+    C_Timer.After(0, function()
+        pending = false
+        Window.Refresh()
+    end)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- What the player does
+-- ---------------------------------------------------------------------------------------------
+-- The game's own Clean Up Bags (C_Container.SortBags, what the game's bag menu calls): it
+-- really moves the items, and the window, in bag order, shows them where they land as the
+-- bags change. Pinned items keep their cells.
+function Window.Sort()
+    if spec.where == "guild" then
+        ns.Print("The game has no clean up for the guild bank.")
+        return
+    end
+    if spec.where == "bank" then
+        if not Bags.AtBank() then
+            ns.Print("The bank can only be sorted at a banker.")
+        elseif C_Container and C_Container.SortBank then
+            C_Container.SortBank(Bags.BANK_TYPE)
+        elseif C_Container and C_Container.SortBankBags then
+            C_Container.SortBankBags()
+        else
+            ns.Print("This client has no Clean Up Bank.")
+        end
+        return
+    end
+    if C_Container and C_Container.SortBags then
+        C_Container.SortBags()
+    else
+        ns.Print("This client has no Clean Up Bags.")
+    end
+end
+
+function Window.SetMode(new)
+    if mode == new then new = nil end
+    mode, picked = new, nil
+    Window.Refresh()
+end
+
+function Window.Mode()
+    return mode, picked
+end
+
+-- What the search box holds; every letter typed or taken away redraws at once
+function Window.SetSearch(text)
+    searchText = tostring(text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if frame and frame:IsShown() then Dim() end
+end
+
+function Window.Search()
+    return searchText
+end
+
+local function SlotByKey(slotKey)
+    for _, slot in ipairs(slots) do
+        if slot.key == slotKey then return slot end
+    end
+end
+
+-- A click on a cell while a mode is on, or on a guarded item at a vendor.
+-- cell: the cell clicked; slotKey: the slot shown there (nil for a ghost); mouse: the button
+function Window.ClickCell(cell, slotKey, mouse)
+    local slot = slotKey and SlotByKey(slotKey)
+    local item = slot and slot.item
+    if not mode then
+        if not slotKey and mouse == "RightButton" then
+            -- A kept cell, right-clicked: unpinned
+            local pinnedHere = Data.PinAt(cell, PinScope())
+            if pinnedHere then Data.Unpin(pinnedHere, PinScope()) end
+        elseif item and item.protected then
+            -- The guard at a vendor: this item is protected
+            ns.Protect.Refuse(item.link)
+        end
+        return
+    end
+    if mode == "protect" then
+        if item then Data.SetProtected(item.key, not item.protected) end
+    elseif mode == "junk" then
+        if item and not Data.ToggleJunk(item.key, item.quality, item.noValue) then
+            ns.Print("That item is protected, so it can't be junk. Take the protection off first.")
+        end
+    elseif mode == "pin" then
+        -- Pins are for the normal bags' part of the window
+        if cell and cell > mainTotal and mouse ~= "RightButton" then
+            if picked then
+                ns.Print("Pins go in the main part of the window: the rows of special bags keep their own items.")
+            else
+                ns.Print("Items in special bags (reagent bag, quiver ...) stay in their own rows and can't be pinned.")
+            end
+            picked = nil
+            Window.Refresh()
+            return
+        end
+        local pinnedHere = Data.PinAt(cell, PinScope())
+        if mouse == "RightButton" then
+            if pinnedHere then Data.Unpin(pinnedHere, PinScope()) end
+            picked = nil
+        elseif picked then
+            if item and item.key == picked and pinnedHere == picked then
+                Data.Unpin(picked, PinScope())
+            else
+                Data.Pin(picked, cell, PinScope())
+            end
+            picked = nil
+        elseif item then
+            picked = item.key
+        end
+    end
+    Window.Refresh()
+end
+
+function Window.SetColumns(columns)
+    columns = math.floor(tonumber(columns) or 10)
+    ns.settings[spec.columns] = math.max(COLUMNS_MIN, math.min(COLUMNS_MAX, columns))
+    Window.Refresh()
+end
+
+function Window.SetRows(rows)
+    rows = math.floor(tonumber(rows) or 12)
+    ns.settings[spec.rows] = math.max(ROWS_MIN, math.min(ROWS_MAX, rows))
+    Window.Refresh()
+end
+
+-- One row up (delta 1) or down (-1)
+function Window.Scroll(delta)
+    firstRow = firstRow - delta
+    if frame and frame:IsShown() then Size() end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Where the window is, and sizing it by its corner
+-- ---------------------------------------------------------------------------------------------
+-- The window is held by its top left corner, so that sizing it by the bottom right one leaves
+-- that corner where it is, and a window that gets more rows grows downwards
+local function HoldTopLeft()
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not (left and top) then return end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    ns.char[spec.position] = { "TOPLEFT", "BOTTOMLEFT", left, top }
+end
+
+local sizing -- while the corner is dragged: where it started
+
+local function Cursor()
+    local x, y = GetCursorPosition()
+    local scale = frame:GetEffectiveScale() or 1
+    return x / scale, y / scale
+end
+
+local function FollowCorner()
+    if not sizing then return end
+    if InCombatLockdown() then
+        sizing = nil
+        return
+    end
+    CellMetrics()
+    local x, y = Cursor()
+    local width = sizing.width + (x - sizing.x)
+    local height = sizing.height + (sizing.y - y)
+    local bar = (ns.settings[spec.bar] and BAR or 0) + W.ChromeTop(frame)
+    local columns = math.floor((width - 2 * PAD + GAP) / STEP + 0.5)
+    local rows = math.floor((height - TOP - BOTTOM - bar + GAP) / STEP + 0.5)
+    columns = math.max(COLUMNS_MIN, math.min(COLUMNS_MAX, columns))
+    rows = math.max(ROWS_MIN, math.min(ROWS_MAX, rows))
+    if columns ~= ns.settings[spec.columns] or rows ~= ns.settings[spec.rows] then
+        ns.settings[spec.columns], ns.settings[spec.rows] = columns, rows
+        Window.Refresh()
+        ns.Fire("SETTINGS")
+    end
+end
+
+function Window.StartSizing()
+    if InCombatLockdown() then
+        ns.Print("The window can't be sized in combat.")
+        return
+    end
+    HoldTopLeft()
+    local x, y = Cursor()
+    sizing = { x = x, y = y, width = frame:GetWidth(), height = frame:GetHeight() }
+end
+
+function Window.StopSizing()
+    sizing = nil
+end
+
+-- (for the tests) one step of the drag, as if the mouse had moved there
+Window.FollowCorner = FollowCorner
+
+-- ---------------------------------------------------------------------------------------------
+-- The bag bar: one button per bag, in Keepbag's colours. A click hides that bag's slots from
+-- the window or shows them again; with the mouse on one, every other bag's slots dim.
+-- ---------------------------------------------------------------------------------------------
+local BAG_SIZE = 24
+local BACKPACK_ICON = "Interface\\Buttons\\Button-Backpack-Up"
+local EMPTY_BAG_ICON = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag"
+local KEYRING_ICON = "Interface\\Icons\\INV_Misc_Key_03"
+
+BagIcon = function(bag)
+    if bag == 0 then return BACKPACK_ICON end
+    if bag == Bags.KEYRING then return KEYRING_ICON end
+    if bag == Bags.BANK then return BANK_ICON end
+    if Bags.IsBank(bag) then
+        if Bags.AtBank() then return Bags.BankBagItem(bag) or EMPTY_BAG_ICON end
+        local seen = ns.char.bank and ns.char.bank.bags and ns.char.bank.bags[bag]
+        return seen and seen.icon or EMPTY_BAG_ICON
+    end
+    local slot = C_Container.ContainerIDToInventoryID and C_Container.ContainerIDToInventoryID(bag)
+    local icon = slot and GetInventoryItemTexture and GetInventoryItemTexture("player", slot)
+    return icon or EMPTY_BAG_ICON
+end
+
+local function BagName(bag)
+    if bag == 0 then return "Backpack" end
+    if bag == Bags.KEYRING then return "Keyring" end
+    if bag == Bags.BANK then return "Bank" end
+    if Bags.IsBank(bag) then
+        if Bags.AtBank() then
+            local _, link = Bags.BankBagItem(bag)
+            return link and link:match("%[(.-)%]") or nil
+        end
+        local seen = ns.char.bank and ns.char.bank.bags and ns.char.bank.bags[bag]
+        return seen and seen.name
+    end
+    local name = C_Container.GetBagName and C_Container.GetBagName(bag)
+    return name
+end
+
+local GuildTabClick, GuildTabTooltip -- (the guild bank's tabs: further down)
+
+local function BagButton(index)
+    local button = bagButtons[index]
+    if button then return button end
+    button = CreateFrame("Button", nil, bagBar, "BackdropTemplate")
+    button:SetSize(BAG_SIZE, BAG_SIZE)
+    W.Skin(button, W.COLORS.button, nil, "slot")
+    button:SetPoint("LEFT", (index - 1) * (BAG_SIZE + 4), 0)
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 2, -2)
+    button.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+    -- The line under a bag whose slots show, as under a mode button that is on
+    button.line = button:CreateTexture(nil, "OVERLAY")
+    button.line:SetHeight(2)
+    button.line:SetPoint("BOTTOMLEFT", 2, -4)
+    button.line:SetPoint("BOTTOMRIGHT", -2, -4)
+    W.Accent(button.line)
+    -- Like the game's bag slots: a bag dropped here goes on (in place of the one there), an
+    -- item dropped here goes into this bag, and a bag can be dragged off. A plain click hides or
+    -- shows the bag's slots.
+    button:RegisterForDrag("LeftButton")
+    local function Drop(self)
+        if not (CursorHasItem and CursorHasItem()) then return false end
+        if self.bankTab then
+            C_Container.PickupContainerItem(Bags.BANK_BAGS, self.bankTab)
+        elseif self.bag == 0 then
+            if PutItemInBackpack then pcall(PutItemInBackpack) end
+        elseif self.inventorySlot and PutItemInBag then
+            pcall(PutItemInBag, self.inventorySlot)
+        end
+        return true
+    end
+    button:SetScript("OnReceiveDrag", Drop)
+    button:SetScript("OnDragStart", function(self)
+        if self.bankTab then
+            C_Container.PickupContainerItem(Bags.BANK_BAGS, self.bankTab)
+        elseif self.inventorySlot and PickupBagFromSlot then
+            pcall(PickupBagFromSlot, self.inventorySlot)
+        end
+    end)
+    button:SetScript("OnClick", function(self)
+        if self.guildTab then return GuildTabClick(self) end
+        if self.forSale then
+            -- The game's own question (Camelot BankFrame.lua); only the next slot can be bought
+            if Bags.AtBank() and StaticPopup_Show then
+                StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Bags.BANK_TYPE })
+            end
+            return
+        end
+        if Drop(self) then return end
+        if not self.size or self.size == 0 then return end
+        Data.SetBagHidden(self.bag, not Data.BagHidden(self.bag))
+    end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if self.guildTab then
+            GuildTabTooltip(self)
+            GameTooltip:Show()
+            return
+        end
+        local name = BagName(self.bag)
+        local accent = W.COLORS.accent
+        if self.forSale then
+            GameTooltip:AddLine("Bank bag slot not bought yet", 0.62, 0.62, 0.62)
+            if Bags.AtBank() then
+                local ok, next = pcall(function() return C_Bank.FetchNextPurchasableBankTabData(Bags.BANK_TYPE) end)
+                local cost = ok and next and tonumber(next.tabCost)
+                GameTooltip:AddLine("Click to buy it" .. (cost and (" for " .. Window.MoneyText(cost)) or "") .. ".",
+                    accent[1], accent[2], accent[3], true)
+            else
+                GameTooltip:AddLine("It can be bought at a banker.", accent[1], accent[2], accent[3], true)
+            end
+        elseif not self.size or self.size == 0 then
+            GameTooltip:AddLine(name or "No bag here", 0.62, 0.62, 0.62)
+            if self.inventorySlot or self.bankTab then
+                GameTooltip:AddLine("Drop a bag here to put it on.", accent[1], accent[2], accent[3], true)
+            end
+        else
+            GameTooltip:AddLine(name or "Bag")
+            local kind = Bags.Kind(self.bag)
+            local tint = W.KINDS[kind] or { 0.85, 0.85, 0.85 }
+            local free = 0
+            for _, slot in ipairs(slots) do
+                if slot.bag == self.bag and not slot.item then free = free + 1 end
+            end
+            GameTooltip:AddLine(("%s, %d slots, %d free"):format(Bags.KindName(kind), self.size, free), tint[1], tint[2], tint[3])
+            GameTooltip:AddLine(Data.BagHidden(self.bag) and "Hidden from the window: click to show it"
+                or "Click to hide it from the window", accent[1], accent[2], accent[3], true)
+            if not Data.BagHidden(self.bag) then
+                focusBag = self.bag
+                Dim()
+            end
+        end
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+        if focusBag ~= nil then
+            focusBag = nil
+            Dim()
+        end
+    end)
+    bagButtons[index] = button
+    return button
+end
+
+-- The guild bank's tabs on its bag bar (0.10.0): the one shown underlined, the ones this
+-- character can't view greyed; the guild leader can buy the next (the game's question)
+local function RefreshTabBar()
+    local tabs = Bags.GuildTabs()
+    local list = {}
+    for tab = 1, #tabs do list[#list + 1] = tab end
+    local most = MAX_BUY_GUILDBANK_TABS or MAX_GUILDBANK_TABS or 8
+    if Bags.AtGuild() and IsGuildLeader and IsGuildLeader() and #tabs < most then list[#list + 1] = #tabs + 1 end
+    local current = Bags.GuildTab()
+    for index, tab in ipairs(list) do
+        local button = BagButton(index)
+        local info = tabs[tab]
+        button.bag, button.size, button.inventorySlot, button.bankTab = nil, 0, nil, nil
+        button.guildTab, button.guildInfo = tab, info
+        button.forSale = info == nil
+        button.icon:SetTexture(info and info.icon or EMPTY_BAG_ICON)
+        local usable = info and info.viewable
+        button.icon:SetDesaturated(not usable)
+        button.icon:SetAlpha(usable and 1 or 0.4)
+        if button.forSale then button.icon:SetVertexColor(1, 0.25, 0.25) else button.icon:SetVertexColor(1, 1, 1) end
+        button.line:SetShown(tab == current)
+        button:SetBackdropBorderColor(W.BorderColor())
+        button:Show()
+    end
+    for index = #list + 1, #bagButtons do bagButtons[index]:Hide() end
+    bagBar:SetWidth(math.max(1, #list) * (BAG_SIZE + 4))
+end
+
+GuildTabTooltip = function(self)
+    local accent = W.COLORS.accent
+    local tab, info = self.guildTab, self.guildInfo
+    if self.forSale then
+        GameTooltip:AddLine("Buy a new guild bank tab")
+        local cost = GetGuildBankTabCost and GetGuildBankTabCost()
+        if cost then GameTooltip:AddLine(Window.MoneyText(cost), 1, 1, 1) end
+        GameTooltip:AddLine("Click to buy it.", accent[1], accent[2], accent[3], true)
+        return
+    end
+    GameTooltip:AddLine(info and info.name and info.name ~= "" and info.name or ("Tab " .. tab))
+    if Bags.AtGuild() then
+        local text
+        if not info.viewable then
+            text = "You can't view this tab"
+        elseif info.deposit and info.withdraw and info.withdraw ~= 0 then
+            text = "Deposit and withdraw"
+        elseif info.deposit then
+            text = "Deposit only"
+        elseif info.withdraw and info.withdraw ~= 0 then
+            text = "Withdraw only"
+        else
+            text = "View only"
+        end
+        GameTooltip:AddLine(text, 0.85, 0.85, 0.85)
+        if info.withdraw and info.withdraw > 0 and info.remaining and info.remaining >= 0 then
+            GameTooltip:AddLine(("%d withdrawals left today"):format(info.remaining), 0.85, 0.85, 0.85)
+        end
+    elseif not info.seen then
+        GameTooltip:AddLine("Not seen yet: open it at the guild bank to keep a copy.", 0.62, 0.62, 0.62, true)
+    end
+    if tab ~= Bags.GuildTab() and info.viewable then
+        GameTooltip:AddLine("Click to show it", accent[1], accent[2], accent[3])
+    end
+end
+
+GuildTabClick = function(self)
+    if self.forSale then
+        if Bags.AtGuild() and StaticPopup_Show then StaticPopup_Show("CONFIRM_BUY_GUILDBANK_TAB") end
+    elseif self.guildInfo and self.guildInfo.viewable and self.guildTab ~= Bags.GuildTab() then
+        Bags.SetGuildTab(self.guildTab)
+    end
+end
+
+function Window.RefreshBagBar()
+    if not bagBar then return end
+    bagBar:SetShown(ns.settings[spec.bar] and true or false)
+    if not ns.settings[spec.bar] then return end
+    if spec.where == "guild" then return RefreshTabBar() end
+    local list = Bags.List(spec.where)
+    for index, bag in ipairs(list) do
+        local button = BagButton(index)
+        button.guildTab, button.guildInfo = nil, nil
+        button.bag = bag
+        button.size = C_Container.GetContainerNumSlots(bag) or 0
+        -- (the bank: its own slots and bags as last seen when away; bag slots not bought)
+        button.forSale = nil
+        if Bags.IsBank(bag) then
+            local copy = ns.char.bank
+            if not Bags.AtBank() then
+                local seen = copy and copy.bags and copy.bags[bag]
+                button.size = seen and seen.size or 0
+            end
+            if Bags.BankTab(bag) > Bags.BankBought() then button.forSale = true end
+        end
+        -- A bank bag slot bought (not the bank's own slots): bags go in and out of it, at the bank
+        button.bankTab = nil
+        if Bags.IsBank(bag) and bag ~= Bags.BANK and not button.forSale and Bags.AtBank() then
+            button.bankTab = Bags.BankTab(bag)
+        end
+        -- The bag's place on the character, for putting bags on and taking them off (not the
+        -- backpack, which can't be changed, nor the keyring)
+        button.inventorySlot = nil
+        if bag ~= 0 and bag ~= Bags.KEYRING and not Bags.IsBank(bag) and C_Container.ContainerIDToInventoryID then
+            local ok, slot = pcall(C_Container.ContainerIDToInventoryID, bag)
+            if ok then button.inventorySlot = slot end
+        end
+        button.icon:SetTexture(BagIcon(bag))
+        local hidden = Data.BagHidden(bag)
+        local empty = button.size == 0
+        button.icon:SetDesaturated((hidden or empty) and true or false)
+        button.icon:SetAlpha((hidden or empty) and 0.4 or 1)
+        -- A slot for sale in the game's red, as its bank shows them
+        if button.forSale then button.icon:SetVertexColor(1, 0.25, 0.25) else button.icon:SetVertexColor(1, 1, 1) end
+        button.line:SetShown(not hidden and not empty)
+        -- A special bag is edged in its kind's colour; the others keep the look's own border
+        local tint = not empty and W.KINDS[Bags.Kind(bag)]
+        if tint then
+            button:SetBackdropBorderColor(tint[1], tint[2], tint[3], 1)
+        else
+            button:SetBackdropBorderColor(W.BorderColor())
+        end
+        button:Show()
+    end
+    for index = #list + 1, #bagButtons do bagButtons[index]:Hide() end
+    bagBar:SetWidth(#list * (BAG_SIZE + 4))
+end
+
+-- (for the tests) the guild bank's tab button
+function Window.TabButton(tab)
+    for _, button in ipairs(bagButtons) do
+        if button.guildTab == tab and button:IsShown() then return button end
+    end
+end
+
+-- (for the tests) the bag bar's button of a bag
+function Window.BagButton(bag)
+    for _, button in ipairs(bagButtons) do
+        if button.bag == bag and button:IsShown() then return button end
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- The window itself
+-- ---------------------------------------------------------------------------------------------
+local function Create()
+    -- A "window" for the look: its background follows the options' window opacity (or the
+    -- Glass tint), and in the Forever look it is the game's own framed window
+    frame = W.Panel(spec.name, UIParent, 400, 300, "window")
+    frame:SetFrameStrata("HIGH")
+    W.Movable(frame, HoldTopLeft)
+    frame:Hide()
+    if UISpecialFrames then table.insert(UISpecialFrames, spec.name) end
+    local position = ns.char[spec.position]
+    if type(position) == "table" and position[1] then
+        frame:SetPoint(position[1], UIParent, position[2], position[3], position[4])
+    elseif spec.where == "bank" or spec.where == "guild" then
+        -- (where the game's own bank opens: the left of the screen)
+        frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -110)
+    else
+        frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -80, 120)
+    end
+
+    -- Everything from the title down hangs from the header, which moves down when the bag bar
+    -- is shown above it
+    header = CreateFrame("Frame", nil, frame)
+    header:SetHeight(TOP)
+    bagBar = CreateFrame("Frame", nil, frame)
+    -- (under the look's own title bar, in the looks that have one)
+    bagBar:SetPoint("TOPLEFT", PAD, -8 - W.ChromeTop(frame))
+    bagBar:SetSize(200, BAR - 8)
+
+    -- The title: on the header in Keepbag's own looks, in the look's own title bar in Forever
+    -- and Windows 95 (the search box then lines up with the header's right edge)
+    local _, close = W.TitleBar(frame, spec.title, function() frame:Hide() end, header)
+    -- A line under the title and version, three quarters of the window wide, centred, in the
+    -- look's faint shade, as on the gold window (0.7.7, the owner). Only where the title is on
+    -- the header (Keepbag's own looks); its width follows the window (Size)
+    titleRule = header:CreateTexture(nil, "ARTWORK")
+    titleRule:SetHeight(1)
+    titleRule:SetPoint("TOP", header, "TOP", 0, -31)
+    W.Faint(titleRule, 0.3)
+    Window.titleRule = titleRule -- (for the tests)
+    search = W.EditBox(header, 130, "Search", function(text) Window.SetSearch(text) end)
+    search:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    search.tooltip = "Type part of a name: everything else in the "
+        .. (spec.where == "guild" and "guild bank" or spec.where == "bank" and "bank" or "bags") .. " dims."
+
+    -- A picture in the middle of a header button, in place of its word
+    -- (mark: a mark's own picture, "pinned", "protected" or "junk", in place of texture)
+    local function Glyph(button, texture, mark)
+        button.glyph = button:CreateTexture(nil, "OVERLAY")
+        button.glyph:SetSize(GLYPH, GLYPH)
+        button.glyph:SetPoint("CENTER")
+        if mark then
+            MarkPicture(button.glyph, mark)
+            Tint(button.glyph, mark)
+        else
+            button.glyph:SetTexture(texture)
+        end
+    end
+    local sort = W.Button(header, "", 30, 22, function() Window.Sort() end)
+    sort:SetPoint("TOPLEFT", PAD, -36)
+    Glyph(sort, MEDIA .. "Sort")
+    if spec.where == "guild" then
+        sort:Hide() -- (the game has no clean up for the guild bank)
+    elseif spec.where == "bank" then
+        sort.tooltip = "Clean up the bank\nThe game's own sort: moves the items in your bank (at a banker only). Pinned items stay in their cells."
+    else
+        sort.tooltip = "Clean up bags\nThe game's own sort: moves the items in your bags. Pinned items stay in their cells."
+    end
+    modeButtons = {}
+    local previous = sort:IsShown() and sort or nil
+    for _, entry in ipairs({ { "pin", "Pin", "pinned" }, { "protect", "Protect", "protected" }, { "junk", "Junk", "junk" } }) do
+        local key, name, mark = entry[1], entry[2], entry[3]
+        local button = W.Toggle(header, "", 30, function() Window.SetMode(key) end)
+        if previous then
+            button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+        else
+            button:SetPoint("TOPLEFT", PAD, -36)
+        end
+        Glyph(button, nil, mark)
+        button.mark = mark
+        button.tooltip = name .. "\n" .. MODE_HINTS[key] .. " Click the button again when done."
+        modeButtons[key] = button
+        previous = button
+    end
+    -- The bank, from the bags' window: the bank as last seen, anywhere (0.9.0)
+    if spec.bankButton then
+        local bankButton = W.Button(header, "", 30, 22, function()
+            if ns.BankWindow then ns.BankWindow.Toggle() end
+        end)
+        bankButton:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+        Glyph(bankButton, BANK_ICON)
+        bankButton.tooltip = "Bank\nYour bank: at a banker the bank itself, anywhere else as you last saw it."
+        Window.bankButton = bankButton -- (for the tests)
+        local guildButton = W.Button(header, "", 30, 22, function()
+            if ns.GuildWindow then ns.GuildWindow.Toggle() end
+        end)
+        guildButton:SetPoint("LEFT", bankButton, "RIGHT", 4, 0)
+        Glyph(guildButton, GUILD_ICON)
+        guildButton.tooltip = "Guild bank\nYour guild's bank: at the guild vault the bank itself, anywhere else as you last saw it."
+        Window.guildButton = guildButton -- (for the tests)
+    end
+    local options = W.Button(header, "", 30, 22, function() ns.Options.Toggle() end)
+    options:SetPoint("TOPRIGHT", -PAD, -36)
+    Glyph(options, COG)
+    options.tooltip = "Options"
+
+    -- The bag bar's fold arrow: down folds it away, up brings it back
+    fold = W.IconButton(header, MEDIA .. "Arrow", 14, function()
+        ns.settings[spec.bar] = not ns.settings[spec.bar]
+        ns.Fire("SETTINGS")
+    end)
+    fold:SetPoint("RIGHT", search, "LEFT", -6, 0)
+
+    view = CreateFrame("ScrollFrame", nil, frame)
+    view:SetPoint("TOP", header, "BOTTOM", 0, 0)
+    grid = CreateFrame("Frame", nil, view)
+    grid:SetSize(1, 1)
+    view:SetScrollChild(grid)
+    view:EnableMouseWheel(true)
+    view:SetScript("OnMouseWheel", function(_, delta) Window.Scroll(delta) end)
+    -- The scroll bar, in the margin on the right
+    track = CreateFrame("Frame", nil, frame)
+    track:SetWidth(3)
+    track:SetPoint("TOPLEFT", view, "TOPRIGHT", 3, 0)
+    track:SetPoint("BOTTOMLEFT", view, "BOTTOMRIGHT", 3, 0)
+    local line = track:CreateTexture(nil, "BACKGROUND")
+    line:SetAllPoints()
+    W.Faint(line, 0.08)
+    thumb = track:CreateTexture(nil, "ARTWORK")
+    thumb:SetWidth(3)
+    W.Accent(thumb, 0.8)
+    track:Hide()
+
+    -- The free count; its tooltip has the special bags' too
+    footer = CreateFrame("Frame", nil, frame)
+    footer:SetSize(60, 14)
+    footer:SetPoint("BOTTOMLEFT", PAD, 13)
+    footer.label = W.Text(footer, "GameFontHighlightSmall")
+    footer.label:SetPoint("LEFT")
+    footer:EnableMouse(true)
+    footer:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Free slots")
+        for _, kind in ipairs(Bags.KINDS) do
+            local free, all = Bags.Space(slots, kind.key)
+            if all > 0 then
+                local tint = W.KINDS[kind.key] or { 1, 1, 1 }
+                GameTooltip:AddDoubleLine(kind.name, ("%d/%d"):format(free, all), tint[1], tint[2], tint[3], 1, 1, 1)
+            end
+        end
+        GameTooltip:Show()
+    end)
+    footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    money = W.Text(frame, "GameFontHighlightSmall")
+    money:SetPoint("BOTTOMRIGHT", -PAD - 10, 15)
+    if spec.where == "guild" then
+        local moneyClick = CreateFrame("Button", nil, frame)
+        moneyClick:SetPoint("TOPLEFT", money, "TOPLEFT", -4, 4)
+        moneyClick:SetPoint("BOTTOMRIGHT", money, "BOTTOMRIGHT", 4, -4)
+        moneyClick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        moneyClick:SetScript("OnClick", function(_, mouse)
+            if not Bags.AtGuild() or not StaticPopup_Show then return end
+            if mouse == "RightButton" then
+                if CanWithdrawGuildBankMoney and CanWithdrawGuildBankMoney() then StaticPopup_Show("GUILDBANK_WITHDRAW") end
+            else
+                StaticPopup_Show("GUILDBANK_DEPOSIT")
+            end
+        end)
+        moneyClick:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Guild bank money")
+            local accent = W.COLORS.accent
+            if Bags.AtGuild() then
+                GameTooltip:AddLine("Left-click to deposit money", accent[1], accent[2], accent[3])
+                if CanWithdrawGuildBankMoney and CanWithdrawGuildBankMoney() then
+                    local left = GetGuildBankWithdrawMoney and GetGuildBankWithdrawMoney()
+                    GameTooltip:AddLine("Right-click to withdraw"
+                        .. ((left and left >= 0) and (" (" .. Window.MoneyText(left) .. " left today)") or ""),
+                        accent[1], accent[2], accent[3])
+                end
+            else
+                GameTooltip:AddLine("As last seen", 0.62, 0.62, 0.62)
+            end
+            GameTooltip:Show()
+        end)
+        moneyClick:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        Window.moneyClick = moneyClick -- (for the tests)
+    end
+    if not spec.money then
+        -- The bank's: "At the bank", or when the copy was made
+        hint = W.Text(frame, "GameFontDisableSmall")
+        hint:SetPoint("LEFT", footer, "RIGHT", 12, 0)
+        hint:SetPoint("RIGHT", money, "LEFT", -8, 0)
+        hint:SetJustifyH("CENTER")
+        hint:SetWordWrap(false)
+        hint:SetTextColor(unpack(W.COLORS.accent)) -- (again on "THEME")
+    end
+    if spec.money then
+    -- Hovering over the money shows the loot tracking (Gold.lua); a right click starts it again.
+    -- Two small lines say so, above and below it (0.7.6, the owner's words)
+    moneyAbove = W.Text(frame, "GameFontDisableSmall", "Hover for tracking")
+    moneyAbove:SetPoint("BOTTOMRIGHT", money, "TOPRIGHT", 0, 2)
+    moneyBelow = W.Text(frame, "GameFontDisableSmall", "Right Click to reset")
+    moneyBelow:SetPoint("TOPRIGHT", money, "BOTTOMRIGHT", 0, -1)
+    -- (the hover covers all three: as wide as the widest, MoneyHoverWidth)
+    moneyHover = CreateFrame("Button", nil, frame)
+    moneyHover:SetPoint("TOPRIGHT", moneyAbove, "TOPRIGHT", 4, 2)
+    moneyHover:SetPoint("BOTTOMRIGHT", moneyBelow, "BOTTOMRIGHT", 4, -2)
+    MoneyHoverWidth()
+    moneyHover:RegisterForClicks("RightButtonUp")
+    local function MoneyTip(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        ns.Gold.FillTooltip(GameTooltip)
+        GameTooltip:Show()
+    end
+    moneyHover:SetScript("OnEnter", MoneyTip)
+    moneyHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    moneyHover:SetScript("OnClick", function(self, mouse)
+        if mouse == "RightButton" then
+            ns.Gold.Reset()
+            MoneyTip(self)
+        end
+    end)
+    Window.moneyHover = moneyHover -- (for the tests)
+    Window.moneyAbove, Window.moneyBelow = moneyAbove, moneyBelow
+    hint = W.Text(frame, "GameFontDisableSmall")
+    hint:SetPoint("LEFT", footer, "RIGHT", 12, 0)
+    hint:SetPoint("RIGHT", moneyHover, "LEFT", -8, 0)
+    hint:SetJustifyH("CENTER")
+    hint:SetWordWrap(false)
+    hint:SetTextColor(unpack(W.COLORS.accent)) -- (again on "THEME")
+    end
+
+    grip = W.Grip(frame)
+    grip:SetScript("OnEnter", function(self)
+        self:Paint(0.9)
+        if sizing then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Drag to size the window: sideways for the cells across, up and down for the rows shown before it scrolls.", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    grip:SetScript("OnLeave", function(self)
+        self:Paint(0.4)
+        GameTooltip:Hide()
+    end)
+    grip:SetScript("OnMouseDown", function(_, mouse)
+        if mouse == "LeftButton" then Window.StartSizing() end
+    end)
+    grip:SetScript("OnMouseUp", Window.StopSizing)
+    grip:SetScript("OnHide", Window.StopSizing)
+    grip:SetScript("OnUpdate", FollowCorner)
+
+    frame:SetScript("OnShow", function() Window.Refresh() end)
+    frame:SetScript("OnHide", function()
+        mode, picked, sizing = nil, nil, nil
+        -- A search lasts while the window is open
+        search:SetText("")
+        search:ClearFocus()
+        if spec.where == "bank" then
+            if ns.Takeover and ns.Takeover.BankClosed then ns.Takeover.BankClosed() end
+        elseif spec.where == "guild" then
+            if ns.Takeover and ns.Takeover.GuildClosed then ns.Takeover.GuildClosed() end
+        elseif ns.Takeover then
+            ns.Takeover.Closed()
+        end
+    end)
+end
+
+function Window.ApplyScale()
+    if frame then frame:SetScale(math.max(0.6, math.min(1.6, tonumber(ns.settings[spec.scale]) or 1))) end
+end
+
+function Window.Show()
+    if not frame then Create() end
+    if frame:IsShown() then return end
+    Window.ApplyScale()
+    frame:Show()
+end
+
+function Window.Hide()
+    if frame then frame:Hide() end
+end
+
+function Window.Toggle()
+    if frame and frame:IsShown() then Window.Hide() else Window.Show() end
+end
+
+function Window.IsShown()
+    return frame ~= nil and frame:IsShown()
+end
+
+-- For the tests: the cells as drawn, a slot's cover and button, the search box, the size
+function Window.Cells() return cells end
+function Window.Cover(slotKey) return covers[slotKey] end
+function Window.Heads() return heads, headTexts end
+function Window.Grid() return grid end
+function Window.ButtonOf(slotKey) return buttons[slotKey] end
+function Window.SearchBox() return search end
+function Window.Frame() return frame end
+function Window.FirstRow() return firstRow end
+function Window.BackOf(cell) return backs[cell] end
+function Window.View() return view end
+function Window.Fold() return fold end
+function Window.ModeButton(key) return modeButtons[key] end
+
+-- Every slot's button is made before it is needed, out of combat: the game may refuse to make
+-- or move them in combat (Bagnon's lesson, CREDITS.md). Each button stays its own slot's for
+-- good: buttons are never handed from one slot to another.
+function Window.Prepare()
+    if InCombatLockdown() then return end
+    if not frame then Create() end
+    if spec.where ~= "bank" or Bags.AtBank() then
+        for _, slot in ipairs(Bags.Read(spec.where)) do Button(slot) end
+    end
+    Window.Layout()
+end
+
+ns.On("INIT", Window.Prepare)
+ns.On("BAGS", function()
+    Window.Prepare()
+    Window.Soon()
+end)
+if spec.where == "bank" then
+    -- Opened, closed, or the bank's slots or money changed: live buttons are made at the bank,
+    -- and the window shows the bank itself or the copy
+    ns.On("BANK", function()
+        Window.Prepare()
+        Window.Soon()
+    end)
+end
+if spec.where == "guild" then
+    -- Opened, closed, a tab's items arrived or changed, another tab shown, the money
+    ns.On("GUILD", function()
+        Window.Prepare()
+        Window.Soon()
+    end)
+end
+ns.On("LOCKS", Window.Soon)
+ns.On("MARKS", Window.Soon)
+ns.On("SETTINGS", function()
+    Window.ApplyScale()
+    Window.Soon()
+end)
+-- (the game opens the bags at a vendor itself: UI\Takeover.lua follows that)
+ns.On("MERCHANT", function() Window.Soon() end)
+ns.On("COMBAT_OVER", function()
+    if relayout then Window.Layout() end
+end)
+
+-- The colours of the look changed (Options > Appearance). The frames skinned by the look are
+-- painted again by it (cells, bag bar, buttons, the window); this paints what the window
+-- coloured itself: the pin marks (when drawn) and the picked item's edge in the accent, the hint under the
+-- grid, and the bag bar's edges (the look's repaint put back its plain border).
+function Window.Repaint()
+    if not frame then return end
+    local accent = W.COLORS.accent
+    hint:SetTextColor(accent[1], accent[2], accent[3])
+    for _, cover in pairs(covers) do
+        Tint(cover.pin, "pinned")
+        cover.edge:SetBackdropBorderColor(accent[1], accent[2], accent[3], 1)
+    end
+    for _, ghost in pairs(ghosts) do Tint(ghost.pin, "pinned") end
+    for _, button in pairs(modeButtons) do Tint(button.glyph, button.mark) end
+    Window.RefreshBagBar()
+end
+
+ns.On("THEME", Window.Repaint)
+
+-- What the bottom line says now: the free count and the money (for the tests)
+function Window.FooterTexts()
+    if not footer then return nil, nil end
+    return footer.label:GetText(), money:GetText(), hint and hint:GetText()
+end
+
+-- Money comes and goes without the bags changing (loot, a vendor, the mail): the line follows
+local moneyWatch = CreateFrame("Frame")
+moneyWatch:RegisterEvent("PLAYER_MONEY")
+moneyWatch:SetScript("OnEvent", function()
+    if frame and frame:IsShown() then Footer() end
+end)
+
+return Window
+end -- Make
+
+ns.Window = Make({
+    where = "bags", name = "KeepbagWindow", title = "Keepbag", position = "position",
+    columns = "columns", rows = "rows", defaultColumns = 10, defaultRows = 12, bar = "bagBar",
+    scale = "scale", iconSize = "iconSize", iconPadding = "iconPadding",
+    money = true, bankButton = true,
+})
+ns.BankWindow = Make({
+    where = "bank", name = "KeepbagBankWindow", title = "Bank", position = "bankPosition",
+    columns = "bankColumns", rows = "bankRows", defaultColumns = 14, defaultRows = 8, bar = "bankBagBar",
+    scale = "bankScale", iconSize = "bankIconSize", iconPadding = "bankIconPadding",
+    pins = "bank",
+})
+ns.GuildWindow = Make({
+    where = "guild", name = "KeepbagGuildWindow", title = "Guild Bank", position = "guildPosition",
+    columns = "guildColumns", rows = "guildRows", defaultColumns = 14, defaultRows = 7, bar = "guildBagBar",
+    scale = "guildScale", iconSize = "guildIconSize", iconPadding = "guildIconPadding",
+    pins = "guild",
+})

@@ -1,0 +1,204 @@
+-- Keepbag: the saved data, and the marks on items.
+--
+--   KeepbagDB      (the whole account) the settings, and the marks: protected and junk.
+--                  A mark is for a kind of item (Util.ItemKey), so it holds on every character.
+--   KeepbagCharDB  (each character) the window's order and the pins: every character's bags
+--                  are their own.
+local _, ns = ...
+
+local Data = {}
+ns.Data = Data
+
+local DEFAULTS = {
+    columns = 10,         -- cells across
+    scale = 1,
+    goldScale = 1,        -- the gold-per-hour window's own size
+    bankColumns = 14,     -- the bank window's cells across and rows shown (0.9.0)
+    bankRows = 8,
+    bankBagBar = true,    -- the bank window's bag bar
+    bankScale = 1,        -- the bank window's own scale, icon size and padding (0.9.3)
+    bankIconSize = 37,
+    bankIconPadding = 4,
+    bankTakeOver = true,
+    guildColumns = 14,    -- the guild bank window (0.10.0): 14 x 7 shows a whole tab (98 slots)
+    guildRows = 7,
+    guildBagBar = true,   -- its tab bar
+    guildScale = 1,
+    guildIconSize = 37,
+    guildIconPadding = 4,
+    guildTakeOver = true, -- Keepbag's guild bank window in place of the game's  -- Keepbag's bank window in place of the game's at a banker
+    iconSize = 37,        -- a cell's size (Options > Appearance > Size; the game's own is 37)
+    iconPadding = 4,      -- the gap between cells
+    takeOver = true,      -- the bag key and the bag buttons open Keepbag in place of the game's bags
+    buyBack = true,       -- buy a protected item back at once when it gets sold anyway
+    rows = 12,            -- rows shown before the grid scrolls
+    search = true,        -- the search box at the top right
+    itemBorders = "game", -- item borders: "game" (the game's thin one), "thick", "glow" (thick and a glow)
+    borderSize = 2,       -- how thick a thick border is, in pixels (2 to 4)
+    bagBar = true,        -- the row of bags above the title
+    hideGameBagBar = true, -- the game's own bag bar (bottom right) is hidden
+    minimapButton = true,
+    minimapAngle = 200,   -- where on the minimap's edge: degrees, 0 at the right, counted towards the top
+    -- Gold per hour (Gold.lua, Prices.lua: Keepnet's names)
+    goldWindow = false,   -- the small gold-per-hour window is shown
+    sections = false,     -- quest items, gear, food and drink, professions in sections of their own
+    handedItems = false,  -- items handed over count too: quest rewards, and opening what wasn't looted
+    priceSource = "auto", -- the auction addon prices come from: "auto", a Prices.SOURCES key, or "vendor"
+    auctionCut = false,   -- take the auction house's 5 % off auction prices
+    -- The look (UI\Look.lua): Keepnet's settings, under Keepnet's names and with its defaults
+    theme = "keepnet",    -- the look (see W.THEMES)
+    schemes = nil,        -- the colours chosen for each family of looks: { keepnet = "slate", ... }
+    accentMode = "theme", -- the accent colour: "theme" (the colours' own), "class" or "custom"
+    accentColor = nil,    -- { r, g, b } for "custom"
+    font = "overpass",    -- the font of Keepbag's own looks: "overpass", "game", or "shared:" and
+                          -- the name another addon shares one under (see W.FONTS, W.FontChoices)
+    windowOpacity = 0.94, -- how solid the windows' background is, 0.2 to 1
+    glassWindow = 0.65,   -- the Glass look: how dense the windows' tint is
+    borders = true,       -- thin borders round panels and buttons
+}
+
+-- Until 0.3.0 "borders" was the item border style (a word). It is "itemBorders" now, and
+-- "borders" is Keepnet's setting of the same name (thin borders round the frames, true or
+-- false), so the two addons share their settings' names.
+local function Migrate(settings)
+    if type(settings.borders) == "string" then
+        if settings.itemBorders == nil then settings.itemBorders = settings.borders end
+        settings.borders = nil
+    end
+    -- 0.5.0: the window shows bag order, so "sort on every change" is gone
+    settings.autoSort = nil
+end
+
+local function Fill(target, defaults)
+    for key, value in pairs(defaults) do
+        if target[key] == nil then target[key] = value end
+    end
+end
+
+-- Called on PLAYER_LOGIN, when the game has loaded both saved tables
+function Data.Load()
+    KeepbagDB = type(KeepbagDB) == "table" and KeepbagDB or {}
+    KeepbagCharDB = type(KeepbagCharDB) == "table" and KeepbagCharDB or {}
+    local db, char = KeepbagDB, KeepbagCharDB
+    db.settings = type(db.settings) == "table" and db.settings or {}
+    Migrate(db.settings)
+    Fill(db.settings, DEFAULTS)
+    db.protected = type(db.protected) == "table" and db.protected or {}
+    db.junk = type(db.junk) == "table" and db.junk or {}       -- marked as junk by the player
+    db.notJunk = type(db.notJunk) == "table" and db.notJunk or {} -- grey, but kept by the player
+    char.order = nil -- up to 0.4.x the window's own order; since 0.5.0 it shows bag order
+    char.pins = type(char.pins) == "table" and char.pins or {}
+    char.hiddenBags = type(char.hiddenBags) == "table" and char.hiddenBags or {} -- bag -> true
+    ns.db, ns.char, ns.settings = db, char, db.settings
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Protected
+-- ---------------------------------------------------------------------------------------------
+-- A protected item is never sold through Keepbag, gets bought back at once when it is sold some
+-- other way (the game's own bags, another addon), and is never junk.
+function Data.IsProtected(itemKey)
+    return itemKey ~= nil and ns.db.protected[itemKey] == true
+end
+
+function Data.SetProtected(itemKey, on)
+    if not itemKey then return end
+    if on then
+        ns.db.protected[itemKey] = true
+        ns.db.junk[itemKey] = nil
+    else
+        ns.db.protected[itemKey] = nil
+    end
+    ns.Fire("MARKS")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Junk
+-- ---------------------------------------------------------------------------------------------
+-- Junk is every grey item (quality 0), plus what the player marks as junk, less the greys the
+-- player keeps, less anything protected.
+-- What the game itself counts as junk, with no marks of the player's: a grey (poor) item that
+-- sells for something. The game's own bags put their coin on exactly these
+-- (ContainerFrameItemButtonMixin:UpdateJunkItem: quality Poor and not hasNoValue), and its
+-- "Sell junk" sells exactly these. A grey that can't be sold isn't junk.
+function Data.GameJunk(quality, noValue)
+    return quality == 0 and not noValue
+end
+
+function Data.IsJunk(itemKey, quality, noValue)
+    if not itemKey or Data.IsProtected(itemKey) then return false end
+    if ns.db.junk[itemKey] then return true end
+    if ns.db.notJunk[itemKey] then return false end
+    return Data.GameJunk(quality, noValue)
+end
+
+-- Turns an item's junk mark round. Returns false (and changes nothing) for a protected item.
+function Data.ToggleJunk(itemKey, quality, noValue)
+    if not itemKey then return false end
+    if Data.IsProtected(itemKey) then return false end
+    local default = Data.GameJunk(quality, noValue)
+    if Data.IsJunk(itemKey, quality, noValue) then
+        ns.db.junk[itemKey] = nil
+        if default then ns.db.notJunk[itemKey] = true end
+    else
+        ns.db.notJunk[itemKey] = nil
+        if not default then ns.db.junk[itemKey] = true end
+    end
+    ns.Fire("MARKS")
+    return true
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Pins and the order (this character's)
+-- ---------------------------------------------------------------------------------------------
+-- scope: nil for the bags' pins, "bank" for the bank window's (0.9.0: its cells are its own),
+-- "guild:<guild>:<tab>" for a guild bank tab's (0.10.0: the account's, as the guild bank is)
+function Data.Pins(scope)
+    if type(scope) == "string" and scope:match("^guild:") then
+        ns.db.guildPins = type(ns.db.guildPins) == "table" and ns.db.guildPins or {}
+        ns.db.guildPins[scope] = type(ns.db.guildPins[scope]) == "table" and ns.db.guildPins[scope] or {}
+        return ns.db.guildPins[scope]
+    end
+    if scope == "bank" then
+        ns.char.bankPins = type(ns.char.bankPins) == "table" and ns.char.bankPins or {}
+        return ns.char.bankPins
+    end
+    return ns.char.pins
+end
+
+-- The item key pinned to a cell, or nil
+function Data.PinAt(cell, scope)
+    for itemKey, at in pairs(Data.Pins(scope)) do
+        if at == cell then return itemKey end
+    end
+end
+
+-- Pins an item to a cell. A cell holds one pin: one already there is taken off.
+function Data.Pin(itemKey, cell, scope)
+    if not itemKey or not cell then return end
+    local pins = Data.Pins(scope)
+    for other, at in pairs(pins) do
+        if at == cell and other ~= itemKey then pins[other] = nil end
+    end
+    pins[itemKey] = cell
+    ns.Fire("MARKS")
+end
+
+function Data.Unpin(itemKey, scope)
+    local pins = Data.Pins(scope)
+    if not itemKey or pins[itemKey] == nil then return end
+    pins[itemKey] = nil
+    ns.Fire("MARKS")
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Bags hidden from the window (this character's): clicked off on the bag bar
+-- ---------------------------------------------------------------------------------------------
+function Data.BagHidden(bag)
+    return ns.char.hiddenBags[bag] == true
+end
+
+function Data.SetBagHidden(bag, hidden)
+    ns.char.hiddenBags[bag] = hidden and true or nil
+    ns.Fire("MARKS")
+end
