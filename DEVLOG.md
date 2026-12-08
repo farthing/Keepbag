@@ -2,6 +2,39 @@
 
 ## RESUME HERE
 
+**0.10.4 (2026-12-08): the loot log says what the game paid. NOT on CurseForge (the site has
+0.10.2).** The owner ran 0.10.3 in the game the same day (the bank twice, the guild bank, a
+potion, a lot of corpses) and reloaded. Read from the saved data afterwards:
+- *Coins.* goldUnread is empty and none of the 40 saved loot windows has `unread`: no money
+  line came in a wording Keepbag can't read. That was not the reason, then, and 8 of the 33
+  corpse and chest windows still have `lines = 0` (12 of 28 in the log before). The session
+  had 3g 32s of coins counted, so money lines are read in general.
+- What could still vanish without a trace: OnLoot and OnMoney returned at once for a secret
+  value (issecretvalue; this client has it), and OnLoot dropped a line that was in neither the
+  "receive loot" nor the "receive item" wording. And `lines = 0` alone doesn't say coins were
+  lost: a line coming more than LATE_SECONDS after the window closed is counted with no window.
+- 0.10.4 makes the log able to say which. A window notes GetMoney when it opens (`wallet`) and
+  again when it is settled, or when the next window takes its place (`walletEnd`). goldLog
+  gets `coins` (copper read from its money lines), `paid` (what the money carried went up by),
+  `hidden` (secret lines; also added up in KeepbagCharDB.goldHidden) and `other` (loot lines in
+  an unknown wording while a window is open; the last 10 word for word in
+  KeepbagCharDB.lootUnread). Coins read with no window add up in KeepbagCharDB.goldLoose.
+- How to read it after the owner has looted and reloaded: `paid` above `coins` with `hidden`
+  set means the game hides the lines (then count coins from the money carried, not from chat);
+  `paid` above `coins` with goldLoose making up the difference means late lines and nothing
+  lost; `paid` equal to `coins` on the windows with no line means they held nothing Keepbag
+  counts, and the matter is closed.
+- *Bank.* No Logs\taint.log exists (the game was still running; it may only write the file
+  when something is blocked, or on leaving). The owner reported the bank visits and the potion
+  done, with no "action blocked". Look for the file once the game has been closed.
+- *Guild bank.* Opened without complaint. The saved copy has no tabs (`count = 0`) and money:
+  whether the guild has no tabs or Keepbag read none is for the owner to say, so "with real
+  tabs" still counts as not run.
+- Seen in the saved data, harmless: GetRealmName gives nothing on this client, so the guild's
+  key is "Guild - " with nothing after it (only ever a key); and an empty
+  guildPins["guild:none:1"] is left from a pin scope asked for before the guild was known.
+- Tests: test_gold_fixes has 45 checks (19 new).
+
 **0.10.3 (2026-12-08): the review's faults fixed. NOT on CurseForge (the site has 0.10.2), and
 NOT seen in the game: every line below is proven by the offline tests only.** The owner, after
 a review of the whole addon (three readers and the game's saved error log): "go ahead and fix
@@ -869,6 +902,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-08: 0.10.4: the loot log notes what the game paid beside the coins read (0.10.3 seen in the game: no unreadable money line, 8 of 33 windows still read nothing).
 - 2026-12-08: 0.10.3: the faults of the whole-addon review fixed (money text, bag events, pins with sections, gold notes, looks); offline tests only.
 - 2026-12-07: 0.10.1 + 0.10.2: Alt + right-click moves every stack of an item (bank, guild bank).
 - 2026-12-07: 0.10.0: the guild bank window (one tab at a time, copies per guild, Options > Banks).

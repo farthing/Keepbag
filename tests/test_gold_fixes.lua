@@ -113,6 +113,62 @@ function T.run(ns)
     Stub.loot({ source = "GameObject-0-0-0-0-1731-0", items = { { CLOTH, 1 } } })
     Stub.advance(3)
     eq(log[#log].gather, "mining", "and the player's mining still makes the loot gathering")
+
+    -- 0.10.4: the loot log says what the game paid beside what Keepbag read
+    local function Corpse(lines, paid)
+        Stub.lootWindow = { source = "Creature-0-0-0-0-97-0" }
+        Stub.fire("LOOT_READY")
+        Stub.fire("LOOT_OPENED", true, false)
+        for _, line in ipairs(lines) do Stub.fire(line[1], line[2]) end
+        Stub.money = Stub.money + paid
+        Stub.lootWindow = nil
+        Stub.fire("LOOT_CLOSED")
+    end
+    Stub.money = 5000
+    Corpse({ { "CHAT_MSG_MONEY", "You loot 2 Silver, 50 Copper" } }, 250)
+    Stub.advance(3)
+    eq(log[#log].coins, 250, "the coins read are on the window")
+    eq(log[#log].paid, 250, "and so is what the money carried went up by")
+    Corpse({}, 300)
+    Stub.advance(3)
+    eq(log[#log].coins, nil, "a window whose coins never came as a line reads none")
+    eq(log[#log].paid, 300, "but shows what was paid")
+    eq(log[#log].lines, 0, "(with no line at all)")
+
+    -- Two corpses one straight after the other: the first one's money ends where the second starts
+    Corpse({ { "CHAT_MSG_MONEY", "You loot 1 Silver" } }, 100)
+    Corpse({ { "CHAT_MSG_MONEY", "You loot 4 Silver" } }, 400)
+    Stub.advance(3)
+    eq(log[#log - 1].paid, 100, "a window let go for the next one keeps its own money")
+    eq(log[#log].paid, 400, "and the next one starts from there")
+
+    -- A loot line in a wording Keepbag doesn't know
+    Corpse({ { "CHAT_MSG_LOOT", "You find a thing: Odd Sack." } }, 0)
+    Stub.advance(3)
+    eq(log[#log].other, 1, "a loot line that can't be read is counted on its window")
+    eq(log[#log].paid, 0, "(nothing paid)")
+    eq(#ns.char.lootUnread, 1, "and kept")
+    eq(ns.char.lootUnread[1].text, "You find a thing: Odd Sack.", "word for word")
+    Stub.fire("CHAT_MSG_LOOT", "Someone receives loot: a thing.")
+    eq(#ns.char.lootUnread, 1, "with no loot window open, nothing is kept")
+
+    -- Lines the game keeps secret
+    local was = issecretvalue
+    issecretvalue = function(value) return value == "SECRET" end
+    local coins = Gold.Summary().coins
+    Corpse({ { "CHAT_MSG_MONEY", "SECRET" }, { "CHAT_MSG_LOOT", "SECRET" } }, 700)
+    Stub.advance(3)
+    issecretvalue = was
+    eq(log[#log].hidden, 2, "secret lines are counted on their window")
+    eq(log[#log].paid, 700, "(and the money shows what they held)")
+    eq(ns.char.goldHidden, 2, "and for the character")
+    eq(Gold.Summary().coins, coins, "nothing is counted from them")
+    eq(#ns.char.goldUnread, 10, "nor kept as unreadable")
+
+    -- Coins that come with no loot window
+    Stub.fire("CHAT_MSG_MONEY", "You loot 9 Copper")
+    eq(ns.char.goldLoose, 9, "coins read with no window are added up apart")
+    eq(Gold.Summary().coins, coins + 9, "and count as they always did")
 end
 
 return T

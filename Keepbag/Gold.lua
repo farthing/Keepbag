@@ -121,6 +121,15 @@ local function Session()
     return ns.char and ns.char.gold
 end
 
+-- The money carried now, or nil when the game won't say. (0.10.4: a loot window notes it when
+-- it opens and when it is settled, so the loot log can say what the game paid beside what
+-- Keepbag read: see Settle.)
+local function Wallet()
+    local money = GetMoney and GetMoney()
+    if Hidden(money) or type(money) ~= "number" then return nil end
+    return money
+end
+
 function Gold.Reset()
     if not ns.char then return end
     ns.char.gold = { started = time and time() or 0, active = 0, money = 0, items = {} }
@@ -138,6 +147,7 @@ local function Valid()
     char.looted = type(char.looted) == "table" and char.looted or {}
     char.goldLog = type(char.goldLog) == "table" and char.goldLog or {}
     char.goldUnread = type(char.goldUnread) == "table" and char.goldUnread or {}
+    char.lootUnread = type(char.lootUnread) == "table" and char.lootUnread or {}
     ns.db.openables = type(ns.db.openables) == "table" and ns.db.openables or {}
 end
 
@@ -434,7 +444,9 @@ local function OnLootWindow(fromItem)
         end
         return
     end
-    window = { at = Now(), held = {}, spell = lastSpell }
+    -- (a window closed but not settled yet is about to be let go: its money ends here)
+    if window then window.walletEnd = Wallet() end
+    window = { at = Now(), held = {}, spell = lastSpell, wallet = Wallet() }
     if lastGather and Now() - lastGather.at <= GATHER_WINDOW then window.gather = lastGather.kind end
     lastGather = nil
     if IsFishingLoot and IsFishingLoot() then
@@ -509,9 +521,16 @@ local function Settle(w)
     GiveBack(w)
     -- The last 40 loot windows, for looking into a count that seems wrong (saved with the
     -- character: read KeepbagCharDB.goldLog after a /reload)
+    -- (0.10.4: `coins` is the copper read from the window's money lines and `paid` what the
+    -- money carried went up by while it was open, so a window whose coins were missed shows as
+    -- paid above coins; `hidden` counts lines the game kept secret, `other` loot lines in a
+    -- wording Keepbag doesn't know.)
+    local last = w.walletEnd or Wallet()
     local log = ns.char.goldLog
     log[#log + 1] = { at = time and time() or 0, source = w.sourceKind, item = w.sourceItem,
         fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0, unread = w.unread,
+        coins = w.coins, paid = w.wallet and last and last - w.wallet or nil,
+        hidden = w.hidden, other = w.other,
         gather = w.gather, spell = w.spell and w.spell.id, spellName = w.spell and w.spell.name }
     while #log > 40 do table.remove(log, 1) end
     if window == w then window = nil end
@@ -533,13 +552,35 @@ local function Current()
     return window
 end
 
+-- A loot or money line the game keeps secret: nothing in it can be read or counted. Counted,
+-- on its window and for the character (KeepbagCharDB.goldHidden), so that it shows (0.10.4:
+-- until then it left no trace at all).
+local function Unseen()
+    local w = Current()
+    if w then w.hidden = (w.hidden or 0) + 1 end
+    if ns.char then ns.char.goldHidden = (ns.char.goldHidden or 0) + 1 end
+end
+
 local function OnLoot(text)
-    if Hidden(text) then return end
+    if Hidden(text) then Unseen() return end
     local link, count = Gold.ReadLoot(text)
     if not link then
         -- Handed over: counts as loot only with the switch on, and never at a vendor (bought)
         link, count = Gold.ReadHanded(text)
-        if link and Handed() and not ns.atMerchant then AddItem(link, count) end
+        if link then
+            if Handed() and not ns.atMerchant then AddItem(link, count) end
+            return
+        end
+        -- Neither wording, while a loot window is open: kept (the last 10, with the character:
+        -- KeepbagCharDB.lootUnread) and counted on the window, as an unreadable money line is.
+        -- (In a group this is also where other players' loot lines end up.)
+        local w = Current()
+        if w and type(text) == "string" then
+            w.other = (w.other or 0) + 1
+            local unread = ns.char.lootUnread
+            unread[#unread + 1] = { at = time and time() or 0, text = text:sub(1, 200) }
+            while #unread > 10 do table.remove(unread, 1) end
+        end
         return
     end
     local w = Current()
@@ -558,7 +599,7 @@ local function OnLoot(text)
 end
 
 local function OnMoney(text)
-    if Hidden(text) then return end
+    if Hidden(text) then Unseen() return end
     local copper = Gold.ReadMoney(text)
     local w = Current()
     if not copper then
@@ -575,7 +616,14 @@ local function OnMoney(text)
         end
         return
     end
-    if w then w.lines = (w.lines or 0) + 1 end
+    if w then
+        w.lines = (w.lines or 0) + 1
+        w.coins = (w.coins or 0) + copper
+    elseif ns.char then
+        -- (coins read with no loot window to put them on: KeepbagCharDB.goldLoose, so that
+        -- "paid above coins" in the loot log can be told from a line that only came late)
+        ns.char.goldLoose = (ns.char.goldLoose or 0) + copper
+    end
     local kind = w and w.kind or "count"
     if kind == "unsure" then
         table.insert(w.held, { money = copper })

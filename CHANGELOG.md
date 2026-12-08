@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.4
+
+- Nothing new to see. The loot log Keepbag saves with a character now also notes what the game
+  paid for each loot window beside the coins Keepbag read, to find out why some loot windows
+  count nothing.
+
 ## 0.10.3
 
 Faults found in a review of the whole addon.
