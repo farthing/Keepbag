@@ -148,6 +148,7 @@ local function Valid()
     char.goldLog = type(char.goldLog) == "table" and char.goldLog or {}
     char.goldUnread = type(char.goldUnread) == "table" and char.goldUnread or {}
     char.lootUnread = type(char.lootUnread) == "table" and char.lootUnread or {}
+    char.goldLooseLog = type(char.goldLooseLog) == "table" and char.goldLooseLog or {}
     ns.db.openables = type(ns.db.openables) == "table" and ns.db.openables or {}
 end
 
@@ -337,6 +338,7 @@ end
 --   "unsure"   an item was opened and the game won't say which: what comes is held back until
 --              the bags show whether a fished one left
 local window
+local lastWindow -- the newest window, still known after it is settled (late money lines)
 
 -- Whether loot from an item is that item being taken apart, not opened: gear (disenchanting)
 -- or a trade good (prospecting, milling). Everything else that gives loot is opened.
@@ -450,6 +452,7 @@ local function OnLootWindow(fromItem)
         Gold.Owe(window)
     end
     window = { at = Now(), held = {}, spell = lastSpell, wallet = Wallet() }
+    lastWindow = window
     if lastGather and Now() - lastGather.at <= GATHER_WINDOW then window.gather = lastGather.kind end
     lastGather = nil
     if IsFishingLoot and IsFishingLoot() then
@@ -533,7 +536,7 @@ local function Settle(w)
     log[#log + 1] = { at = time and time() or 0, source = w.sourceKind, item = w.sourceItem,
         fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0, unread = w.unread,
         coins = w.coins, paid = w.wallet and last and last - w.wallet or nil,
-        hidden = w.hidden, other = w.other, late = w.late,
+        hidden = w.hidden, other = w.other, late = w.late, wait = w.wait,
         gather = w.gather, spell = w.spell and w.spell.id, spellName = w.spell and w.spell.name }
     w.entry = log[#log]
     while #log > 40 do table.remove(log, 1) end
@@ -550,6 +553,7 @@ end
 -- So a window the game paid more for than its lines said is owed the difference, and a money
 -- line of exactly that amount within OWED_SECONDS is its line, wherever it turns up.
 local OWED_SECONDS = 10
+local MONEY_LATE_SECONDS = 5
 local owed = {} -- oldest first: { w = the window, copper = still to come, at = Now() }
 
 function Gold.Owe(w)
@@ -559,6 +563,17 @@ function Gold.Owe(w)
     if copper <= 0 then return end
     w.owing = true
     owed[#owed + 1] = { w = w, copper = copper, at = Now() }
+end
+
+-- A window got coins another way than by the amount it is owed: that much is no longer owed
+function Gold.Settled(w, copper)
+    for index, entry in ipairs(owed) do
+        if entry.w == w then
+            entry.copper = entry.copper - copper
+            if entry.copper <= 0 then table.remove(owed, index) end
+            return
+        end
+    end
 end
 
 -- The window a money line of this amount is owed to, or nil
@@ -655,12 +670,27 @@ local function OnMoney(text)
         end
         return
     end
-    -- The line of a window that closed a moment ago: it counts as that window says
+    -- The line of a window that closed a moment ago: it counts as that window says. First the
+    -- window owed exactly this amount; then, with no window to take the line, the newest one
+    -- if it closed less than MONEY_LATE_SECONDS ago.
+    -- (0.10.6: 0.10.5 had only the first rule, and in the game it caught 2 lines of 7: the
+    -- other five came when their window was owed nothing yet. The loot log now says how long
+    -- after its window closed a late line came, `wait`.)
     local late = Owed(copper)
+    if not late and not w then
+        local newest = lastWindow
+        if newest and newest.closedAt and Now() - newest.closedAt <= MONEY_LATE_SECONDS then
+            late = newest
+            Gold.Settled(newest, copper)
+        end
+    end
     if late then
         late.coins = (late.coins or 0) + copper
         late.late = (late.late or 0) + 1
-        if late.entry then late.entry.coins, late.entry.late = late.coins, late.late end
+        late.wait = late.closedAt and math.floor((Now() - late.closedAt) * 10 + 0.5) / 10 or nil
+        if late.entry then
+            late.entry.coins, late.entry.late, late.entry.wait = late.coins, late.late, late.wait
+        end
         if late.kind == "unsure" then
             table.insert(late.held, { money = copper }) -- (not settled yet: with what it holds back)
         elseif late.kind == "count" then
@@ -673,8 +703,14 @@ local function OnMoney(text)
         w.coins = (w.coins or 0) + copper
     elseif ns.char then
         -- (coins read with no loot window to put them on: KeepbagCharDB.goldLoose, so that
-        -- "paid above coins" in the loot log can be told from a line that only came late)
+        -- "paid above coins" in the loot log can be told from a line that only came late; the
+        -- last 10 with how long ago the newest window closed, KeepbagCharDB.goldLooseLog)
         ns.char.goldLoose = (ns.char.goldLoose or 0) + copper
+        local loose = ns.char.goldLooseLog
+        loose[#loose + 1] = { at = time and time() or 0, copper = copper,
+            since = lastWindow and lastWindow.closedAt
+                and math.floor((Now() - lastWindow.closedAt) * 10 + 0.5) / 10 or nil }
+        while #loose > 10 do table.remove(loose, 1) end
     end
     local kind = w and w.kind or "count"
     if kind == "unsure" then

@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.6
+
+- Fixed: the fix of 0.10.5 for coins out of fished chests and clams only worked some of the
+  time. A line about looted coins that comes within a few seconds of a loot window closing now
+  always belongs to that loot.
+
 ## 0.10.5
 
 - Fixed: coins out of a chest or clam you fished up counted towards gold per hour, although

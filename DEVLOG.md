@@ -2,6 +2,29 @@
 
 ## RESUME HERE
 
+**0.10.6 (2026-12-08): 0.10.5's rule was not enough. NOT on CurseForge (the site has 0.10.2).**
+The owner ran 0.10.5 (corpses, fishing, one fished chest opened: "gold window did not move")
+and reloaded. The saved loot log said otherwise:
+- Of 7 windows with coins under 0.10.5 only 2 got their line (`coins` = `paid`, `late = 1`).
+  The other five lines, the chest's 116 copper among them, went to goldLoose and counted (the
+  owner could not see 1s 16c on the gold window). goldLoose grew by exactly the sum of the
+  unmatched `paid`, so the amounts were right: the line came when its window was owed nothing
+  yet. When exactly is not known: most likely between the moment Current() gives the window up
+  (LATE_SECONDS after it closed) and the moment Settle's timer runs and Owe notes the amount.
+- 0.10.6, a second rule that needs no amount: a money line with no window to take it goes to
+  the newest window (`lastWindow`, kept after it is settled) if that closed less than
+  MONEY_LATE_SECONDS (5) ago, settled or not. Gold.Settled takes that much off what the window
+  is owed. The exact-amount rule stays first (it is what finds a line that turns up in the
+  next window).
+- So that the next log says when lines come: goldLog `wait` (seconds from the window closing
+  to its late line) and KeepbagCharDB.goldLooseLog (the last 10 lines counted with no window:
+  copper, and `since` the newest window closed).
+- A cost, known: a share of someone else's loot ("Your share of the loot is") within 5 s of
+  the player's own fishing or fished-chest window is taken as that window's and not counted.
+- Tests: test_gold_fixes has 77 checks. To see in the game: after looting and a reload, every
+  new goldLog window with `paid` above 0 has `coins` equal to it; `wait` says how late; the
+  goldLooseLog stays empty. Then open a fished chest: its window is "skip" with `coins` set.
+
 **0.10.5 (2026-12-08): late money lines go to their own loot window. NOT on CurseForge (the
 site has 0.10.2).** The owner looted 19 corpses with 0.10.4 and reloaded; the saved loot log
 settled the coin question:
@@ -930,6 +953,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-08: 0.10.6: a money line within 5 s of the newest loot window closing belongs to it (0.10.5's amount rule caught 2 of 7 in the game); `wait` and goldLooseLog say when lines come.
 - 2026-12-08: 0.10.5: a money line that comes after its loot window closed (every one does on this client) counts by that window's kind; found with 0.10.4's `paid`.
 - 2026-12-08: 0.10.4: the loot log notes what the game paid beside the coins read (0.10.3 seen in the game: no unreadable money line, 8 of 33 windows still read nothing).
 - 2026-12-08: 0.10.3: the faults of the whole-addon review fixed (money text, bag events, pins with sections, gold notes, looks); offline tests only.
