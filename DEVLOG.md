@@ -12,7 +12,11 @@
   and reloaded. The saved copy is right: `count = 1`, one tab with the game's default name and
   icon, viewable, no items, the money as it is now. No error. Not seen yet: a tab with items
   in it, a pin there, Alt + right-click into the vault, a second tab.
-- Still open: Alt + right-click at the bank on a slow connection.
+- *Later the same evening,* the owner: "nothing pinned in gbank but everything else is done"
+  (items put in the tab, Alt + right-click into the vault and back, Alt + right-click at the
+  bank). The saved copy holds the tab with 46 filled slots, stacks of up to 20 among them, in
+  their real slots; the error catcher's file has nothing new from Keepbag. Not tried: a pin in
+  a guild bank tab, a second tab, and a slow connection (which can't be had on demand).
 
 **0.10.6 is ON CurseForge (uploaded 2026-12-08 on the owner's "update curse"; "Uploading" when
 last looked).** Wherever a paragraph below says "NOT on CurseForge (the site has 0.10.2)",
