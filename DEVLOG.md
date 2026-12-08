@@ -2,6 +2,11 @@
 
 ## RESUME HERE
 
+**0.10.6 is ON CurseForge (uploaded 2026-12-08 on the owner's "update curse"; "Uploading" when
+last looked).** Wherever a paragraph below says "NOT on CurseForge (the site has 0.10.2)",
+that was true when written. The description on the site got a first-person opening and two
+plainer points the same evening (PUBLISHING.md, "0.10.6"). Next changelog: `--since 0.10.6`.
+
 **0.10.6 CONFIRMED in the game (2026-12-08, the owner's saved loot log after "a bunch of
 bodies, three chests"):** all 14 corpse windows since it loaded have `coins` equal to `paid`
 and `late = 1`; the three fished chests are "skip" windows with their coins on them (180, 183,

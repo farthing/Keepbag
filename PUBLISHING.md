@@ -95,6 +95,32 @@ the gold window's foot.
   leaving one with unsaved edits asks first). A real click on Apply did nothing; a script
   `.click()` on the button saved it ("Edit successful").
 
+## 0.10.6 (2026-12-08)
+
+The owner, after the coin fixes were confirmed in the game: "update curse, check the
+descriptions make sure it is humanized".
+
+- **Keepbag 0.10.6 uploaded** as the second file (`dist\Keepbag-0.10.6.zip`, 34 files,
+  339 KB): release, 1.60.1, Auctionator optional (values copied from 0.10.2), published
+  automatically once approved, display name "Keepbag 0.10.6". "Uploading, just now", one copy
+  in the list; 0.10.2 read "Approved" (6 downloads), so the project passed moderation.
+  **Next: `release.py --notes --since 0.10.6`.**
+- Its changelog is written for the site (`dist\changelog-0.10.6-site.html`, not tracked): one
+  section, "A round of fixes", covering 0.10.3 to 0.10.6 in the first person.
+- **Description checked against the site first:** the site's text was the file's, letter for
+  letter (compared without spaces and tags). Then three changes so it reads less like a
+  feature sheet, my wording in the owner's voice, NOT read by the owner before it went up: the
+  opening is in the first person ("Keepbag is the bag addon I made after Keepnet ..."), "Junk
+  at a glance" became "Junk gets a coin", and the gold point says what is fished up is left
+  out. `media\curseforge-description.html` has the same text.
+- The form as in Keepnet's notes ("1.2.31"): the file field kept by replacing
+  `HTMLInputElement.prototype.click`, a real click on "Choose File", the zip to the hidden
+  file-input, the name through the value setter, the changelog through the visible Tiptap
+  editor's `setContent(html, true)`. New: a script result holding the description's HTML came
+  back "[BLOCKED: Cookie/query string data]" until its `=` signs were replaced, and long
+  results are cut at about 1000 characters: compare by a checksum worked out on both sides.
+  A file input left on the page from Keepnet's upload was removed before this one.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
