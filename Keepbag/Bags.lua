@@ -186,6 +186,11 @@ function Bags.KindName(kind)
     return "Bag"
 end
 
+-- Items read while the game didn't have their details yet (no name): { [item id] = true }.
+-- GET_ITEM_INFO_RECEIVED for one of these is a change to show; for any other item it is not
+-- (see "Watching the bags").
+local awaited = {}
+
 local function Info(bag, slot)
     local get = C_Container and C_Container.GetContainerItemInfo
     if not get then return nil end
@@ -218,6 +223,7 @@ local function Item(bag, slot)
         local name, _, quality, level = C_Item.GetItemInfo(link or id)
         item.name, item.level = name, level
         item.quality = item.quality or quality
+        if not name then awaited[id] = true end
     end
     -- A quest item, or one that starts a quest: its border is drawn in the quest colour
     if C_Container.GetContainerItemQuestInfo then
@@ -246,6 +252,7 @@ local function ItemOfLink(link, id, count, quest)
         item.name, item.quality, item.level = name, quality, level
         item.icon = item.icon or icon
         item.noValue = sell == 0 or nil
+        if not name then awaited[id] = true end
     end
     if not item.icon and C_Item and C_Item.GetItemIconByID then item.icon = C_Item.GetItemIconByID(id) end
     item.junk = ns.Data.IsJunk(item.key, item.quality, item.noValue)
@@ -411,15 +418,21 @@ function Bags.SaveGuild(withItems)
     copy.seen = time and time() or 0
     copy.money = Bags.GuildMoney() or copy.money
     local tabs = Bags.GuildTabs()
-    copy.count = #tabs
     copy.tabs = copy.tabs or {}
+    -- No tabs at all says nothing against tabs seen before (0.10.3): the game may not have the
+    -- tab list yet when the vault opens (it sends GUILDBANK_UPDATE_TABS when it comes), and a
+    -- tab once bought is never taken away. Taken at its word, every tab's copy was thrown out,
+    -- and only the tabs looked at in that visit came back.
+    if #tabs > 0 or not copy.count then copy.count = #tabs end
     for tab, info in ipairs(tabs) do
         local seen = copy.tabs[tab] or {}
         seen.name, seen.icon, seen.viewable = info.name, info.icon, info.viewable
         copy.tabs[tab] = seen
     end
-    for tab in pairs(copy.tabs) do
-        if type(tab) ~= "number" or tab > #tabs then copy.tabs[tab] = nil end
+    if #tabs > 0 then
+        for tab in pairs(copy.tabs) do
+            if type(tab) ~= "number" or tab > #tabs then copy.tabs[tab] = nil end
+        end
     end
     if not withItems then return end
     local tab = Bags.GuildTab()
@@ -433,13 +446,31 @@ function Bags.SaveGuild(withItems)
     end
 end
 
+-- A tab this character may not view is never the one shown while another can be (0.10.3). The
+-- game's own guild bank jumps to the first viewable tab (GuildBankFrameMixin:SelectAvailableTab),
+-- but only while its frame is in sight, which under Keepbag it isn't: a rank that can't view
+-- tab 1 had an empty window until another tab was clicked. Returns true when it changed tab.
+local function ViewableTab()
+    if not atGuild or not (ns.settings and ns.settings.guildTakeOver) then return false end
+    local tabs = Bags.GuildTabs()
+    local current = tabs[Bags.GuildTab()]
+    if #tabs == 0 or (current and current.viewable) then return false end
+    for tab, info in ipairs(tabs) do
+        if info.viewable then
+            Bags.SetGuildTab(tab)
+            return true
+        end
+    end
+    return false
+end
+
 -- The guild bank opened (its event, or the game showing its frame, whichever comes first)
 function Bags.GuildOpened()
     if atGuild then return end
     atGuild = true
     Bags.GuildKey()
     Bags.SaveGuild(false)
-    if QueryGuildBankTab then QueryGuildBankTab(Bags.GuildTab()) end
+    if not ViewableTab() and QueryGuildBankTab then QueryGuildBankTab(Bags.GuildTab()) end
     ns.Fire("GUILD", "opened")
 end
 
@@ -459,6 +490,8 @@ guildWatcher:SetScript("OnEvent", function(_, event)
             Bags.SaveGuild(true)
         elseif event ~= "GUILDBANK_ITEM_LOCK_CHANGED" then
             Bags.SaveGuild(false)
+            -- (the tab list has come, or changed: SetGuildTab tells the window itself)
+            if event == "GUILDBANK_UPDATE_TABS" and ViewableTab() then return end
         end
         ns.Fire("GUILD")
     end
@@ -476,7 +509,8 @@ end)
 -- (its slot unlocked), the guild bank slower (its server refuses quick moves). A move that
 -- leaves the stack where it was means there is no room (or no withdrawals left): the rest stays.
 -- ---------------------------------------------------------------------------------------------
-local moving -- the move under way: { id, list, next, last, still, move, holds, step, full, waits }
+local moving -- the move under way: { id, list, next, last, still, move, holds, step, full, waits, idle }
+local PATIENCE = 1 -- seconds a stack may stay as it was, unmarked, before that means "no room"
 
 local function IdOfLink(link) return link and tonumber(link:match("item:(%d+)")) end
 
@@ -554,9 +588,14 @@ local function MoveStep()
             return C_Timer.After(job.step, MoveStep)
         end
         if id == job.id and count == last.count then
+            -- Still there, whole, and not marked as moving: no room (or no withdrawals left),
+            -- or only the game's answer not here yet. A slow connection must not read as a
+            -- full bank (0.10.3), so it is given a second in all before the rest is left.
+            job.idle = (job.idle or 0) + 1
+            if job.idle * job.step < PATIENCE then return C_Timer.After(job.step, MoveStep) end
             return StopMoving(job.full)
         end
-        job.last, job.waits = nil, 0
+        job.last, job.waits, job.idle = nil, 0, 0
     end
     while job.next <= #job.list do
         local entry = job.list[job.next]
@@ -665,15 +704,37 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Watching the bags. A loot or a sale sends many BAG_UPDATEs in one go; the game follows them
 -- with one BAG_UPDATE_DELAYED, so BAGS goes out once.
+--
+-- Two events say less than a change of the bags and come far more often (0.10.3):
+--   BAG_UPDATE_COOLDOWN     only a cooldown started or ended: COOLDOWNS, which redraws nothing
+--                           but the cooldowns
+--   GET_ITEM_INFO_RECEIVED  the game has an item's details now. It comes for every item ANY
+--                           addon asks about (an auction scan sends thousands): only an item
+--                           Keepbag itself read without its details (awaited) is a change.
 -- ---------------------------------------------------------------------------------------------
 local watcher = CreateFrame("Frame")
-watcher:SetScript("OnEvent", function(_, event)
+watcher:SetScript("OnEvent", function(_, event, itemID)
     if event == "ITEM_LOCK_CHANGED" then
         ns.Fire("LOCKS")
+    elseif event == "BAG_UPDATE_COOLDOWN" then
+        ns.Fire("COOLDOWNS")
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        if type(itemID) == "number" then
+            if not awaited[itemID] then return end
+            awaited[itemID] = nil
+        elseif next(awaited) == nil then
+            return
+        else
+            awaited = {}
+        end
+        ns.Fire("BAGS")
     else
         ns.Fire("BAGS")
     end
 end)
+
+-- (for the tests) whether an item's details are waited for
+function Bags.Awaited(itemID) return awaited[itemID] == true end
 
 -- The bank's copy, made from what is there now (at the bank only)
 function Bags.SaveBank()

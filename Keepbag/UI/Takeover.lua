@@ -140,9 +140,13 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- The bag keys
 -- ---------------------------------------------------------------------------------------------
+-- (Forever's own names, Blizzard_FrameXML\Bindings_Camelot.xml: the reagent bag's is
+-- TOGGLEREAGENTBAG1. Until 0.10.3 it was listed under names no client has, so a key bound to
+-- the reagent bag still ran the game's bag functions. The others are kept for other clients:
+-- a name the client doesn't know has no key and is passed over.)
 local BAG_COMMANDS = {
     "OPENALLBAGS", "TOGGLEBACKPACK", "TOGGLEBAG1", "TOGGLEBAG2", "TOGGLEBAG3", "TOGGLEBAG4",
-    "TOGGLEBAG5", "TOGGLEREAGENTBAG", "TOGGLEKEYRING",
+    "TOGGLEREAGENTBAG1", "TOGGLEBAG5", "TOGGLEREAGENTBAG", "TOGGLEKEYRING",
 }
 
 -- The button the keys click. A binding may click on the key going down, up, or both (the
@@ -212,7 +216,9 @@ ns.On("INIT", function()
     Takeover.Keys()
 end)
 
-ns.On("SETTINGS", GameBagBar)
+-- (the game's bag frames too: "Open Keepbag with the bag key" switched on in a session that
+-- began with it off left them in sight until a /reload, 0.10.3)
+ns.On("SETTINGS", HideGameBags)
 ns.On("COMBAT_OVER", GameBagBar)
 
 -- ---------------------------------------------------------------------------------------------
@@ -242,6 +248,7 @@ local PANELS = {
         here = function() return ns.Bags.AtBank() end,
         opened = function() ns.Bags.BankOpened() end,
         close = function() Call(C_Bank and C_Bank.CloseBankFrame or CloseBankFrame) end,
+        popups = { "CONFIRM_BUY_BANK_TAB", "BANK_MONEY_DEPOSIT", "BANK_MONEY_WITHDRAW" },
     },
     GuildBankFrame = {
         setting = "guildTakeOver",
@@ -249,6 +256,8 @@ local PANELS = {
         here = function() return ns.Bags.AtGuild() end,
         opened = function() ns.Bags.GuildOpened() end,
         close = function() Call(CloseGuildBankFrame) end,
+        popups = { "GUILDBANK_WITHDRAW", "GUILDBANK_DEPOSIT", "CONFIRM_BUY_GUILDBANK_TAB" },
+        split = true, -- (a stack being split in the guild bank)
         openBags = true,
     },
 }
@@ -267,6 +276,9 @@ local function PanelShown(panel)
     if not entry then return end
     if panel.keepbagOnHide == nil then panel.keepbagOnHide = panel:GetScript("OnHide") or false end
     if PanelOn(entry) then
+        -- (the game didn't show it, another panel being in the way: it ends the visit itself,
+        -- so there is nothing to stand in for)
+        if not panel:IsShown() then return end
         entry.opened()
         panel:SetScript("OnHide", nil)
         panel:SetParent(tiny)
@@ -281,9 +293,24 @@ local function PanelShown(panel)
     end
 end
 
+-- The game's frame goes back under the game's own parent once the game has hidden it (0.10.3).
+-- Left under Keepbag's hidden frame, the next visit's ShowUIPanel only set its "shown" flag and
+-- it was Keepbag's SetParent that brought it into sight: the game's OnShow then ran as addon
+-- code and wrote the bank's fields (the bank type every right click on a bag item reads) as
+-- Keepbag's, which the game may answer by blocking item use until a /reload. A hidden frame
+-- runs no scripts when it is moved, so handed back like this every visit starts as the first
+-- one did: shown by the game, under the game's parent.
+local function HandBack(panel)
+    if panel and panel.GetParent and panel:GetParent() ~= UIParent and not panel:IsShown() then
+        pcall(panel.SetParent, panel, UIParent)
+    end
+end
+
 local function PanelHidden(panel)
     local entry = PanelOf(panel)
-    if entry and PanelOn(entry) then entry.window().Hide() end
+    if not entry then return end
+    if PanelOn(entry) then entry.window().Hide() end
+    HandBack(panel)
 end
 
 -- A window's own close (its x, Escape): the visit ends, as when the game's is closed
@@ -300,10 +327,19 @@ end
 -- The visit is over: the bags opened with it close again, and Keepbag's window
 local function VisitOver(name)
     local entry = PANELS[name]
+    -- (a moment later: the game hides its frame on the same event, before or after Keepbag hears it)
+    C_Timer.After(0, function() HandBack(_G[name]) end)
     if not PanelOn(entry) then return end
     if _G[name] then Close(_G[name]) end
     local window = entry.window()
     if window.IsShown() then window.Hide() end
+    -- The questions the game's frame closes when it hides (BankPanelMixin:CloseAllBankPopups,
+    -- GuildBankFrameMixin:OnHide): its OnHide is off while Keepbag stands in, so they stayed up
+    -- after walking away, and a Yes then asked for a bank that was no longer open (0.10.3)
+    if type(StaticPopup_Hide) == "function" then
+        for _, popup in ipairs(entry.popups or {}) do pcall(StaticPopup_Hide, popup) end
+    end
+    if entry.split and StackSplitFrame and StackSplitFrame.Hide then pcall(StackSplitFrame.Hide, StackSplitFrame) end
 end
 
 ns.On("BANK", function(what)

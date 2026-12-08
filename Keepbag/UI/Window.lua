@@ -797,10 +797,26 @@ function Window.MoneyText(copper)
     for _, coin in ipairs(COINS) do
         local count = math.floor(copper / coin[1])
         copper = copper - count * coin[1]
-        if count > 0 then parts[#parts + 1] = ("%d|T%s:0:0:2:0|t"):format(count, coin[2]) end
+        -- ("%.0f", not "%d": the game's "%d" stops with an error past 2^31, and "no limit" comes
+        -- from the game as a number far past that; seen in the game's error log, 0.10.0)
+        if count > 0 then parts[#parts + 1] = ("%.0f|T%s:0:0:2:0|t"):format(count, coin[2]) end
     end
     if #parts == 0 then parts[1] = ("0|T%s:0:0:2:0|t"):format(COINS[3][2]) end
     return table.concat(parts, " ")
+end
+
+-- How much this character may still take from the guild bank today, " (12g left today)", or ""
+-- when the game doesn't say. Never more than the bank holds, as the game's own guild bank shows
+-- it (Blizzard_GuildBankUI, UpdateWithdrawMoney): a guild leader's "no limit" comes as a number
+-- far past any bank (about 2^64), which is not an amount to show.
+local NO_LIMIT = 1e15
+function Window.WithdrawNote()
+    local left = GetGuildBankWithdrawMoney and GetGuildBankWithdrawMoney()
+    if type(left) ~= "number" or left < 0 then return "" end
+    local kept = Bags.GuildMoney()
+    if type(kept) == "number" then left = math.min(left, kept) end
+    if left >= NO_LIMIT then return "" end
+    return " (" .. Window.MoneyText(left) .. " left today)"
 end
 
 -- When the bank's copy was made, "today 14:05" or "3 Dec 14:05"
@@ -905,7 +921,13 @@ end
 -- Laid out ahead, at login and after every change out of combat, opening it in combat finds
 -- every button already in its cell; only a change to the bags during that combat waits.
 function Window.Layout()
-    if not frame or InCombatLockdown() then return end
+    if not frame then return end
+    if InCombatLockdown() then
+        -- (owed: done when combat ends. Until 0.10.3 a change in combat with the window closed
+        -- was forgotten, so pins and sections could stand in old cells at the next opening)
+        relayout = true
+        return
+    end
     if frame:IsShown() then
         Window.Refresh()
         return
@@ -916,8 +938,10 @@ function Window.Layout()
 end
 
 -- Many changes come in one go (a loot, the game sending item details): drawn once, next frame.
--- With the window closed only the layout is kept up, a moment later (looting with the bags
--- closed stays cheap).
+-- With the window closed only the buttons and the layout are kept up, a moment later (looting
+-- with the bags closed stays cheap). This is the only place a change is worked off (0.10.3):
+-- until then every bag event also read the bags and laid out all three windows at once, as
+-- often as the events came.
 local pending, pendingLayout = false, false
 function Window.Soon()
     if not frame then return end
@@ -926,7 +950,7 @@ function Window.Soon()
         pendingLayout = true
         C_Timer.After(0.5, function()
             pendingLayout = false
-            Window.Layout()
+            Window.Prepare()
         end)
         return
     end
@@ -934,7 +958,7 @@ function Window.Soon()
     pending = true
     C_Timer.After(0, function()
         pending = false
-        Window.Refresh()
+        if InCombatLockdown() then Window.Refresh() else Window.Prepare() end
     end)
 end
 
@@ -1017,11 +1041,15 @@ function Window.ClickCell(cell, slotKey, mouse)
             ns.Print("That item is protected, so it can't be junk. Take the protection off first.")
         end
     elseif mode == "pin" then
-        -- Pins are for the normal bags' part of the window
-        if cell and cell > mainTotal and mouse ~= "RightButton" then
+        -- Pins are for the normal bags' part of the window: a pin's cell is one of the main part's.
+        -- An item of the normal bags shown in a section of its own type (item sections on) can
+        -- still be picked there, to be pinned to a cell of the main part (0.10.3: it was
+        -- refused, with the special bags' message).
+        local special = slot ~= nil and (slot.kind or "normal") ~= "normal"
+        if cell and cell > mainTotal and mouse ~= "RightButton" and (picked or special or not item) then
             if picked then
-                ns.Print("Pins go in the main part of the window: the rows of special bags keep their own items.")
-            else
+                ns.Print("Pins go in the main part of the window: the sections under it keep their own rows.")
+            elseif special then
                 ns.Print("Items in special bags (reagent bag, quiver ...) stay in their own rows and can't be pinned.")
             end
             picked = nil
@@ -1586,9 +1614,7 @@ local function Create()
             if Bags.AtGuild() then
                 GameTooltip:AddLine("Left-click to deposit money", accent[1], accent[2], accent[3])
                 if CanWithdrawGuildBankMoney and CanWithdrawGuildBankMoney() then
-                    local left = GetGuildBankWithdrawMoney and GetGuildBankWithdrawMoney()
-                    GameTooltip:AddLine("Right-click to withdraw"
-                        .. ((left and left >= 0) and (" (" .. Window.MoneyText(left) .. " left today)") or ""),
+                    GameTooltip:AddLine("Right-click to withdraw" .. Window.WithdrawNote(),
                         accent[1], accent[2], accent[3])
                 end
             else
@@ -1669,6 +1695,14 @@ local function Create()
         -- A search lasts while the window is open
         search:SetText("")
         search:ClearFocus()
+        -- The "new item" glow ends when the bags are closed, as with the game's own bags
+        -- (ContainerFrame.lua, UpdateNewItemList on a bag frame's OnHide); until 0.10.3 it
+        -- stayed until the mouse went over the item
+        if spec.where == "bags" and C_NewItems and C_NewItems.RemoveNewItem then
+            for _, slot in ipairs(slots) do
+                if slot.item and type(slot.bag) == "number" then pcall(C_NewItems.RemoveNewItem, slot.bag, slot.slot) end
+            end
+        end
         if spec.where == "bank" then
             if ns.Takeover and ns.Takeover.BankClosed then ns.Takeover.BankClosed() end
         elseif spec.where == "guild" then
@@ -1720,7 +1754,10 @@ function Window.ModeButton(key) return modeButtons[key] end
 -- or move them in combat (Bagnon's lesson, CREDITS.md). Each button stays its own slot's for
 -- good: buttons are never handed from one slot to another.
 function Window.Prepare()
-    if InCombatLockdown() then return end
+    if InCombatLockdown() then
+        if frame then relayout = true end -- (owed: COMBAT_OVER)
+        return
+    end
     if not frame then Create() end
     if spec.where ~= "bank" or Bags.AtBank() then
         for _, slot in ipairs(Bags.Read(spec.where)) do Button(slot) end
@@ -1729,9 +1766,23 @@ function Window.Prepare()
 end
 
 ns.On("INIT", Window.Prepare)
+-- A change of the bags: the bags' window always (kept ready while closed), the bank's at the
+-- bank (its bags are bags), and otherwise only a window that is open (the bank's copy and the
+-- guild bank's don't change with the bags; an open one may be waiting for an item's details).
 ns.On("BAGS", function()
-    Window.Prepare()
-    Window.Soon()
+    if spec.where == "bags" or (spec.where == "bank" and Bags.AtBank()) or (frame and frame:IsShown()) then
+        Window.Soon()
+    end
+end)
+-- Only a cooldown started or ended (BAG_UPDATE_COOLDOWN): the buttons' cooldowns, nothing else
+ns.On("COOLDOWNS", function()
+    if not frame or not frame:IsShown() then return end
+    for _, slot in ipairs(slots) do
+        local button = buttons[slot.key]
+        if button and not button.plain then
+            Call(button, "UpdateCooldown", slot.item and slot.item.icon or nil)
+        end
+    end
 end)
 if spec.where == "bank" then
     -- Opened, closed, or the bank's slots or money changed: live buttons are made at the bank,
@@ -1757,7 +1808,7 @@ end)
 -- (the game opens the bags at a vendor itself: UI\Takeover.lua follows that)
 ns.On("MERCHANT", function() Window.Soon() end)
 ns.On("COMBAT_OVER", function()
-    if relayout then Window.Layout() end
+    if relayout then Window.Prepare() end
 end)
 
 -- The colours of the look changed (Options > Appearance). The frames skinned by the look are

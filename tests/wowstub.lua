@@ -322,6 +322,9 @@ function StaticPopup_Show(which, text1, text2, data)
     Stub.popup, Stub.popupData = which, data
     StaticPopupDialogs[which].OnAccept(nil, data)
 end
+-- (which questions were closed, in order)
+Stub.popupsHidden = {}
+function StaticPopup_Hide(which) table.insert(Stub.popupsHidden, which) end
 -- Another addon's LibSharedMedia, when Stub.sharedFonts (name -> file) is set
 function LibStub(name)
     if name ~= "LibSharedMedia-3.0" or not Stub.sharedFonts then return nil end
