@@ -169,6 +169,57 @@ function T.run(ns)
     Stub.fire("CHAT_MSG_MONEY", "You loot 9 Copper")
     eq(ns.char.goldLoose, 9, "coins read with no window are added up apart")
     eq(Gold.Summary().coins, coins + 9, "and count as they always did")
+
+    -- 0.10.5: a money line that comes after its window closed is still that window's line
+    Stub.advance(20) -- (nothing owed from the windows above any more)
+    coins = Gold.Summary().coins
+    local loose = ns.char.goldLoose
+    Corpse({}, 250)
+    Stub.advance(3)
+    eq(log[#log].coins, nil, "(a corpse paid for, its line not here yet)")
+    Stub.fire("CHAT_MSG_MONEY", "You loot 2 Silver, 50 Copper")
+    eq(Gold.Summary().coins, coins + 250, "the late line counts")
+    eq(log[#log].coins, 250, "it is put on its window in the loot log")
+    eq(log[#log].late, 1, "marked as late")
+    eq(ns.char.goldLoose, loose, "and is not added to the coins without a window")
+    Stub.fire("CHAT_MSG_MONEY", "You loot 2 Silver, 50 Copper")
+    eq(ns.char.goldLoose, loose + 250, "a second line of the same amount is nobody's: counted with no window")
+    eq(Gold.Summary().coins, coins + 500, "(as before)")
+
+    -- A fished clam opened, its coins coming late: they still don't count
+    Stub.loot({ fishing = true, source = "GameObject-0-0-0-0-35591-0", items = { { CLAM, 1 } } })
+    Stub.put(0, 5, CLAM)
+    Stub.advance(3)
+    Stub.loot({ source = "Item-0-0-" .. CLAM, opens = CLAM })
+    Stub.money = Stub.money + 300
+    Stub.advance(3)
+    eq(log[#log].kind, "skip", "(a fished clam opened)")
+    eq(log[#log].paid, 300, "(that paid coins)")
+    coins = Gold.Summary().coins
+    Stub.fire("CHAT_MSG_MONEY", "You loot 3 Silver")
+    eq(Gold.Summary().coins, coins, "coins out of a fished clam don't count when their line comes late")
+    eq(log[#log].coins, 300, "(they are on its window)")
+
+    -- A corpse's line that turns up while the next window is open, a fishing one
+    Corpse({}, 120)
+    Stub.lootWindow = { fishing = true, source = "GameObject-0-0-0-0-35591-0" }
+    Stub.fire("LOOT_READY")
+    Stub.fire("LOOT_OPENED", true, false)
+    Stub.fire("CHAT_MSG_MONEY", "You loot 1 Silver, 20 Copper")
+    Stub.lootWindow = nil
+    Stub.fire("LOOT_CLOSED")
+    Stub.advance(3)
+    eq(Gold.Summary().coins, coins + 120, "a corpse's line that comes while fishing loot is open still counts")
+    eq(log[#log].kind, "fishing", "(the fishing window)")
+    eq(log[#log].coins, nil, "has no coins")
+    eq(log[#log - 1].coins, 120, "the corpse's window has them")
+
+    -- Far too late: as before
+    Corpse({}, 77)
+    Stub.advance(15)
+    loose = ns.char.goldLoose
+    Stub.fire("CHAT_MSG_MONEY", "You loot 77 Copper")
+    eq(ns.char.goldLoose, loose + 77, "a line more than ten seconds late is counted with no window")
 end
 
 return T

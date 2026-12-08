@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.5
+
+- Fixed: coins out of a chest or clam you fished up counted towards gold per hour, although
+  fished things are left out. The game sends the line about looted coins a moment after the
+  loot window has closed, and Keepbag no longer knew which loot it belonged to. Coins from
+  corpses were counted right all along.
+
 ## 0.10.4
 
 - Nothing new to see. The loot log Keepbag saves with a character now also notes what the game

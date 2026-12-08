@@ -2,6 +2,34 @@
 
 ## RESUME HERE
 
+**0.10.5 (2026-12-08): late money lines go to their own loot window. NOT on CurseForge (the
+site has 0.10.2).** The owner looted 19 corpses with 0.10.4 and reloaded; the saved loot log
+settled the coin question:
+- Every one of the 19 windows had `paid` above 0 and none had its money line in time: 18 lines
+  came with no window open (goldLoose = 4867) and one (425) landed in the next corpse's window
+  two seconds on. Sum of `paid` = 5292 = 425 + 4867, to the copper. No `hidden`, no `other`,
+  nothing unread. So: nothing was ever lost, the game's secret values play no part, and the
+  windows with `lines = 0` are simply corpses with coins only. The money line on this client
+  comes more than LATE_SECONDS (1 s) after LOOT_CLOSED, while GetMoney has already gone up by
+  then. Item lines come in time.
+- What that did break: a line with no window counts as "count" whatever it came from, so the
+  coins of a fished chest or clam (window kind "skip") and of fishing loot counted; and a
+  corpse's line landing in a fishing or "skip" window opened straight after would not have.
+- 0.10.5: Gold.Owe(w), called when a window is settled or let go for the next one, notes what
+  the game paid beyond the window's own lines (`owed`: the window, the copper, when). OnMoney
+  asks Owed(copper) first: a line of exactly an owed amount within OWED_SECONDS (10) is that
+  window's line, counted by that window's kind and gathering (held back with the rest if the
+  window is still "unsure"), and written on its goldLog entry (`coins`, `late`). Anything else
+  goes on as before. Chat stays the source of the count; the money carried only says whose
+  line it is. Several corpses looted in one window (one `paid`, several lines) match nothing
+  and count as before.
+- Not done on purpose: counting coins from the money carried (it also moves for things that
+  are not loot), and a longer LATE_SECONDS (the next window is often open by then).
+- Keepnet reads no money lines, so it has no such fault.
+- Tests: test_gold_fixes has 61 checks (16 new). To see in the game: loot corpses, reload, and
+  the new windows in goldLog should have `coins` equal to `paid` and `late = 1`; open a fished
+  chest and its coins should not move the gold window.
+
 **0.10.4 (2026-12-08): the loot log says what the game paid. NOT on CurseForge (the site has
 0.10.2).** The owner ran 0.10.3 in the game the same day (the bank twice, the guild bank, a
 potion, a lot of corpses) and reloaded. Read from the saved data afterwards:
@@ -902,6 +930,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-08: 0.10.5: a money line that comes after its loot window closed (every one does on this client) counts by that window's kind; found with 0.10.4's `paid`.
 - 2026-12-08: 0.10.4: the loot log notes what the game paid beside the coins read (0.10.3 seen in the game: no unreadable money line, 8 of 33 windows still read nothing).
 - 2026-12-08: 0.10.3: the faults of the whole-addon review fixed (money text, bag events, pins with sections, gold notes, looks); offline tests only.
 - 2026-12-07: 0.10.1 + 0.10.2: Alt + right-click moves every stack of an item (bank, guild bank).

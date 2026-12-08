@@ -2,7 +2,7 @@
 -- outside the game (tests\run_tests.py).
 local ADDON, ns = ...
 ns.ADDON = ADDON or "Keepbag"
-ns.VERSION = "0.10.4"
+ns.VERSION = "0.10.5"
 
 local Util = {}
 ns.Util = Util

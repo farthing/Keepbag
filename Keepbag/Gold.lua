@@ -445,7 +445,10 @@ local function OnLootWindow(fromItem)
         return
     end
     -- (a window closed but not settled yet is about to be let go: its money ends here)
-    if window then window.walletEnd = Wallet() end
+    if window then
+        window.walletEnd = Wallet()
+        Gold.Owe(window)
+    end
     window = { at = Now(), held = {}, spell = lastSpell, wallet = Wallet() }
     if lastGather and Now() - lastGather.at <= GATHER_WINDOW then window.gather = lastGather.kind end
     lastGather = nil
@@ -530,10 +533,46 @@ local function Settle(w)
     log[#log + 1] = { at = time and time() or 0, source = w.sourceKind, item = w.sourceItem,
         fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0, unread = w.unread,
         coins = w.coins, paid = w.wallet and last and last - w.wallet or nil,
-        hidden = w.hidden, other = w.other,
+        hidden = w.hidden, other = w.other, late = w.late,
         gather = w.gather, spell = w.spell and w.spell.id, spellName = w.spell and w.spell.name }
+    w.entry = log[#log]
     while #log > 40 do table.remove(log, 1) end
+    Gold.Owe(w)
     if window == w then window = nil end
+end
+
+-- Money lines that come late (0.10.5). On the Forever client the "You loot ..." line of a
+-- corpse comes more than a second after its loot window closed: in the owner's saved loot log
+-- of 2026-12-08 not one of 19 corpses had its line in time, 18 came with no window open and
+-- one landed in the next corpse's window; the sums agreed to the copper, so nothing was lost,
+-- but such a line counted whatever its own window was (a fished chest's coins counted, and a
+-- corpse's coins would not have with a fishing window open by then).
+-- So a window the game paid more for than its lines said is owed the difference, and a money
+-- line of exactly that amount within OWED_SECONDS is its line, wherever it turns up.
+local OWED_SECONDS = 10
+local owed = {} -- oldest first: { w = the window, copper = still to come, at = Now() }
+
+function Gold.Owe(w)
+    if w.owing or not w.wallet then return end
+    local last = w.walletEnd or Wallet()
+    local copper = last and last - w.wallet - (w.coins or 0) or 0
+    if copper <= 0 then return end
+    w.owing = true
+    owed[#owed + 1] = { w = w, copper = copper, at = Now() }
+end
+
+-- The window a money line of this amount is owed to, or nil
+local function Owed(copper)
+    local now = Now()
+    for index = #owed, 1, -1 do
+        if now - owed[index].at > OWED_SECONDS then table.remove(owed, index) end
+    end
+    for index, entry in ipairs(owed) do
+        if entry.copper == copper then
+            table.remove(owed, index)
+            return entry.w
+        end
+    end
 end
 
 local function OnLootClosed()
@@ -613,6 +652,19 @@ local function OnMoney(text)
             local unread = ns.char.goldUnread
             unread[#unread + 1] = { at = time and time() or 0, text = text:sub(1, 200) }
             while #unread > 10 do table.remove(unread, 1) end
+        end
+        return
+    end
+    -- The line of a window that closed a moment ago: it counts as that window says
+    local late = Owed(copper)
+    if late then
+        late.coins = (late.coins or 0) + copper
+        late.late = (late.late or 0) + 1
+        if late.entry then late.entry.coins, late.entry.late = late.coins, late.late end
+        if late.kind == "unsure" then
+            table.insert(late.held, { money = copper }) -- (not settled yet: with what it holds back)
+        elseif late.kind == "count" then
+            AddMoney(copper, late.gather)
         end
         return
     end
