@@ -84,6 +84,12 @@ function Frame:RegisterEvent(event)
     end
     self.events[event] = true
 end
+-- (one unit's events only: Stub.fire sends them whatever the unit, as a test names it)
+function Frame:RegisterUnitEvent(event, ...)
+    self:RegisterEvent(event)
+    self.unitEvents = self.unitEvents or {}
+    self.unitEvents[event] = { ... }
+end
 function Frame:UnregisterEvent(event) self.events[event] = nil end
 function Frame:IsEventRegistered(event) return self.events[event] == true end
 function Frame:Show()
@@ -410,9 +416,15 @@ function UnitGUID() return "Player-0000-00000001" end
 -- ---------------------------------------------------------------------------------------------
 function Stub.fire(event, ...)
     for _, frame in ipairs(Stub.frames) do
-        if frame.events[event] and frame.scripts.OnEvent then
-            frame.scripts.OnEvent(frame, event, ...)
+        local wanted = frame.events[event] and frame.scripts.OnEvent
+        local units = wanted and frame.unitEvents and frame.unitEvents[event]
+        if units then
+            wanted = false
+            for _, unit in ipairs(units) do
+                if unit == (...) then wanted = true end
+            end
         end
+        if wanted then frame.scripts.OnEvent(frame, event, ...) end
     end
 end
 
@@ -634,7 +646,7 @@ function Stub.loot(w)
     Stub.lootWindow = w
     Stub.fire("LOOT_READY")
     w.sent = true
-    Stub.fire("LOOT_OPENED")
+    Stub.fire("LOOT_OPENED", true, w.fromItem == true)
     if w.money then Stub.moneyLine(w.money) end
     for _, entry in ipairs(w.items or {}) do Stub.lootLine(entry[1], entry[2]) end
     -- an opened item leaves the bags

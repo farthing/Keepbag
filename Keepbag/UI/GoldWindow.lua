@@ -34,12 +34,12 @@ local GAP = 14        -- between a label and its value, and between the two colu
 local COLUMN = 92 -- where the vendor column starts out, until Fit places it
 local frame, lines, ticker
 local mini -- the collapsed window: { frame, time, total }
+local placedScale -- the size the saved place is in
 local MINI_PAD = 8
 
 local function Close()
     ns.settings.goldWindow = false
-    ns.Fire("SETTINGS")
-    if ns.Options and ns.Options.Sync then ns.Options.Sync() end
+    ns.Fire("SETTINGS") -- (the options window shows it too: it listens)
 end
 
 -- Both windows keep one place: their top left corner (saved in the window's own scale)
@@ -90,14 +90,18 @@ local function Create()
     local _, spot = W.TitleBar(frame, "Gold per hour", Close, nil, true)
     -- Collapse to two lines (left of the x)
     local collapse = W.Button(frame, "-", 22, 20, function() GoldWindow.SetCollapsed(true) end)
-    if spot then
+    local chrome = W.ChromeTop and W.ChromeTop(frame) or 0
+    if chrome > 0 then
+        -- A look with a title bar of its own (Forever, Windows 95) has its x there: the - goes
+        -- under the bar, at the window's right edge (0.10.3: it sat on the bar, over the x)
+        collapse:SetPoint("TOPRIGHT", -8, -8 - chrome)
+    elseif spot then
         collapse:SetPoint("RIGHT", spot, "LEFT", -4, 0)
     else
         collapse:SetPoint("TOPRIGHT", -34, -8)
     end
     collapse.tooltip = "Collapse to the time and the total"
     frame.collapse = collapse -- (for the tests)
-    local chrome = W.ChromeTop and W.ChromeTop(frame) or 0
     frame:SetHeight(HEIGHT + chrome)
     local top = -42 - chrome
     -- A line between the title and the values, three quarters of the window wide, centred, in
@@ -144,7 +148,9 @@ end
 
 -- The collapsed window: the time, and the total per hour at vendor / auction price
 local function CreateMini()
-    local window = W.Panel(nil, UIParent, 160, 44, "window")
+    -- (in the Forever look a "window" is the game's framed window, with a title bar and an x
+    -- of its own: two lines have no room for those, so there it is a plain panel, 0.10.3)
+    local window = W.Panel(nil, UIParent, 160, 44, W.native and "panel" or "window")
     window:SetFrameStrata("MEDIUM")
     W.Movable(window, Saved)
     local time = W.Text(window, "GameFontHighlightSmall", "")
@@ -198,6 +204,7 @@ local function ShowTime(seconds)
     local text = ns.Gold.Duration(seconds) .. (ns.Gold.Paused() and " (AFK)" or "")
     if lines then lines.time:SetText(text) end
     if mini then mini.time:SetText(text) end
+    return text
 end
 
 -- The window in use: the collapsed one or the whole one
@@ -210,6 +217,7 @@ end
 -- clock only tick every second"; a whole Update values every item, so it stays at 5 s)
 local RATES_EVERY = 5
 local ticks = 0
+local timeLength -- how long the clock's text was when the window was last fitted
 local function Tick()
     local window = Shown()
     if not window or not window:IsShown() then return end
@@ -217,9 +225,12 @@ local function Tick()
     if ticks >= RATES_EVERY then
         GoldWindow.Update()
     else
-        ShowTime(ns.Gold.Seconds())
-        -- (59 becoming 1:00 can widen it)
-        if Collapsed() then FitMini() else Fit() end
+        local text = ShowTime(ns.Gold.Seconds())
+        -- (59 becoming 1:00 can widen it; a second that only changes a digit doesn't)
+        if #text ~= timeLength then
+            timeLength = #text
+            if Collapsed() then FitMini() else Fit() end
+        end
     end
 end
 
@@ -229,7 +240,7 @@ function GoldWindow.Update()
     ticks = 0
     local s = ns.Gold.Summary()
     local Money = ns.Window.MoneyText
-    ShowTime(ns.Gold.Seconds())
+    timeLength = #ShowTime(ns.Gold.Seconds())
     if Collapsed() then
         mini.total:SetText((s.vendorPerHour and Money(s.vendorPerHour) or "-") .. "  |cff808080/|r  "
             .. (s.auctionPerHour and Money(s.auctionPerHour) or "-"))
@@ -254,10 +265,19 @@ function GoldWindow.Apply()
         if not frame then Create() end
         if not mini then CreateMini() end
         local collapsed = Collapsed()
-        for _, window in ipairs({ frame, mini.frame }) do window:SetScale(Scale()) end
+        local scale = Scale()
+        for _, window in ipairs({ frame, mini.frame }) do window:SetScale(scale) end
         local window = collapsed and mini.frame or frame
         local other = collapsed and frame or mini.frame
-        if not window:IsShown() then Place(window) end
+        -- A new size leaves the top left corner where it is on screen (0.10.3: the place is
+        -- kept in the window's own scale, so a new size moved the window as well)
+        local position = ns.char.goldPosition
+        local resized = placedScale and placedScale ~= scale
+        if resized and type(position) == "table" and tonumber(position[3]) and tonumber(position[4]) then
+            position[3], position[4] = position[3] * placedScale / scale, position[4] * placedScale / scale
+        end
+        placedScale = scale
+        if resized or not window:IsShown() then Place(window) end
         other:Hide()
         window:Show()
         GoldWindow.Update()
@@ -281,7 +301,6 @@ end
 function GoldWindow.Toggle()
     ns.settings.goldWindow = not ns.settings.goldWindow
     ns.Fire("SETTINGS")
-    if ns.Options and ns.Options.Sync then ns.Options.Sync() end
 end
 
 -- (for the tests)
@@ -290,8 +309,15 @@ function GoldWindow.Lines() return lines end
 function GoldWindow.Mini() return mini end
 
 ns.On("INIT", GoldWindow.Apply)
-ns.On("SETTINGS", function()
-    GoldWindow.Apply()
-    GoldWindow.Update()
+ns.On("SETTINGS", GoldWindow.Apply) -- (which draws the figures too)
+-- Loot comes a line at a time, each one a GOLD: valued once, on the next frame (0.10.3: every
+-- line of a corpse valued every item of the session again)
+local soon = false
+ns.On("GOLD", function()
+    if soon then return end
+    soon = true
+    C_Timer.After(0, function()
+        soon = false
+        GoldWindow.Update()
+    end)
 end)
-ns.On("GOLD", GoldWindow.Update)

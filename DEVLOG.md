@@ -2,6 +2,96 @@
 
 ## RESUME HERE
 
+**0.10.3 (2026-12-08): the review's faults fixed. NOT on CurseForge (the site has 0.10.2), and
+NOT seen in the game: every line below is proven by the offline tests only.** The owner, after
+a review of the whole addon (three readers and the game's saved error log): "go ahead and fix
+in the order you deem required".
+- *Money text.* The game's error log had "integer overflow attempting to store 1.8e+15" from
+  the guild bank money's tooltip: GetGuildBankWithdrawMoney gives about 2^64 for "no limit" (a
+  guild leader) and the game's "%d" stops past 2^31. Window.MoneyText writes with "%.0f";
+  Window.WithdrawNote caps the amount at Bags.GuildMoney(), as Blizzard_GuildBankUI's
+  UpdateWithdrawMoney does, and says nothing for an amount still past 1e15.
+- *Bag events.* Measured before: one GET_ITEM_INFO_RECEIVED, BAG_UPDATE_COOLDOWN or
+  BAG_UPDATE_DELAYED read 160 slots and laid out the windows in the same frame, for all three
+  windows, bags closed or not; 200 item-info events (an auction scan by another addon) = 32,080
+  slot reads. Now: Bags.lua sends BAG_UPDATE_COOLDOWN as COOLDOWNS (an open window updates its
+  buttons' cooldowns, nothing else) and passes GET_ITEM_INFO_RECEIVED on only for an item
+  Keepbag itself read without a name (`awaited`, filled in Item and ItemOfLink). Window.lua's
+  BAGS handler no longer calls Prepare at once: Window.Soon is the only place a change is
+  worked off (next frame when open, half a second later when closed), and only for the bags'
+  window, the bank's at the bank, and any window that is open. After: those 200 events read
+  nothing; one BAG_UPDATE_DELAYED with the bags closed reads 160 slots once, half a second
+  later.
+- *Combat.* Window.Layout and Window.Prepare called in combat set `relayout`; COMBAT_OVER
+  runs Prepare (it ran Layout only when a shown window had asked).
+- *Pins with sections.* ClickCell refused every cell past the main part; an item of the normal
+  bags shown in a section of its type can be picked there now (a pin still only goes to a cell
+  of the main part, special bags' items still can't be pinned).
+- *Takeover.* BAG_COMMANDS has TOGGLEREAGENTBAG1 (Forever's name, Bindings_Camelot.xml; the old
+  list had names no client has). PanelShown does nothing when the game didn't show its frame.
+  VisitOver closes the game's questions (StaticPopup_Hide for the bank's and guild bank's, and
+  StackSplitFrame at the guild bank): the game's frame does that in its OnHide, which is off
+  while Keepbag stands in. HideGameBags runs on SETTINGS too.
+- *The game's frame handed back (HandBack).* Left under Keepbag's hidden parent after a visit,
+  the next ShowUIPanel only set the flag and Keepbag's own SetParent made the frame visible, so
+  the game's OnShow ran as addon code. The reviewer's worry: that writes the bank type every
+  bag right click reads (ContainerFrame.lua), which the game may answer with "action blocked"
+  on usable items. PanelHidden and, a frame later, VisitOver now put a hidden frame back under
+  UIParent. UNPROVEN either way without the game: see "To check in the game".
+- *Guild bank.* SaveGuild no longer prunes the copies when the game reports no tabs at all
+  (the list can come after the vault opens: GUILDBANK_UPDATE_TABS); ViewableTab moves to the
+  first tab the character may view at opening and when the list comes
+  (GuildBankFrameMixin:SelectAvailableTab does that only while the game's frame is in sight).
+- *Move all.* A stack still whole and unlocked after a step waits up to PATIENCE (1 s) before
+  that means "full".
+- *New items.* The bags' window calls C_NewItems.RemoveNewItem for its items when it hides
+  (ContainerFrame.lua does it in UpdateNewItemList on a bag frame's OnHide).
+- *Gold.* Named(w, id) remembers what an opened item's window took (the note, the count in
+  the bags, whether it marked one opened); Settle's GiveBack returns all of it when the item is
+  still there in the same number (opened with full bags). An unreadable CHAT_MSG_MONEY line is
+  kept (KeepbagCharDB.goldUnread, the last 10, and `unread` on its window in goldLog): 12 of 28
+  corpse windows in a saved loot log had read no line at all, and this is how to find out why.
+  LOOT_OPENED's isFromItem is used, and the word "item" on a later sending is kept. Settle's
+  "a looted one left" marks it opened and learns it as openable (when the game said "an item");
+  gear and ore are "taken apart" there too. UNIT_SPELLCAST_SUCCEEDED by RegisterUnitEvent.
+- *Gold window.* GOLD is worked off once on the next frame; SETTINGS values once; the clock's
+  second only refits the window when its text changes length; the - goes under a look's own
+  title bar; the collapsed window is a "panel" in the Forever look.
+- *Looks and options.* W.ApplyTheme asks to reload once per look chosen (`askedFor`) and goes
+  on painting the look on screen; W.PickColor's Cancel says so (fourth argument) and the
+  options put back the mode and colour; a drop-down's OnHide closes its list; W.Faint
+  remembers its textures and ApplyTheme shades them again; "N more below" takes the accent of
+  now. Window.ApplyScale and GoldWindow.Apply keep the top left corner where it is on screen.
+  The same faults are in Keepnet's Widgets.lua: fixed there in Keepnet 1.2.35.
+- *Help.* /kb lists one hitch line (test, parts, backpack, gamepad still work).
+- Stub: StaticPopup_Hide, RegisterUnitEvent (Stub.fire honours the unit), LOOT_OPENED's two
+  arguments. Tests: test_review_fixes (44), test_gold_fixes (26), test_look_fixes (39).
+
+**To check in the game (nothing below can be shown offline):**
+1. `/console taintLog 1`, visit the bank twice in one session, then use a potion from the bags.
+   No "action blocked", and no `bankType` line naming Keepbag in Logs\taint.log.
+2. The guild bank with real tabs: never yet run in the game. Money tooltip as a guild leader.
+3. Loot a few corpses with coins, then look at KeepbagCharDB.goldUnread and the `lines` /
+   `unread` of goldLog: empty and non-zero is the good answer.
+4. Alt + right-click a few stacks into the bank on a slow connection.
+
+**Left open on purpose:**
+- Buying a bank tab from Keepbag's bag bar: C_Bank.PurchaseBankTab is probably restricted to
+  the game's own button (BankPanelPurchaseButtonScriptTemplate, attribute overrideBankType).
+  Needs the game to see what the popup does today.
+- The money kept in the bank can't be put in or taken out under the takeover (the game's
+  BANK_MONEY_DEPOSIT / BANK_MONEY_WITHDRAW questions with { bankType }); a warband bank, if
+  Forever has one, isn't reachable.
+- Gold: the looted / fished notes are only capped when one is opened, never cleared (clearing
+  at login would lose the notes of containers kept in the bank: GetItemCount leaves the bank
+  out). An unknown container, once learned as openable, stops counting at its own price (by
+  design since 0.6.1). The auction total can be below the vendor total (the owner's call, the
+  same in Keepnet).
+- The bank's and guild bank's windows are still built at login (883 frames in all); building
+  them at first opening would save most of that.
+- A use for player-marked junk (sell at a vendor); the slider calls onChange for a value it
+  snapped to and already had.
+
 **On CurseForge (2026-12-07), waiting for moderation.** The owner: "ok I think it is ready to
 put up on curseforge". Project 1857635 (slug keepbag), first file "Keepbag 0.10.2", five
 featured pictures, comments off, issues and source pointing at the now PUBLIC GitHub repo
@@ -779,6 +869,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-08: 0.10.3: the faults of the whole-addon review fixed (money text, bag events, pins with sections, gold notes, looks); offline tests only.
 - 2026-12-07: 0.10.1 + 0.10.2: Alt + right-click moves every stack of an item (bank, guild bank).
 - 2026-12-07: 0.10.0: the guild bank window (one tab at a time, copies per guild, Options > Banks).
 - 2026-12-07: 0.9.4: bags opened before the bank stay open.

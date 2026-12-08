@@ -1713,8 +1713,25 @@ local function Create()
     end)
 end
 
+-- The window's size. Its top left corner stays where it is on screen (0.10.3): a place is kept
+-- in the window's own scale, so until then a new size also moved the window, away from the
+-- bottom left of the screen when it grew and towards it when it shrank.
+local scaled -- the size last given
 function Window.ApplyScale()
-    if frame then frame:SetScale(math.max(0.6, math.min(1.6, tonumber(ns.settings[spec.scale]) or 1))) end
+    if not frame then return end
+    local scale = math.max(0.6, math.min(1.6, tonumber(ns.settings[spec.scale]) or 1))
+    if scale == scaled then return end
+    local left, top = frame:GetLeft(), frame:GetTop()
+    frame:SetScale(scale)
+    -- (not the first time: the saved place is already in the saved size. Not in combat: the
+    -- window holds the game's item buttons, and is only moved when the game allows it.)
+    if scaled and left and top and not InCombatLockdown() then
+        left, top = left * scaled / scale, top * scaled / scale
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+        ns.char[spec.position] = { "TOPLEFT", "BOTTOMLEFT", left, top }
+    end
+    scaled = scale
 end
 
 function Window.Show()

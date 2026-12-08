@@ -3,6 +3,33 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.3
+
+Faults found in a review of the whole addon.
+
+- Fixed: an error when the mouse went over the guild bank's money for a character with no
+  withdrawal limit (a guild leader).
+- Much less work while the bags are closed: a change of the bags is worked off once, a moment
+  later, in place of every time the game reports one. Another addon scanning the auction house
+  no longer makes Keepbag read the bags over and over.
+- Fixed: with item sections on, an item shown in a section could not be picked for pinning.
+- Gold per hour: a looted container (a lockbox, a clam) opened with no room in the bags counts
+  when it is opened again. A fished one still doesn't.
+- Gold per hour: the window's figures are worked out once per loot, not once per loot line.
+- The game's own questions (deposit, withdraw, buy a tab) close when you walk away from the
+  bank or guild bank.
+- The guild bank opens on the first tab you may view, as the game's own does, and no longer
+  forgets its copies of the other tabs when the game is slow to send the tab list.
+- Alt + right-click (move every stack) no longer takes a slow answer from the server for a
+  full bank.
+- The key bound to the reagent bag opens Keepbag too.
+- The glow on new items goes when the bags close.
+- Appearance: Cancel in the colour picker puts back the accent you had. "Later" on the reload
+  question is asked once, and the other controls go on working. A drop-down's list closes with
+  the options window. A new size leaves a window where it is on screen.
+- Forever and Windows 95 looks: the gold window's - button sits under the title bar, and its
+  collapsed form has no title bar of its own.
+
 ## 0.10.2
 
 The first release on CurseForge.

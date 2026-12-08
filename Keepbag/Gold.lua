@@ -137,6 +137,7 @@ local function Valid()
     char.fished = type(char.fished) == "table" and char.fished or {}
     char.looted = type(char.looted) == "table" and char.looted or {}
     char.goldLog = type(char.goldLog) == "table" and char.goldLog or {}
+    char.goldUnread = type(char.goldUnread) == "table" and char.goldUnread or {}
     ns.db.openables = type(ns.db.openables) == "table" and ns.db.openables or {}
 end
 
@@ -359,23 +360,59 @@ end
 -- Whether an opened item's loot counts: not if it was fished up, not if it is being taken
 -- apart; if it was looted, yes; anything else (bought, mailed, from before the notes) only
 -- with "Count items handed to you"
+-- Also returns the notes a note was taken from (ns.char.fished or ns.char.looted), or nil:
+-- Named gives it back when the item turns out not to have been used up.
 local function Decide(itemID)
     if FishedHeld(itemID) > 0 then
         TakeNote(ns.char.fished, itemID)
-        return "skip"
+        return "skip", ns.char.fished
     end
     -- Something known to be opened (a clam, or opened before) is never taken apart
     if not Gold.ToOpen(itemID) and Gold.TakenApart(itemID) then return "skip" end
+    local took
     if Held(ns.char.looted, itemID) > 0 then
         TakeNote(ns.char.looted, itemID)
+        took = ns.char.looted
     elseif not Handed() then
         return "skip"
     end
     if ns.db then ns.db.openables[itemID] = true end
-    return "count"
+    return "count", took
 end
 
-local function OnLootWindow()
+-- The game named the item a loot window comes from. What is remembered of it (0.10.3): opened
+-- with no room in the bags, a container stays where it is and is opened again later, a second
+-- loot window for the same item. Its note was used up by the first, so the second read as
+-- "not looted" and nothing out of it counted (a fished one: as "not fished", so it did).
+-- Settle sees whether one really left the bags, and if not gives the note back.
+local function Named(w, itemID)
+    local had = ItemCount(itemID)
+    local kind, took = Decide(itemID)
+    w.kind = kind
+    w.opened = { id = itemID, had = had, took = took, marked = kind == "count" }
+    if kind == "count" then Opened(itemID) end
+end
+
+-- An opened item still in the bags, as many as before: it was not used up
+local function GiveBack(w)
+    local o = w.opened
+    w.opened = nil
+    if not o or o.had <= 0 or ItemCount(o.id) < o.had then return end
+    if o.took then o.took[o.id] = (o.took[o.id] or 0) + 1 end
+    if o.marked then
+        local session = Session()
+        for _, entry in pairs(session and session.items or {}) do
+            if entry.id == o.id and (entry.opened or 0) > 0 then
+                entry.opened = entry.opened - 1
+                ns.Fire("GOLD")
+                break
+            end
+        end
+    end
+end
+
+-- fromItem: LOOT_OPENED's own word that the loot comes out of an item (nil when it doesn't say)
+local function OnLootWindow(fromItem)
     local session = Session()
     if not session then return end
     if window and not window.closedAt then
@@ -387,9 +424,12 @@ local function OnLootWindow()
                 window.kind = "count"
                 Gold.Release(window)
             elseif kind == "item" and itemID then
-                window.kind = Decide(itemID)
-                if window.kind == "count" then Opened(itemID) end
+                Named(window, itemID)
                 Gold.Release(window)
+            elseif kind == "item" or fromItem == true then
+                -- (an item, though not which: until 0.10.3 only the first sending's word was
+                -- kept, so an item the game was slow to call one was settled as a corpse)
+                window.fromItem = true
             end
         end
         return
@@ -406,15 +446,14 @@ local function OnLootWindow()
     if kind == "other" or not GetLootSourceInfo then
         window.kind = "count"
     elseif kind == "item" and itemID then
-        window.kind = Decide(itemID)
-        if window.kind == "count" then Opened(itemID) end
+        Named(window, itemID)
     else
         -- Not known yet (the game may say on its next sending of the window), or an item the
         -- game won't name: what comes is held back. The fished items in the bags are watched:
         -- if one leaves, that was what was opened.
         -- (since 0.7.1 the looted ones too: if one of those leaves, it counts)
         window.kind = "unsure"
-        window.fromItem = kind == "item"
+        window.fromItem = kind == "item" or fromItem == true
         window.counts = {}
         for _, notes in ipairs({ ns.char.fished, ns.char.looted }) do
             for id in pairs(notes) do
@@ -446,9 +485,20 @@ local function Settle(w)
         if left and (ns.char.fished[left] or 0) > 0 then
             TakeNote(ns.char.fished, left)
             w.kind = "skip"
+        elseif left and w.fromItem and not Gold.ToOpen(left) and Gold.TakenApart(left) then
+            -- (gear or ore the game called an item without naming it: taken apart, as Decide has it)
+            TakeNote(ns.char.looted, left)
+            w.kind = "skip"
         elseif left then
             TakeNote(ns.char.looted, left)
             w.kind = "count"
+            -- What Decide does for an item the game names (0.10.3: this way round the opened
+            -- one stayed "still to open", and one not known as openable kept its own price
+            -- beside what came out of it)
+            if w.fromItem or Gold.ToOpen(left) then
+                Opened(left)
+                if w.fromItem and ns.db then ns.db.openables[left] = true end
+            end
         elseif w.fromItem then
             w.kind = Handed() and "count" or "skip"
         else
@@ -456,11 +506,12 @@ local function Settle(w)
         end
         Gold.Release(w)
     end
+    GiveBack(w)
     -- The last 40 loot windows, for looking into a count that seems wrong (saved with the
     -- character: read KeepbagCharDB.goldLog after a /reload)
     local log = ns.char.goldLog
     log[#log + 1] = { at = time and time() or 0, source = w.sourceKind, item = w.sourceItem,
-        fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0,
+        fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0, unread = w.unread,
         gather = w.gather, spell = w.spell and w.spell.id, spellName = w.spell and w.spell.name }
     while #log > 40 do table.remove(log, 1) end
     if window == w then window = nil end
@@ -509,8 +560,21 @@ end
 local function OnMoney(text)
     if Hidden(text) then return end
     local copper = Gold.ReadMoney(text)
-    if not copper then return end
     local w = Current()
+    if not copper then
+        -- A money line that can't be read counts no coins. It is kept (the last 10, with the
+        -- character: KeepbagCharDB.goldUnread, and counted on its window in the loot log), so
+        -- that a wording this client uses and Keepbag doesn't know can be found (0.10.3: until
+        -- then it was dropped without a trace, and the saved loot log shows corpses that
+        -- gave no line at all).
+        if type(text) == "string" then
+            if w then w.unread = (w.unread or 0) + 1 end
+            local unread = ns.char.goldUnread
+            unread[#unread + 1] = { at = time and time() or 0, text = text:sub(1, 200) }
+            while #unread > 10 do table.remove(unread, 1) end
+        end
+        return
+    end
     if w then w.lines = (w.lines or 0) + 1 end
     local kind = w and w.kind or "count"
     if kind == "unsure" then
@@ -706,14 +770,21 @@ events:RegisterEvent("LOOT_OPENED")
 events:RegisterEvent("LOOT_CLOSED")
 events:RegisterEvent("CHAT_MSG_LOOT")
 events:RegisterEvent("CHAT_MSG_MONEY")
-events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+-- (the player's own casts only: registered plainly it comes for every unit in sight, 0.10.3)
+if events.RegisterUnitEvent then
+    events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+else
+    events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+end
 events:SetScript("OnEvent", function(_, event, a, b, c)
     if not ns.char then return end
     if event == "PLAYER_ENTERING_WORLD" then
         -- A new login starts a new session; a /reload or a loading screen carries on
         if a == true then Gold.Reset() end
-    elseif event == "LOOT_READY" or event == "LOOT_OPENED" then
+    elseif event == "LOOT_READY" then
         OnLootWindow()
+    elseif event == "LOOT_OPENED" then
+        OnLootWindow(b == true or nil) -- (autoLoot, isFromItem)
     elseif event == "LOOT_CLOSED" then
         OnLootClosed()
     elseif event == "CHAT_MSG_LOOT" then

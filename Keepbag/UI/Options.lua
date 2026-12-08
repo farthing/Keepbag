@@ -37,9 +37,9 @@ local PAGES = { { key = "general", title = "General" }, { key = "appearance", ti
 local current = "general"
 local controls = {} -- everything that shows a setting: synced when the window opens
 
+-- (SETTINGS shows the settings in this window too: Options.Sync listens for it)
 local function Changed()
     ns.Fire("SETTINGS")
-    Options.Sync()
 end
 
 -- A change of look or colours: everything is painted again, then the window shows it
@@ -274,9 +274,16 @@ local function BuildAppearance(page, top)
     W.Accent(swatch.color)
     swatch:SetScript("OnClick", function()
         local now = W.COLORS.accent
-        W.PickColor(now[1], now[2], now[3], function(r, g, b)
-            settings.accentMode = "custom"
-            settings.accentColor = { r, g, b }
+        -- (Cancel puts back what was chosen before: until 0.10.3 it left the accent on "your
+        -- own" with the look's or the class's colour as the one picked)
+        local mode, color = settings.accentMode, settings.accentColor
+        W.PickColor(now[1], now[2], now[3], function(r, g, b, cancelled)
+            if cancelled then
+                settings.accentMode, settings.accentColor = mode, color
+            else
+                settings.accentMode = "custom"
+                settings.accentColor = { r, g, b }
+            end
             Apply()
         end)
     end)

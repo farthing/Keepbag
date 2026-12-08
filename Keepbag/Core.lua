@@ -39,11 +39,10 @@ local HELP = {
     "/kb options  opens the options",
     "/kb minimap  shows or hides the minimap button",
     "/kb columns N  sets how many cells across (6 to 24)",
-    "/kb hitch  records a minute of bag openings: what makes the game stall",
-    "/kb hitch test  Keepbag opens and closes the bags itself and times it",
-    "/kb hitch parts  times each piece of opening and closing the bags",
-    "/kb hitch backpack  times each step of opening the backpack",
+    "/kb hitch  records a minute of bag openings, for reporting a stall when bags open",
 }
+-- (/kb hitch test, parts, backpack and gamepad still work: they were made to find one stall,
+-- found in 0.3.8, and are left out of the help since 0.10.3)
 
 -- ---------------------------------------------------------------------------------------------
 -- /kb hitch: what makes the game stall when bags are opened (any bags, not only Keepbag's).

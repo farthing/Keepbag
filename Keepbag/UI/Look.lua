@@ -292,9 +292,13 @@ end
 
 -- A faint wash over what is under it: the line the mouse is on, a scroll track. Light on the
 -- dark looks, dark on a light one.
+-- (Remembered, and shaded again when the colours change: until 0.10.3 a wash kept the shade of
+-- the colours it was made under, light on a light scheme chosen afterwards.)
+local faints = setmetatable({}, { __mode = "k" }) -- { [texture] = alpha }
 function W.Faint(texture, alpha)
     local shade = (W.retro and ns.Retro) and ns.Retro.Shade() or 1
     texture:SetColorTexture(shade, shade, shade, alpha)
+    faints[texture] = alpha
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -543,6 +547,8 @@ StaticPopupDialogs["KEEPBAG_RELOAD_FOR_THEME"] = {
     hideOnEscape = true,
 }
 
+local askedFor -- the look the reload question was last asked for, while it waits for a reload
+
 function W.ApplyTheme()
     local settings = ns.settings or {}
     Migrate(settings)
@@ -557,9 +563,16 @@ function W.ApplyTheme()
         W.round = look == "round" or look == "glass" -- the pieces with round corners
     elseif look ~= W.look then
         -- Frames of the other look are already built. The choice is saved and takes effect
-        -- at the next reload; until then everything stays as it is.
-        StaticPopup_Show("KEEPBAG_RELOAD_FOR_THEME")
-        return
+        -- at the next reload; until then the look on screen stays, and is the one painted.
+        -- Asked once for each look chosen (0.10.3: after "Later" every other control of the
+        -- Appearance page asked again, and changed nothing on screen).
+        if askedFor ~= theme.key then
+            askedFor = theme.key
+            StaticPopup_Show("KEEPBAG_RELOAD_FOR_THEME")
+        end
+        theme = activeTheme or theme
+    else
+        askedFor = nil
     end
     activeTheme = theme
     local scheme = W.Scheme(theme)
@@ -601,19 +614,24 @@ function W.ApplyTheme()
             entry.texture:SetColorTexture(accent[1], accent[2], accent[3], entry.alpha)
         end
     end
+    local shade = (W.retro and ns.Retro) and ns.Retro.Shade() or 1
+    for texture, alpha in pairs(faints) do
+        texture:SetColorTexture(shade, shade, shade, alpha)
+    end
     ns.Fire("THEME")
 end
 
 ns.On("INIT", W.ApplyTheme)
 
 -- Opens the game's colour picker. onChange(r, g, b) is called as the player drags, and with
--- the old colour again on Cancel.
+-- the old colour again on Cancel: onChange(r, g, b, true), so that the caller can put back
+-- what was there before and not take the old colour as one picked.
 function W.PickColor(r, g, b, onChange)
     local function Picked()
         onChange(ColorPickerFrame:GetColorRGB())
     end
     local function Cancelled()
-        onChange(r, g, b)
+        onChange(r, g, b, true)
     end
     if ColorPickerFrame.SetupColorPickerAndShow then
         ColorPickerFrame:SetupColorPickerAndShow({
@@ -894,6 +912,7 @@ local function PopupRefresh()
         if above > 0 then parts[#parts + 1] = above .. " above" end
         if below > 0 then parts[#parts + 1] = below .. " more below" end
         popup.more:SetText(table.concat(parts, ", ") .. ": mouse wheel")
+        popup.more:SetTextColor(unpack(W.COLORS.accent)) -- (the accent of now, not of when the list was made)
         popup.more:Show()
     else
         popup.more:Hide()
@@ -987,6 +1006,11 @@ function W.Dropdown(parent, width, getOptions, onSelect)
             + (#popup.options > POPUP_ROWS and POPUP_MORE_HEIGHT or 0))
         PopupRefresh()
         popup.catcher:Show()
+    end)
+    -- Its list goes with it (0.10.3: closing the window with a list open left the list, and
+    -- the frame that catches the next click anywhere, on screen)
+    dropdown:HookScript("OnHide", function(self)
+        if popup and popup.owner == self then popup.catcher:Hide() end
     end)
     return dropdown
 end
