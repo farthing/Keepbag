@@ -27,9 +27,9 @@ potion, a lot of corpses) and reloaded. Read from the saved data afterwards:
 - *Bank.* No Logs\taint.log exists (the game was still running; it may only write the file
   when something is blocked, or on leaving). The owner reported the bank visits and the potion
   done, with no "action blocked". Look for the file once the game has been closed.
-- *Guild bank.* Opened without complaint. The saved copy has no tabs (`count = 0`) and money:
-  whether the guild has no tabs or Keepbag read none is for the owner to say, so "with real
-  tabs" still counts as not run.
+- *Guild bank.* Opened without complaint. The saved copy has no tabs (`count = 0`) and money,
+  and the owner confirmed it: the guild has no tab bought yet (saving up for one). So Keepbag
+  read it right, and "with real tabs" waits until the first tab is bought.
 - Seen in the saved data, harmless: GetRealmName gives nothing on this client, so the guild's
   key is "Guild - " with nothing after it (only ever a key); and an empty
   guildPins["guild:none:1"] is left from a pin scope asked for before the guild was known.
