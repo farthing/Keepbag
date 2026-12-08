@@ -2,6 +2,15 @@
 
 ## RESUME HERE
 
+**0.10.6 CONFIRMED in the game (2026-12-08, the owner's saved loot log after "a bunch of
+bodies, three chests"):** all 14 corpse windows since it loaded have `coins` equal to `paid`
+and `late = 1`; the three fished chests are "skip" windows with their coins on them (180, 183,
+148: not counted); goldLooseLog is empty; nothing hidden or unread. `wait` is 1.0 or 1.1 s on
+every one: the money line comes just as LATE_SECONDS (1 s) runs out, which is why it missed its
+window every time and why 0.10.5's rule, set up by a timer of the same length, lost the race.
+The coin matter is closed. Still open from 0.10.3's list: Logs\taint.log after the game has
+been closed, Alt + right-click at the bank, the guild bank once it has a tab.
+
 **0.10.6 (2026-12-08): 0.10.5's rule was not enough. NOT on CurseForge (the site has 0.10.2).**
 The owner ran 0.10.5 (corpses, fishing, one fished chest opened: "gold window did not move")
 and reloaded. The saved loot log said otherwise:
