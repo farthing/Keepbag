@@ -2,6 +2,18 @@
 
 ## RESUME HERE
 
+**Checks of 0.10.3's list closed on 2026-12-08, evening (0.10.6 in the game):**
+- *Bank and taint.* The game's taint log is on and holds one thing, an action of another
+  addon blocked in combat; nothing names Keepbag or the bank type. The error catcher the owner
+  runs (it records every blocked action, taint log or not) has no blocked action and no error
+  of Keepbag's from any of the day's sessions: its newest Keepbag entry is the money overflow
+  0.10.3 fixed. So the bank visits and the potion passed.
+- *Guild bank with a real tab.* The owner bought the first tab, opened and closed the vault
+  and reloaded. The saved copy is right: `count = 1`, one tab with the game's default name and
+  icon, viewable, no items, the money as it is now. No error. Not seen yet: a tab with items
+  in it, a pin there, Alt + right-click into the vault, a second tab.
+- Still open: Alt + right-click at the bank on a slow connection.
+
 **0.10.6 is ON CurseForge (uploaded 2026-12-08 on the owner's "update curse"; "Uploading" when
 last looked).** Wherever a paragraph below says "NOT on CurseForge (the site has 0.10.2)",
 that was true when written. The description on the site got a first-person opening and two
