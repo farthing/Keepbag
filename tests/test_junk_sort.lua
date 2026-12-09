@@ -112,9 +112,13 @@ function T.run(ns)
     check(ns.BankWindow.junkSortButton == nil and ns.GuildWindow.junkSortButton == nil,
         "the bank's and the guild bank's windows have none")
     check(button.tooltip:find("This click: cheapest first", 1, true) ~= nil, "its tooltip says the first click is cheapest first")
-    -- (0.10.10) its picture is the junk mark's own, the one on the Junk button and on junk items
-    check(button.glyph.texture == Window.ModeButton("junk").glyph.texture and button.glyph.texture ~= nil,
-        "its picture is the junk mark's: " .. tostring(button.glyph.texture))
+    -- (0.10.11) its picture: the sort's bars, and small in the corner the junk mark's own coin,
+    -- the one on the Junk button and on junk items
+    check(tostring(button.glyph.texture):find("SortJunk", 1, true) ~= nil, "its picture is the sort's bars: " .. tostring(button.glyph.texture))
+    check(button.coin ~= nil and button.coin.texture == Window.ModeButton("junk").glyph.texture and button.coin.texture ~= nil,
+        "with the junk mark's coin on it: " .. tostring(button.coin and button.coin.texture))
+    check(button.coin.width < button.glyph.width, "the coin smaller than the bars: " .. tostring(button.coin.width) .. " in " .. tostring(button.glyph.width))
+    check(button.glyph.texture ~= Window.ModeButton("junk").glyph.texture, "so it doesn't look like the Junk button")
 
     -- First click: cheapest first
     Stub.chat = {}

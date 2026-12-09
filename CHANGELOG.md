@@ -3,6 +3,11 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.11
+
+- Fixed: the junk sort button looked just like the Junk button (0.10.10 showed the coin
+  alone). It shows the sort bars again, now with the junk coin small in the corner.
+
 ## 0.10.10
 
 - Changed: the junk sort button now shows the junk coin, the same picture that marks junk in

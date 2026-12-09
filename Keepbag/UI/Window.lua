@@ -91,6 +91,7 @@ local BANK_ICON = "Interface\\Minimap\\Tracking\\Banker" -- (the game's banker p
 -- (the guild bank's: the game's own, Camelot BankFrame.xml uses it for a bank page tab)
 local GUILD_ICON = "Interface\\Icons\\Achievement_GuildPerk_MobileBanking"
 local GLYPH = 16 -- the size of the picture on a header button
+local JUNK_SORT_COIN = 11 -- the junk coin in the corner of the junk sort's picture
 
 -- The marks are the game's own pictures, chosen by the owner in the game with a picker (0.7.5):
 -- a coin item icon for junk (inv_misc_coin_01, J10; was the bags' junk coin, atlas
@@ -1514,10 +1515,11 @@ local function Create()
     end
     modeButtons = {}
     local previous = sort:IsShown() and sort or nil
-    -- The junk sort (0.10.9; the bags only): JunkSort.lua. Its picture is the junk mark's own
-    -- (0.10.10, the owner: "change the icon on the sort junk button, to the icon we use for
-    -- junk"), so it and the Junk button show the same coin; their place and tooltip tell them
-    -- apart (this one stands beside Sort).
+    -- The junk sort (0.10.9; the bags only): JunkSort.lua. Its picture is two: the sort's bars
+    -- (Media\SortJunk, drawn with room at the lower right) and, small in that corner, the junk
+    -- mark's own picture, the coin on junk items and on the Junk button (0.10.11; the owner
+    -- wanted "the icon we use for junk" in the button's picture, not in place of it: 0.10.10
+    -- showed the coin alone and the two buttons looked the same).
     if spec.where ~= "bank" and spec.where ~= "guild" and ns.JunkSort then
         local junkSort
         local function Tip()
@@ -1534,7 +1536,13 @@ local function Create()
             if enter then enter(self) end
         end)
         junkSort:SetPoint("LEFT", sort, "RIGHT", 4, 0)
-        Glyph(junkSort, nil, "junk")
+        Glyph(junkSort, MEDIA .. "SortJunk")
+        junkSort.glyph:ClearAllPoints()
+        junkSort.glyph:SetPoint("CENTER", -2, 1)
+        junkSort.coin = junkSort:CreateTexture(nil, "OVERLAY", nil, 1)
+        junkSort.coin:SetSize(JUNK_SORT_COIN, JUNK_SORT_COIN)
+        junkSort.coin:SetPoint("BOTTOMRIGHT", junkSort.glyph, "BOTTOMRIGHT", 4, -3)
+        MarkPicture(junkSort.coin, "junk")
         Tip()
         Window.junkSortButton = junkSort -- (for the tests)
         previous = junkSort

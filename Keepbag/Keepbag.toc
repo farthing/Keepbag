@@ -4,7 +4,7 @@
 ## Author: farthing
 ## X-License: MIT
 ## X-Curse-Project-ID: 1857635
-## Version: 0.10.10
+## Version: 0.10.11
 ## IconTexture: Interface\AddOns\Keepbag\Media\Icon
 ## SavedVariables: KeepbagDB
 ## SavedVariablesPerCharacter: KeepbagCharDB

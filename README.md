@@ -99,7 +99,7 @@ feature"). That is the one place for them.
 | Button | What it does |
 |---|---|
 | Sort (bars) | Cleans up the bags (the game's own sort). |
-| Sort junk (coin, beside Sort) | Sorts only the junk, by what a vendor pays for each stack, within the slots junk already holds. First click: cheapest first. Next click: most valuable first. |
+| Sort junk (bars with the junk coin) | Sorts only the junk, by what a vendor pays for each stack, within the slots junk already holds. First click: cheapest first. Next click: most valuable first. |
 | Pin (padlock) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
 | Protect (shield) | While on: click items to protect them or take the protection off. |
 | Junk (coin) | While on: click items to mark them as junk or take the mark off. |

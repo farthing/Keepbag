@@ -2,6 +2,27 @@
 
 ## RESUME HERE
 
+**0.10.11 (2026-12-09): the junk sort's button is the bars WITH the junk coin. NOT on
+CurseForge (the site has 0.10.10, waiting for approval when this was written); not seen in
+the game: offline tests only.** The owner, on seeing 0.10.10: "the icon for the sort junk
+has completely replaced the sort junk icon. i think the one cannot be scaled. go back to
+what it was before. unless you can scale the coin icon that is there now".
+- I had read "change the icon on the sort junk button, to the icon we use for junk" as "the
+  whole picture becomes the coin". They meant the coin INSIDE the picture: the drawn coin of
+  0.10.9 swapped for the game's junk coin. Lesson: an ask about a picture made of parts can
+  mean one part; I had even noted that the literal reading made two buttons look alike, which
+  was the sign to ask which was meant before uploading.
+- A game picture scales to any size: the button now has two textures, the bars
+  (Media\SortJunk.tga, drawn again, bars only, the lower two cut short) and over the lower
+  right the junk mark's own picture (`MarkPicture(coin, "junk")`) at 11 px, one sublevel
+  above. The bars sit 2 px left and 1 px up of centre to make room.
+- OWED at the next upload: the site's description and media\curseforge-description.html say
+  "Sort junk (coin, right of Sort)" and "Junk (coin, after the shield)", written for 0.10.10;
+  for 0.10.11 the first should read "bars with the junk coin". The upload waits for the
+  owner's word, after they have looked at the button in the game.
+- Tests: test_junk_sort.lua checks the bars, the coin on them, its size, and that the
+  picture is not the Junk button's (42 checks).
+
 **0.10.10 (2026-12-09): the junk sort's button shows the junk coin. ON CurseForge since the
 same evening (PUBLISHING.md, "0.10.10"), on the owner's "fix, update, write new stuff and
 push"; whether they had looked at it in the game first was not said.** The owner: "this is all
