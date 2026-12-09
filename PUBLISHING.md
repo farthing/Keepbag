@@ -167,6 +167,26 @@ curse, make the addition of junk sorting not main but highlight it in descriptio
   the proof.
 - Gallery not touched: no picture shows the new button.
 
+## 0.10.10 (2026-12-09)
+
+The owner, after 0.10.10 was in the development copy: "fix, update, write new stuff and push".
+Read as: put 0.10.10 on CurseForge, put the description right, write its changelog, push.
+
+- **Keepbag 0.10.10 uploaded** as the fifth file (`dist/Keepbag-0.10.10.zip`, 35 files, 343
+  KB, the files of tag v0.10.10): release, 1.60.1, Auctionator optional (values copied from
+  0.10.9), published automatically once approved, display name "Keepbag 0.10.10". "File
+  uploaded successfully"; "Uploading, just now", one copy in the list; 0.10.9 read "Approved".
+  **Next: `release.py --notes --since 0.10.10`.**
+- Its changelog is written for the site (`dist/changelog-0.10.10-site.html`, not tracked):
+  "The junk coin on the junk sort button", one point.
+- **Description changed** (`media/curseforge-description.html` is what is on the site), under
+  "How to use it": "Sort junk (coin, right of Sort)" in place of "(bars with a coin)", and
+  the Junk button's line now reads "Junk (coin, after the shield)", because both buttons show
+  the same coin. Site compared with the file as it was first (the same, 4238 characters);
+  after Save and a reload the editor held the new text (4256).
+- The forms as for 0.10.9, nothing new.
+- Gallery not touched. The owner wants pictures added next; none shows the junk sort yet.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

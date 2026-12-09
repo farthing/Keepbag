@@ -2,8 +2,9 @@
 
 ## RESUME HERE
 
-**0.10.10 (2026-12-09): the junk sort's button shows the junk coin. NOT on CurseForge (the
-site has 0.10.9); not seen in the game: offline tests only.** The owner: "this is all
+**0.10.10 (2026-12-09): the junk sort's button shows the junk coin. ON CurseForge since the
+same evening (PUBLISHING.md, "0.10.10"), on the owner's "fix, update, write new stuff and
+push"; whether they had looked at it in the game first was not said.** The owner: "this is all
 now production. i want to change one thing before we add media to curse, change the icon on
 the sort junk button, to the icon we use for junk".
 - The button's picture is the junk mark's own (`Glyph(junkSort, nil, "junk")`: the game's
@@ -15,9 +16,9 @@ the sort junk button, to the icon we use for junk".
 - The junk sort is a full feature: nothing in the code, the tests or the docs calls it
   anything less any more. (The commit message of v0.10.9 still does: public history, left as
   it is.)
-- OWED at the next upload: the site's description and media\curseforge-description.html
-  still say "Sort junk (bars with a coin)", right for 0.10.9, wrong from 0.10.10 on. The
-  owner wants pictures added to the gallery next ("before we add media to curse").
+- The site's description and media\curseforge-description.html say "Sort junk (coin, right
+  of Sort)" and "Junk (coin, after the shield)" since the upload. The owner wants pictures
+  added to the gallery next ("before we add media to curse"): none shows the junk sort yet.
 - Tests: test_junk_sort.lua has one more check (the button's picture is the Junk button's).
 
 **0.10.9 (2026-12-09): the junk sort. The owner tried it in the game the same evening ("that
