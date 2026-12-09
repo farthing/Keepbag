@@ -5,7 +5,7 @@ its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into 
 
 ## 0.10.9
 
-- New, to try out: a second sort button beside Sort (bars with a coin). It sorts only your
+- New: a second sort button beside Sort (bars with a coin). It sorts only your
   junk, by what a vendor pays for each stack, and moves it only into slots junk already
   holds: everything else stays where it is. The first click puts the cheapest first, the next
   the most valuable first. `/kb sortjunk` does the same. Pinned items and hidden bags are left

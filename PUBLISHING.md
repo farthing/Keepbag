@@ -138,6 +138,35 @@ The owner, after trying the development copy ("works well"): "send to curse".
   the changelog through the visible Tiptap editor's `setContent(html, true)`.
 - Description and gallery not touched. The description does not mention the click.
 
+## 0.10.9 (2026-12-09)
+
+The owner, after trying the junk sort in the development copy: "that works real well, send to
+curse, make the addition of junk sorting not main but highlight it in description."
+
+- **Keepbag 0.10.9 uploaded** as the fourth file (`dist/Keepbag-0.10.9.zip`, 36 files, 344 KB,
+  the files of tag v0.10.9): release, 1.60.1, Auctionator optional (values copied from
+  0.10.8), published automatically once approved, display name "Keepbag 0.10.9". "File
+  uploaded successfully"; "Uploading, just now", one copy in the list; 0.10.8 read "Approved".
+  **Next: `release.py --notes --since 0.10.9`.**
+- Its changelog is written for the site (`dist/changelog-0.10.9-site.html`, not tracked): one
+  section, "Sort only the junk", one point.
+- **Description changed** (`media/curseforge-description.html` is what is on the site). How
+  "not main but highlight" was read, my reading: the junk sort is NOT one of the points under
+  "What it does"; it is the first point of "And the rest", the only one there with a bold
+  lead ("Sort only the junk, by value."). Also a line for the button under "How to use it"
+  and `/kb sortjunk` among the slash commands. The wording is mine, not read by the owner
+  before it went up.
+- Before the change the site's text was compared with the file as it was (without tags and
+  spaces): the same, 3884 characters. After Save and a reload of the page the editor held the
+  new text (4238 characters, the three additions found).
+- The forms: the file as for 0.10.8. The description editor is Tiptap too (not TinyMCE as on
+  Keepnet's page in its notes): the HTML file was read into the page through a temporary file
+  field (`File.text()`), given with `editor.commands.setContent(html, true)`; the tab then
+  shows "Description*" and Save is enabled a moment later (it still read disabled in the
+  same script call), and an ordinary click on Save saved it. No toast was read; the reload is
+  the proof.
+- Gallery not touched: no picture shows the new button.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

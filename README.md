@@ -31,7 +31,7 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   in the tab shown to your bags, or from your bags into the tab (a stack every half second:
   the guild bank refuses faster moves).
 - **Sort** with one click: the game's own Clean Up Bags, which really moves the items.
-- **Sort only the junk** by value (a trial): the junk changes places among the slots it
+- **Sort only the junk** by value: the junk changes places among the slots it
   already holds, cheapest stack first; click again for the most valuable first.
 - **Pin** an item to its own cell. It is always shown there, wherever it really is, and the
   other slots flow round it in bag order. While you have none of it, the cell stays free and

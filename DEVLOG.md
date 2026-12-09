@@ -2,10 +2,15 @@
 
 ## RESUME HERE
 
-**0.10.9 (2026-12-09): the junk sort, a TRIAL. NOT on CurseForge (the site has 0.10.8); not
-seen in the game: offline tests only.** The owner: "i want a second button for sorting, which
+**0.10.9 (2026-12-09): the junk sort. Started as a trial; the owner tried it in the game the
+same evening ("that works real well, send to curse") and it is ON CurseForge since then
+(PUBLISHING.md, "0.10.9"), in the description as a highlighted point of "And the rest", not
+a main one, as asked. What the owner saw was not asked in detail: the two things under "Not
+known until seen in the game" below (a part stack against a full one, lag) were not reported
+either way. JunkSort.lua's opening comment still calls it a trial (the upload is the tagged
+files). No picture of the button in the gallery.** The owner: "i want a second button for sorting, which
 sorts only junk by value, click once it sorts ascending, click again decending", then "just
-for testing at this point". So it may change or go; nothing else leans on it.
+for testing at this point".
 - *What it does.* A second button right of Sort (bars with a coin, Media\SortJunk.tga from
   tools\make_art.py), the bags' window only. Only junk moves, and only into slots junk already
   holds: the junk stacks change places among themselves until, read in bag order, they run
