@@ -47,7 +47,7 @@ function T.run(ns)
     local Bank, Bags = ns.BankWindow, ns.Window
     check(Bank ~= nil and Bank ~= Bags, "a bank window of its own")
     check(not Bank.IsShown(), "closed at login")
-    check(ns.char.bank == nil, "no copy before the first visit")
+    check(ns.Bags.BankCopy() == nil, "no copy before the first visit")
     eq(ns.settings.bankTakeOver, true, "Keepbag's bank at a banker, by default")
     check(not ns.Bags.IsBank(-1), "the keyring is not the bank")
 
@@ -82,8 +82,8 @@ function T.run(ns)
     eq(free, "9/12 free", "the bank's free count")
     eq(status, "At the bank", "it says it is the bank itself")
     eq(money, ns.Window.MoneyText(123456), "the money kept in the bank")
-    check(ns.char.bank and ns.char.bank.items["6:3"].id == 6002, "the visit is copied")
-    eq(ns.char.bank.money, 123456, "with the money")
+    check(ns.Bags.BankCopy() and ns.Bags.BankCopy().items["6:3"].id == 6002, "the visit is copied")
+    eq(ns.Bags.BankCopy().money, 123456, "with the money")
 
     -- Right click: into the bank, and back out
     Bags.ButtonOf("0:2"):Click("RightButton")

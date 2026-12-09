@@ -3,6 +3,23 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.12
+
+- New: Keepbag sells your junk. Options > General > Junk > "Sell junk when a vendor opens"
+  (off until you switch it on) sells everything with the junk coin as soon as a vendor opens:
+  grey items that sell, and what you marked as junk yourself. `/kb selljunk` does it at a
+  vendor whenever you like. Protected items and greys you chose to keep are never sold. Chat
+  says how many stacks went and for how much. If you use another junk-selling addon, one of
+  the two is enough.
+- New: your other characters' banks. The list beside the Bank button shows another
+  character's bank, as that character last saw it (read-only). A character is on the list
+  once it has logged in with this version after a visit to a banker. `/kb forgetbank NAME`
+  takes a character you deleted off the list.
+- Changed: the bag window's buttons are in two rows: Sort, Sort junk, Pin, Protect and Junk
+  on the first, Bank, whose bank and Guild bank on the second.
+- Fixed: in the Forever look the line under the money ("Right Click to reset") lay on the
+  window's bottom edge. The bottom line sits above it now, in all three windows.
+
 ## 0.10.11
 
 - Fixed: the junk sort button looked just like the Junk button (0.10.10 showed the coin

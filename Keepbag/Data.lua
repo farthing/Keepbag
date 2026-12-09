@@ -31,6 +31,7 @@ local DEFAULTS = {
     iconPadding = 4,      -- the gap between cells
     takeOver = true,      -- the bag key and the bag buttons open Keepbag in place of the game's bags
     buyBack = true,       -- buy a protected item back at once when it gets sold anyway
+    sellJunk = false,     -- sell the junk when a vendor opens (0.10.12, Sell.lua)
     rows = 12,            -- rows shown before the grid scrolls
     search = true,        -- the search box at the top right
     itemBorders = "game", -- item borders: "game" (the game's thin one), "thick", "glow" (thick and a glow)
@@ -154,6 +155,8 @@ end
 -- scope: nil for the bags' pins, "bank" for the bank window's (0.9.0: its cells are its own),
 -- "guild:<guild>:<tab>" for a guild bank tab's (0.10.0: the account's, as the guild bank is)
 function Data.Pins(scope)
+    -- (another character's bank on show: pins are each character's own, so it has none)
+    if scope == "none" then return {} end
     if type(scope) == "string" and scope:match("^guild:") then
         ns.db.guildPins = type(ns.db.guildPins) == "table" and ns.db.guildPins or {}
         ns.db.guildPins[scope] = type(ns.db.guildPins[scope]) == "table" and ns.db.guildPins[scope] or {}

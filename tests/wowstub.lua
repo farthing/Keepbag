@@ -838,6 +838,8 @@ GuildBankFrame:SetScript("OnHide", function() Stub.calls.GuildOnHide = (Stub.cal
 function GetGuildInfo() return Stub.guildName end
 function IsInGuild() return Stub.guildName ~= nil end
 function GetRealmName() return "Testrealm" end
+-- The character: Stub.playerName ("Tester" when not set)
+function UnitName(unit) if unit == "player" then return Stub.playerName or "Tester" end end
 function IsGuildLeader() return Stub.guildLeader or false end
 function GetNumGuildBankTabs() return #Stub.guildTabs end
 function GetGuildBankTabInfo(tab)

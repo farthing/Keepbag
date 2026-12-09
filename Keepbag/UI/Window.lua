@@ -4,6 +4,7 @@
 --   [bag][bag][bag][bag][bag][reagent][keys]       (the bag bar: click a bag to hide or show it)
 --   [Keepbag v0.2.0]                                     [Search    ] [x]
 --   [Sort] [Sort junk] [Pin] [Protect] [Junk]                     [Options]
+--   [Bank] [whose bank v] [Guild bank]            (the bags' window only: its second row)
 --   [cells ... (the mouse wheel scrolls when there are more rows than shown)]
 --   38/80 free                         (what a mode does)          12g 3s :
 --
@@ -71,11 +72,17 @@ end
 -- Where this window's pins are kept: the bags' (nil), the bank's ("bank"), or for the guild bank
 -- the tab shown's ("guild:<guild>:<tab>", the account's: Data.Pins)
 local function PinScope()
+    -- (another character's bank on show has no pins: they are each character's own)
+    if spec.where == "bank" and Bags.Viewing() then return "none" end
     if spec.where ~= "guild" then return spec.pins end
     return "guild:" .. (Bags.GuildKey() or "none") .. ":" .. Bags.GuildTab()
 end
 local PAD = 10     -- inside the window's edge
-local TOP = 66     -- title and buttons above the grid
+-- title and buttons above the grid. The bags' window has two rows of buttons since 0.10.12
+-- (the owner: "our button row is too long, maybe we should make it two rows"): what works on
+-- the bags, then the banks.
+local ROW = 26     -- a row of buttons
+local TOP = spec.bankButton and (66 + ROW) or 66
 local BAR = 32     -- the bag bar above the title, when shown
 local BOTTOM = 40  -- the line under it (the money between "Hover for tracking" and "Right Click to reset")
 local MIN_WIDTH = 330 -- room for the buttons along the top; a narrower grid is centred
@@ -700,7 +707,7 @@ local function Size()
     header:ClearAllPoints()
     header:SetPoint("TOPLEFT", 0, -bar)
     header:SetPoint("TOPRIGHT", 0, -bar)
-    frame:SetSize(math.max(MIN_WIDTH, width + 2 * PAD), viewHeight + TOP + BOTTOM + bar)
+    frame:SetSize(math.max(MIN_WIDTH, width + 2 * PAD), viewHeight + TOP + BOTTOM + bar + W.ChromeBottom(frame))
     titleRule:SetWidth(math.floor(frame:GetWidth() * 0.75 + 0.5))
     titleRule:SetShown(not frame.nativeFrame and not W.retro)
     ShowScroll(needed, gridHeight, viewHeight)
@@ -868,9 +875,16 @@ local function Footer()
     if spec.where == "guild" then
         status = Window.GuildStatus()
     elseif not spec.money then
-        local copy = ns.char.bank
-        status = Bags.AtBank() and "At the bank"
-            or (copy and ("As last seen: " .. Seen(copy.seen)) or "Visit a banker to see your bank here")
+        local copy = Bags.BankCopy()
+        local other = Bags.Viewing()
+        if Bags.BankLive() then
+            status = "At the bank"
+        elseif other then
+            local name = copy and copy.name or other
+            status = copy and (name .. "'s bank, as last seen: " .. Seen(copy.seen)) or (name .. "'s bank: not seen yet")
+        else
+            status = copy and ("As last seen: " .. Seen(copy.seen)) or "Visit a banker to see your bank here"
+        end
     end
     hint:SetText(mode and MODE_HINTS[mode] or status)
     for key, button in pairs(modeButtons) do button:SetOn(mode == key) end
@@ -980,7 +994,9 @@ function Window.Sort()
         return
     end
     if spec.where == "bank" then
-        if not Bags.AtBank() then
+        if Bags.Viewing() then
+            ns.Print("That is another character's bank as last seen: it can only be sorted by that character, at a banker.")
+        elseif not Bags.AtBank() then
             ns.Print("The bank can only be sorted at a banker.")
         elseif C_Container and C_Container.SortBank then
             C_Container.SortBank(Bags.BANK_TYPE)
@@ -999,6 +1015,10 @@ function Window.Sort()
 end
 
 function Window.SetMode(new)
+    if new == "pin" and mode ~= "pin" and spec.where == "bank" and Bags.Viewing() then
+        ns.Print("Pins are each character's own: log in as that character to pin in its bank.")
+        return
+    end
     if mode == new then new = nil end
     mode, picked = new, nil
     Window.Refresh()
@@ -1131,7 +1151,7 @@ local function FollowCorner()
     local height = sizing.height + (sizing.y - y)
     local bar = (ns.settings[spec.bar] and BAR or 0) + W.ChromeTop(frame)
     local columns = math.floor((width - 2 * PAD + GAP) / STEP + 0.5)
-    local rows = math.floor((height - TOP - BOTTOM - bar + GAP) / STEP + 0.5)
+    local rows = math.floor((height - TOP - BOTTOM - bar - W.ChromeBottom(frame) + GAP) / STEP + 0.5)
     columns = math.max(COLUMNS_MIN, math.min(COLUMNS_MAX, columns))
     rows = math.max(ROWS_MIN, math.min(ROWS_MAX, rows))
     if columns ~= ns.settings[spec.columns] or rows ~= ns.settings[spec.rows] then
@@ -1172,8 +1192,9 @@ BagIcon = function(bag)
     if bag == Bags.KEYRING then return KEYRING_ICON end
     if bag == Bags.BANK then return BANK_ICON end
     if Bags.IsBank(bag) then
-        if Bags.AtBank() then return Bags.BankBagItem(bag) or EMPTY_BAG_ICON end
-        local seen = ns.char.bank and ns.char.bank.bags and ns.char.bank.bags[bag]
+        if Bags.BankLive() then return Bags.BankBagItem(bag) or EMPTY_BAG_ICON end
+        local copy = Bags.BankCopy()
+        local seen = copy and copy.bags and copy.bags[bag]
         return seen and seen.icon or EMPTY_BAG_ICON
     end
     local slot = C_Container.ContainerIDToInventoryID and C_Container.ContainerIDToInventoryID(bag)
@@ -1186,11 +1207,12 @@ local function BagName(bag)
     if bag == Bags.KEYRING then return "Keyring" end
     if bag == Bags.BANK then return "Bank" end
     if Bags.IsBank(bag) then
-        if Bags.AtBank() then
+        if Bags.BankLive() then
             local _, link = Bags.BankBagItem(bag)
             return link and link:match("%[(.-)%]") or nil
         end
-        local seen = ns.char.bank and ns.char.bank.bags and ns.char.bank.bags[bag]
+        local copy = Bags.BankCopy()
+        local seen = copy and copy.bags and copy.bags[bag]
         return seen and seen.name
     end
     local name = C_Container.GetBagName and C_Container.GetBagName(bag)
@@ -1242,7 +1264,7 @@ local function BagButton(index)
         if self.guildTab then return GuildTabClick(self) end
         if self.forSale then
             -- The game's own question (Camelot BankFrame.lua); only the next slot can be bought
-            if Bags.AtBank() and StaticPopup_Show then
+            if Bags.BankLive() and StaticPopup_Show then
                 StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Bags.BANK_TYPE })
             end
             return
@@ -1262,7 +1284,9 @@ local function BagButton(index)
         local accent = W.COLORS.accent
         if self.forSale then
             GameTooltip:AddLine("Bank bag slot not bought yet", 0.62, 0.62, 0.62)
-            if Bags.AtBank() then
+            if Bags.Viewing() then
+                -- (another character's bank: nothing to buy from here)
+            elseif Bags.AtBank() then
                 local ok, next = pcall(function() return C_Bank.FetchNextPurchasableBankTabData(Bags.BANK_TYPE) end)
                 local cost = ok and next and tonumber(next.tabCost)
                 GameTooltip:AddLine("Click to buy it" .. (cost and (" for " .. Window.MoneyText(cost)) or "") .. ".",
@@ -1390,8 +1414,8 @@ function Window.RefreshBagBar()
         -- (the bank: its own slots and bags as last seen when away; bag slots not bought)
         button.forSale = nil
         if Bags.IsBank(bag) then
-            local copy = ns.char.bank
-            if not Bags.AtBank() then
+            local copy = Bags.BankCopy()
+            if not Bags.BankLive() then
                 local seen = copy and copy.bags and copy.bags[bag]
                 button.size = seen and seen.size or 0
             end
@@ -1399,7 +1423,7 @@ function Window.RefreshBagBar()
         end
         -- A bank bag slot bought (not the bank's own slots): bags go in and out of it, at the bank
         button.bankTab = nil
-        if Bags.IsBank(bag) and bag ~= Bags.BANK and not button.forSale and Bags.AtBank() then
+        if Bags.IsBank(bag) and bag ~= Bags.BANK and not button.forSale and Bags.BankLive() then
             button.bankTab = Bags.BankTab(bag)
         end
         -- The bag's place on the character, for putting bags on and taking them off (not the
@@ -1561,19 +1585,54 @@ local function Create()
         modeButtons[key] = button
         previous = button
     end
-    -- The bank, from the bags' window: the bank as last seen, anywhere (0.9.0)
+    -- The bank, from the bags' window: the bank as last seen, anywhere (0.9.0). In a row of
+    -- their own under the first since 0.10.12, with the list of whose bank between them.
     if spec.bankButton then
         local bankButton = W.Button(header, "", 30, 22, function()
             if ns.BankWindow then ns.BankWindow.Toggle() end
         end)
-        bankButton:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+        bankButton:SetPoint("TOPLEFT", PAD, -36 - ROW)
         Glyph(bankButton, BANK_ICON)
-        bankButton.tooltip = "Bank\nYour bank: at a banker the bank itself, anywhere else as you last saw it."
+        bankButton.tooltip = "Bank\nYour bank: at a banker the bank itself, anywhere else as you last saw it. The list beside this button shows another character's bank."
         Window.bankButton = bankButton -- (for the tests)
+        -- Whose bank the bank window shows: this character's, or another's as that character
+        -- last saw it (Bags.BankCharacters; the copies are the account's since 0.10.12).
+        -- Picking one opens the bank window on it.
+        local myRealm = GetRealmName and GetRealmName() or ""
+        local function Label(entry)
+            if entry.realm and entry.realm ~= "" and entry.realm ~= myRealm then return entry.name .. " - " .. entry.realm end
+            return entry.name
+        end
+        local who = W.Dropdown(header, 132, function()
+            local options = {}
+            for _, entry in ipairs(Bags.BankCharacters()) do
+                options[#options + 1] = { value = entry.key, text = Label(entry) }
+            end
+            return options
+        end, function(value)
+            Bags.ViewBank(value)
+            if ns.BankWindow then ns.BankWindow.Show() end
+        end)
+        who:SetPoint("LEFT", bankButton, "RIGHT", 4, 0)
+        who.tooltip = "Whose bank\nYour other characters' banks, each as that character last saw it. A character is listed once it has logged in with Keepbag after a visit to a banker."
+        local function Whose()
+            local shown = Bags.Viewing() or Bags.Me()
+            for _, entry in ipairs(Bags.BankCharacters()) do
+                if entry.key == shown then
+                    who:Set(entry.key, Label(entry))
+                    return
+                end
+            end
+            who:Set(shown or "", "This character")
+        end
+        Whose()
+        ns.On("BANK", Whose)
+        ns.On("WORLD", Whose)
+        Window.whoseBank = who -- (for the tests)
         local guildButton = W.Button(header, "", 30, 22, function()
             if ns.GuildWindow then ns.GuildWindow.Toggle() end
         end)
-        guildButton:SetPoint("LEFT", bankButton, "RIGHT", 4, 0)
+        guildButton:SetPoint("LEFT", who, "RIGHT", 4, 0)
         Glyph(guildButton, GUILD_ICON)
         guildButton.tooltip = "Guild bank\nYour guild's bank: at the guild vault the bank itself, anywhere else as you last saw it."
         Window.guildButton = guildButton -- (for the tests)
@@ -1613,7 +1672,9 @@ local function Create()
     -- The free count; its tooltip has the special bags' too
     footer = CreateFrame("Frame", nil, frame)
     footer:SetSize(60, 14)
-    footer:SetPoint("BOTTOMLEFT", PAD, 13)
+    -- (the bottom line stands clear of the look's own bottom edge: W.ChromeBottom)
+    local lift = W.ChromeBottom(frame)
+    footer:SetPoint("BOTTOMLEFT", PAD, 13 + lift)
     footer.label = W.Text(footer, "GameFontHighlightSmall")
     footer.label:SetPoint("LEFT")
     footer:EnableMouse(true)
@@ -1631,7 +1692,7 @@ local function Create()
     end)
     footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
     money = W.Text(frame, "GameFontHighlightSmall")
-    money:SetPoint("BOTTOMRIGHT", -PAD - 10, 15)
+    money:SetPoint("BOTTOMRIGHT", -PAD - 10, 15 + lift)
     if spec.where == "guild" then
         local moneyClick = CreateFrame("Button", nil, frame)
         moneyClick:SetPoint("TOPLEFT", money, "TOPLEFT", -4, 4)
@@ -1803,6 +1864,8 @@ function Window.Grid() return grid end
 function Window.ButtonOf(slotKey) return buttons[slotKey] end
 function Window.SearchBox() return search end
 function Window.Frame() return frame end
+-- (for the tests) the free count at the bottom left
+function Window.Footer() return footer end
 function Window.FirstRow() return firstRow end
 function Window.BackOf(cell) return backs[cell] end
 function Window.View() return view end
@@ -1818,7 +1881,7 @@ function Window.Prepare()
         return
     end
     if not frame then Create() end
-    if spec.where ~= "bank" or Bags.AtBank() then
+    if spec.where ~= "bank" or Bags.BankLive() then
         for _, slot in ipairs(Bags.Read(spec.where)) do Button(slot) end
     end
     Window.Layout()
@@ -1829,7 +1892,7 @@ ns.On("INIT", Window.Prepare)
 -- bank (its bags are bags), and otherwise only a window that is open (the bank's copy and the
 -- guild bank's don't change with the bags; an open one may be waiting for an item's details).
 ns.On("BAGS", function()
-    if spec.where == "bags" or (spec.where == "bank" and Bags.AtBank()) or (frame and frame:IsShown()) then
+    if spec.where == "bags" or (spec.where == "bank" and Bags.BankLive()) or (frame and frame:IsShown()) then
         Window.Soon()
     end
 end)

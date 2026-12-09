@@ -152,6 +152,11 @@ local function BuildGeneral(page, top)
     end
     Slider(page, "Thickness", LEFT, y - 208, 1, 4, 1, "borderSize", function(value) return value .. " px" end)
 
+    -- Junk (0.10.12, Sell.lua)
+    Heading(page, "Junk", LEFT, y - 246)
+    Check(page, "Sell junk when a vendor opens", LEFT, y - 268, "sellJunk",
+        "Everything with Keepbag's junk coin is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like.")
+
     -- Behaviour
     Heading(page, "Behaviour", RIGHT, y)
     Check(page, "Open Keepbag with the bag key", RIGHT, y - 24, "takeOver",

@@ -41,21 +41,129 @@ local function BankCall(name, ...)
     if ok then return value end
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- The bank's copies (0.10.12). Every character's last visit is kept for the whole account:
+-- KeepbagDB.banks["Name - Realm"] = { seen, name, realm, max, bought, money, bags, items }, so
+-- one character can look into another's bank, as that character last saw it, read-only (the
+-- owner: "can we add to the bank button the option to view other characters' bank as well?").
+-- Up to 0.10.11 the copy was the character's own (KeepbagCharDB.bank), which no other
+-- character can read: it moves over the first time that character logs in.
+-- ---------------------------------------------------------------------------------------------
+local viewing -- another character's key while their bank is the one shown; nil for one's own
+
+-- This character, "Name - Realm"; nil while the game doesn't know the name yet
+function Bags.Me()
+    local name = UnitName and UnitName("player")
+    if type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT then return nil end
+    return name .. " - " .. (GetRealmName and GetRealmName() or "")
+end
+
+local function Banks()
+    if not ns.db then return {} end
+    ns.db.banks = type(ns.db.banks) == "table" and ns.db.banks or {}
+    return ns.db.banks
+end
+
+local function NameOf(key)
+    local name, realm = tostring(key):match("^(.-) %- (.*)$")
+    return name or tostring(key), realm or ""
+end
+
+-- This character's copy (the old one moved over on the way)
+local function OwnCopy()
+    if not ns.char then return nil end
+    local me = Bags.Me()
+    if not me then return ns.char.bank end
+    local banks = Banks()
+    local old = ns.char.bank
+    if type(old) == "table" then
+        if type(banks[me]) ~= "table" or (banks[me].seen or 0) <= (old.seen or 0) then banks[me] = old end
+        ns.char.bank = nil
+    end
+    local copy = banks[me]
+    if type(copy) ~= "table" then return nil end
+    if not copy.name then copy.name, copy.realm = NameOf(me) end
+    return copy
+end
+
+-- The copy the bank window shows when it isn't the bank itself: this character's, or the
+-- copy of the character picked
+function Bags.BankCopy()
+    if viewing then
+        local copy = Banks()[viewing]
+        return type(copy) == "table" and copy or nil
+    end
+    return OwnCopy()
+end
+
+-- Whose bank is on show: another character's key, or nil for one's own
+function Bags.Viewing() return viewing end
+
+-- Whether the bank window shows the bank itself: at a banker, and one's own
+function Bags.BankLive() return atBank and not viewing end
+
+-- The characters whose bank can be shown: this one first, then the others by name. Each
+-- { key, name, realm, me, seen }.
+function Bags.BankCharacters()
+    local me = Bags.Me()
+    OwnCopy()
+    local list = {}
+    for key, copy in pairs(Banks()) do
+        if key ~= me and type(copy) == "table" then
+            local name, realm = NameOf(key)
+            list[#list + 1] = { key = key, name = copy.name or name, realm = copy.realm or realm, seen = copy.seen }
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.name ~= b.name then return a.name < b.name end
+        return a.key < b.key
+    end)
+    if me then
+        local name, realm = NameOf(me)
+        local own = Banks()[me]
+        table.insert(list, 1, { key = me, name = name, realm = realm, me = true, seen = type(own) == "table" and own.seen or nil })
+    end
+    return list
+end
+
+-- Shows another character's bank in the bank window (a key from BankCharacters), or one's own
+-- again (nil, or one's own key). Lasts until the game is left or a banker is visited.
+function Bags.ViewBank(key)
+    local new
+    if key and key ~= Bags.Me() and type(Banks()[key]) == "table" then new = key end
+    if new == viewing then return end
+    viewing = new
+    ns.Fire("BANK", "view")
+end
+
+-- Forgets a character's copy (one that was deleted or renamed); never one's own
+function Bags.ForgetBank(key)
+    if not key or key == Bags.Me() or Banks()[key] == nil then return false end
+    Banks()[key] = nil
+    if viewing == key then
+        viewing = nil
+    end
+    ns.Fire("BANK", "view")
+    return true
+end
+
 -- How many tabs the bank can have (bought or not), as the game says or as last seen
 function Bags.BankTabs()
-    local max = BankCall("FetchMaxNumBankTabs", Bags.BANK_TYPE)
-    if (not max or max == 0) and ns.char and ns.char.bank then max = ns.char.bank.max end
+    local copy = Bags.BankCopy()
+    local max = not viewing and BankCall("FetchMaxNumBankTabs", Bags.BANK_TYPE) or nil
+    if (not max or max == 0) and copy then max = copy.max end
     if not max or max == 0 then max = 6 end
     return max
 end
 
 -- How many tabs are bought (at the bank as the game says, away as last seen)
 function Bags.BankBought()
-    if atBank then
+    if atBank and not viewing then
         local bought = BankCall("FetchNumPurchasedBankTabs", Bags.BANK_TYPE)
         if bought then return bought end
     end
-    return ns.char and ns.char.bank and ns.char.bank.bought or 0
+    local copy = Bags.BankCopy()
+    return copy and copy.bought or 0
 end
 
 -- The bank's containers: the first and the last
@@ -93,7 +201,10 @@ end
 -- The money kept in the bank, where the game's bank takes money (its own, or else the warband
 -- bank's): amount, or nil where it takes none. Away, as last seen.
 function Bags.BankMoney()
-    if not atBank then return ns.char and ns.char.bank and ns.char.bank.money end
+    if not atBank or viewing then
+        local copy = Bags.BankCopy()
+        return copy and copy.money
+    end
     local types = { Bags.BANK_TYPE, Enum and Enum.BankType and Enum.BankType.Account or 2 }
     for _, bankType in ipairs(types) do
         if BankCall("DoesBankTypeSupportMoneyTransfer", bankType) and BankCall("CanViewBank", bankType) ~= false then
@@ -156,9 +267,9 @@ for rank, kind in ipairs(Bags.KINDS) do Bags.KIND_RANK[kind.key] = rank end
 function Bags.Kind(bag)
     if bag == Bags.KEYRING then return "keyring" end
     if bag == Bags.BANK then return "normal" end
-    -- Away from the bank, a bank bag's kind as last seen
-    if Bags.IsBank(bag) and not atBank then
-        local copy = ns.char and ns.char.bank
+    -- Away from the bank (or with another character's on show), a bank bag's kind as last seen
+    if Bags.IsBank(bag) and (not atBank or viewing) then
+        local copy = Bags.BankCopy()
         local seen = copy and copy.bags and copy.bags[bag]
         return seen and seen.kind or "normal"
     end
@@ -264,7 +375,7 @@ end
 -- "copy:bag:slot", so a copy never takes a live slot's button)
 local function ReadCopy()
     local slots = {}
-    local copy = ns.char and ns.char.bank
+    local copy = Bags.BankCopy()
     if not copy or not copy.bags then return slots end
     for _, bag in ipairs(Bags.List("bank")) do
         local seen = copy.bags[bag]
@@ -674,7 +785,7 @@ end
 function Bags.Read(where)
     local slots = {}
     if where == "guild" then return ReadGuild() end
-    if where == "bank" and not atBank then return ReadCopy() end
+    if where == "bank" and (not atBank or viewing) then return ReadCopy() end
     local count = C_Container and C_Container.GetContainerNumSlots
     if not count then return slots end
     for _, bag in ipairs(Bags.List(where)) do
@@ -736,9 +847,9 @@ end)
 -- (for the tests) whether an item's details are waited for
 function Bags.Awaited(itemID) return awaited[itemID] == true end
 
--- The bank's copy, made from what is there now (at the bank only)
-function Bags.SaveBank()
-    if not atBank or not ns.char then return end
+-- The bank's copy, made from what is there now (at the bank only). It is this character's
+-- bank that is read, whoever's is on show: `viewing` is set aside while it is made.
+local function MakeCopy()
     local copy = { seen = time and time() or 0, bags = {}, items = {} }
     copy.max = Bags.BankTabs()
     copy.bought = Bags.BankBought()
@@ -764,7 +875,24 @@ function Bags.SaveBank()
             end
         end
     end
-    ns.char.bank = copy
+    return copy
+end
+
+function Bags.SaveBank()
+    if not atBank or not ns.char then return end
+    local shown = viewing
+    viewing = nil
+    local ok, copy = pcall(MakeCopy)
+    viewing = shown
+    if not ok or type(copy) ~= "table" then return end
+    local me = Bags.Me()
+    if me then
+        copy.name, copy.realm = NameOf(me)
+        Banks()[me] = copy
+        ns.char.bank = nil
+    else
+        ns.char.bank = copy -- (the name not known yet: moved over later, OwnCopy)
+    end
 end
 
 -- At the bank and away: BANK goes out on opening and closing, and when the bank's own slots
@@ -775,6 +903,7 @@ end
 function Bags.BankOpened()
     if atBank then return end
     atBank = true
+    viewing = nil -- (at a banker the window shows the bank itself)
     Bags.SaveBank()
     ns.Fire("BANK", "opened")
 end
@@ -796,6 +925,9 @@ end)
 ns.On("BAGS", function()
     if atBank then Bags.SaveBank() end
 end)
+
+-- Logging in is enough to make a character's old copy the account's (so the others see it)
+ns.On("WORLD", function() OwnCopy() end)
 
 -- Registers events one by one: an event this client doesn't have is said once and skipped, never
 -- stopping the rest (0.9.0's PLAYERBANKBAGSLOTS_CHANGED, unknown to Forever, left the bags' own

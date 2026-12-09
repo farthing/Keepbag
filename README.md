@@ -19,8 +19,10 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   money kept in the bank). Right-click moves an item into the bank or back out;
   **Alt + right-click moves every stack of that item** at once. Every
   visit is remembered: the Bank button in the bag window (or `/kb bank`) shows your bank
-  anywhere, as you last saw it (read-only). Options > Banks has its own size, icon size and
-  padding, and "Open Keepbag's bank at a banker" to turn it off.
+  anywhere, as you last saw it (read-only). **Your other characters' banks** are in the list
+  beside the Bank button, each as that character last saw it (a character is listed once it
+  has logged in with Keepbag after a visit to a banker). Options > Banks has its own size,
+  icon size and padding, and "Open Keepbag's bank at a banker" to turn it off.
 - **Guild bank** (0.10.0): at the guild vault Keepbag's guild bank window opens in place of
   the game's, one tab at a time as the game shows it, with the tabs as its bar (the guild
   leader can buy the next). Search, pins (per tab), marks and sections as in the bags; right
@@ -42,6 +44,9 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
 - **Junk** is marked with a coin by itself: every grey item that sells (the game's own idea
   of junk, what its "Sell junk" sells), plus anything you mark yourself. You can
   also keep a grey item off the junk list. A protected item is never junk.
+- **Sell junk**: Options > General > Junk > "Sell junk when a vendor opens" sells everything
+  with the junk coin when you open a vendor, and `/kb selljunk` does it at a vendor whenever
+  you like. It is off until you switch it on. Protected items and greys you keep stay.
 - **Search** box at the top right: type part of an item's name (names only) and everything
   else dims, letter by letter.
 - **Sizes** (Options > Appearance > Size): the window's scale, the icon size (24 to 56 px; the
@@ -103,6 +108,9 @@ feature"). That is the one place for them.
 | Pin (padlock) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
 | Protect (shield) | While on: click items to protect them or take the protection off. |
 | Junk (coin) | While on: click items to mark them as junk or take the mark off. |
+| Bank (second row) | Shows or hides your bank: the bank itself at a banker, as last seen anywhere else. |
+| Whose bank (the list beside it) | Shows another of your characters' banks, as that character last saw it. |
+| Guild bank | Shows or hides your guild bank. |
 | Options (cog) | Opens the options window. |
 | Arrow, left of the search box | Down: folds the bag bar away. Up: brings it back. |
 
@@ -113,9 +121,9 @@ Click the button again to go back to normal.
 
 Marks (the game's own pictures): shield = protected, coins = junk, padlock = pinned.
 
-Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb options`,
+Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb selljunk` (at a vendor), `/kb options`,
 `/kb gold` (the gold-per-hour window; `/kb gold reset` starts the session again), `/kb bank` (your
-bank, anywhere: as last seen away from a banker), `/kb guild` (your guild bank, likewise), `/kb minimap`,
+bank, anywhere: as last seen away from a banker), `/kb forgetbank NAME` (takes a deleted character's bank off the list), `/kb guild` (your guild bank, likewise), `/kb minimap`,
 `/kb columns N`. For tracking down stalls when bags open: `/kb hitch` (records
 a minute of openings), `/kb hitch test`, `/kb hitch parts`, `/kb hitch backpack`,
 `/kb hitch gamepad`; results go to chat and to the saved file.

@@ -2,6 +2,43 @@
 
 ## RESUME HERE
 
+**0.10.12 (2026-12-09): junk selling, other characters' banks, two rows of buttons, the
+Forever look's bottom line. NOT on CurseForge (the site has 0.10.10); not seen in the game:
+offline tests only.** Four asks of the owner in one sitting:
+- "I am removing junk seller forever. i want us to incorporate junk selling into the addon":
+  `Sell.lua`. Sells what wears Keepbag's junk coin and has a price (Data.IsJunk: greys that
+  sell + marked, less kept greys, never protected) with the game's right click at a vendor
+  (`C_Container.UseContainerItem`, the call the owner's old seller used on this client).
+  Setting `sellJunk` (Options > General > Junk), **off by default** (my choice: an update
+  must not start selling for players who never asked; the owner has to tick it once), and
+  `/kb selljunk`. It looks again every 0.3 s, sells what is free, and stops when nothing is
+  left, the vendor closes, or 8 looks pass with nothing sold. No "sell" button in the window
+  yet, and no limit to 12 stacks (the buyback list's length): both are open questions for
+  the owner, not decisions.
+- "can we add to the bank button the option to view other characters' bank as well?": the
+  bank's copy is the account's now, `KeepbagDB.banks["Name - Realm"]` (was
+  `KeepbagCharDB.bank`; it moves over when that character logs in: `OwnCopy` in Bags.lua,
+  so **each character has to log in once before the others see its bank**). `Bags.ViewBank(key)`
+  sets a session-only `viewing`; `Bags.BankCopy()` is the copy shown and `Bags.BankLive()`
+  (at a banker and one's own) replaces `AtBank()` wherever the window chose live or copy.
+  Another character's bank is read-only, has no pins (`PinScope` -> "none") and can't be
+  sorted; a banker opening shows one's own again. `SaveBank` sets `viewing` aside while it
+  reads, so looking at another's bank at a banker never spoils one's own copy. The picker is
+  a drop-down beside the Bank button (`Window.whoseBank`), not a right-click menu: the look
+  has no menu widget, and a list says it exists. `/kb forgetbank NAME` for deleted characters.
+- "our button row is too long, maybe we should make it two rows": `TOP` is 26 taller in the
+  bags' window (`ROW`), Bank / whose bank / Guild bank start at `-36 - ROW`. The bank's and
+  guild bank's windows keep one row.
+- "when using the forever theme, the bottom line below the gold line, overlaps the bottom
+  edge of the window": `W.ChromeBottom(window)` (8 for the game's window, else 0) lifts the
+  footer and the money and is added to the window's height. **The 8 is a guess from a
+  picture of the other look: the owner has to say whether it is enough.**
+- OWED at the next upload: the description (media\curseforge-description.html and the site)
+  still says "Sort junk (coin, right of Sort)"; it needs "bars with the junk coin", junk
+  selling, other characters' banks, the two rows. Changelog from 0.10.10 on.
+- Tests: test_sell.lua (27), test_other_banks.lua (53); test_bank.lua reads the copy through
+  `Bags.BankCopy()`; the stub has `UnitName` (`Stub.playerName`).
+
 **0.10.11 (2026-12-09): the junk sort's button is the bars WITH the junk coin. NOT on
 CurseForge (the site has 0.10.10, waiting for approval when this was written); not seen in
 the game: offline tests only.** The owner, on seeing 0.10.10: "the icon for the sort junk
@@ -1123,6 +1160,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-09: 0.10.12: sells junk (option + /kb selljunk), other characters' banks (account-wide copies, list beside Bank), two button rows, Forever bottom line lifted.
 - 2026-12-08: 0.10.6: a money line within 5 s of the newest loot window closing belongs to it (0.10.5's amount rule caught 2 of 7 in the game); `wait` and goldLooseLog say when lines come.
 - 2026-12-08: 0.10.5: a money line that comes after its loot window closed (every one does on this client) counts by that window's kind; found with 0.10.4's `paid`.
 - 2026-12-08: 0.10.4: the loot log notes what the game paid beside the coins read (0.10.3 seen in the game: no unreadable money line, 8 of 33 windows still read nothing).

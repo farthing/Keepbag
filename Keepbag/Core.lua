@@ -34,8 +34,10 @@ local HELP = {
     "/kb  opens or closes the bag window",
     "/kb sort  cleans up the bags (the game's own sort)",
     "/kb sortjunk  sorts only the junk, by what a vendor pays (cheapest first, then most valuable first)",
+    "/kb selljunk  sells your junk (at a vendor); Options > General has the switch to do it whenever a vendor opens",
     "/kb gold  shows or hides the gold-per-hour window (/kb gold reset starts it again)",
     "/kb bank  shows or hides your bank (anywhere: as you last saw it)",
+    "/kb forgetbank NAME  takes another character's bank off the list beside the Bank button (one you deleted)",
     "/kb guild  shows or hides your guild bank (anywhere: each tab as you last saw it)",
     "/kb options  opens the options",
     "/kb minimap  shows or hides the minimap button",
@@ -496,11 +498,31 @@ SlashCmdList.KEEPBAG = function(message)
     elseif command == "sort" then
         ns.Window.Sort()
         ns.Window.Show()
+    elseif command == "selljunk" then
+        ns.Sell.Run()
     elseif command == "sortjunk" then
         ns.JunkSort.Click()
         ns.Window.Show()
     elseif command == "bank" then
         ns.BankWindow.Toggle()
+    elseif command == "forgetbank" then
+        -- Another character's bank copy, by name (with " - realm" when two share a name)
+        local found, several
+        for _, entry in ipairs(ns.Bags.BankCharacters()) do
+            if not entry.me and (entry.key:lower() == rest or entry.name:lower() == rest) then
+                several = found ~= nil
+                found = entry
+            end
+        end
+        if rest == "" then
+            ns.Print("Say whose: /kb forgetbank NAME (a character on the list beside the Bank button).")
+        elseif several then
+            ns.Print("More than one character is called that: add the realm, /kb forgetbank NAME - REALM.")
+        elseif found and ns.Bags.ForgetBank(found.key) then
+            ns.Print(found.name .. "'s bank is off the list. It comes back when that character visits a banker.")
+        else
+            ns.Print("No other character's bank is kept under that name.")
+        end
     elseif command == "guild" then
         ns.GuildWindow.Toggle()
     elseif command == "gold" then

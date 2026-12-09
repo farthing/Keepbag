@@ -1153,6 +1153,17 @@ function W.ChromeTop(window)
     return 0
 end
 
+-- How much room a look's own frame takes at the bottom of a window: the game's window
+-- (Forever) has its border and the edge of its inset there, so whatever sits on a window's
+-- bottom line moves up by this much (0.10.12: the bags' "Right Click to reset" lay on that
+-- edge). Keepbag's own looks and Windows 95 have a thin edge only.
+local CHROME_BOTTOM = 8
+
+function W.ChromeBottom(window)
+    if window and window.nativeFrame then return CHROME_BOTTOM end
+    return 0
+end
+
 -- A bare spot at the top right of a frame, for controls to line up to the left of where the
 -- look's close button is elsewhere
 local function Spot(holder)

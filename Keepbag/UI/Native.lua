@@ -162,6 +162,7 @@ function N.Dropdown(flat, parent, width, getOptions, onSelect)
     if not dropdown or not dropdown.SetupMenu then return nil end
     dropdown:SetWidth(width)
     dropdown.onSelect = onSelect
+    Tooltip(dropdown) -- (dropdown.tooltip, when set: the bags' "whose bank" list, 0.10.12)
 
     -- Shows a choice without calling onSelect
     function dropdown:Set(value, text)
