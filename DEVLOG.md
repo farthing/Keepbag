@@ -2,6 +2,23 @@
 
 ## RESUME HERE
 
+**0.10.8 (2026-12-09): a left click on the money shows or hides the gold-per-hour window.
+NOT on CurseForge (the site has 0.10.6), and NOT seen in the game: offline tests only.** The
+owner: "i want the gold tracking window to appear and dissappear when the gold line in the bag
+window is clicked".
+- UI\Window.lua: the money's hover button (`moneyHover`, which covers the money and its two
+  hint lines) now takes left clicks too and calls `GoldWindow.Toggle()`, the same switch as
+  `/kb gold` and the tick box in the options (it flips `settings.goldWindow` and fires
+  SETTINGS, so the tick box follows). A right click still starts a new session. If the window
+  was collapsed, it is the two-line window that comes and goes.
+- The two hint lines round the money ("Hover for tracking", "Right Click to reset") are the
+  owner's own words and were left as they are; the money's tooltip gained
+  "Left-click: show or hide the gold window" above "Right-click: new session"
+  (Gold.FillTooltip, not in the gold window's own tooltip). Offered to the owner: a hint line
+  that names the click, if they want one.
+- Tests: test_gold.lua, 8 more checks (the tooltip line, on, off, collapsed on and off, no
+  reset from a left click).
+
 **0.10.7 (2026-12-09): the game's shade over items a bank won't take went stale. NOT on
 CurseForge (the site has 0.10.6), and NOT seen in the game: offline tests only.** The owner,
 in a city's bank vault with the bags open: "the bags are not loading in the correct order";

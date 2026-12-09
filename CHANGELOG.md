@@ -3,6 +3,11 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.8
+
+- New: a left click on the money at the bottom of the bag window shows the gold-per-hour
+  window, and the next one hides it. A right click still starts a new session.
+
 ## 0.10.7
 
 - Fixed: dark slots scattered through the bags after a visit to the guild bank. The game

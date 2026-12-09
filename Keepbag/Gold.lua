@@ -893,7 +893,11 @@ function Gold.FillTooltip(tooltip, noReset)
     tooltip:AddLine("Fishing is left out, and anything opened that was fished up.", grey, grey, grey, true)
     tooltip:AddLine(Handed() and "Items handed to you count too (Options)."
         or "Only loot counts: items handed to you don't (Options).", grey, grey, grey, true)
-    if not noReset then tooltip:AddLine("Right-click: new session", grey, grey, grey) end
+    if not noReset then
+        -- (the money on the bag window: its two clicks)
+        tooltip:AddLine("Left-click: show or hide the gold window", grey, grey, grey)
+        tooltip:AddLine("Right-click: new session", grey, grey, grey)
+    end
 end
 
 -- ---------------------------------------------------------------------------------------------

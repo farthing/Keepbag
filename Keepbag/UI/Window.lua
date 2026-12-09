@@ -1641,7 +1641,9 @@ local function Create()
     end
     if spec.money then
     -- Hovering over the money shows the loot tracking (Gold.lua); a right click starts it again.
-    -- Two small lines say so, above and below it (0.7.6, the owner's words)
+    -- Two small lines say so, above and below it (0.7.6, the owner's words). A left click shows
+    -- the gold-per-hour window, or hides it (0.10.8, the owner: "appear and disappear when the
+    -- gold line in the bag window is clicked"); the tooltip says so.
     moneyAbove = W.Text(frame, "GameFontDisableSmall", "Hover for tracking")
     moneyAbove:SetPoint("BOTTOMRIGHT", money, "TOPRIGHT", 0, 2)
     moneyBelow = W.Text(frame, "GameFontDisableSmall", "Right Click to reset")
@@ -1651,7 +1653,7 @@ local function Create()
     moneyHover:SetPoint("TOPRIGHT", moneyAbove, "TOPRIGHT", 4, 2)
     moneyHover:SetPoint("BOTTOMRIGHT", moneyBelow, "BOTTOMRIGHT", 4, -2)
     MoneyHoverWidth()
-    moneyHover:RegisterForClicks("RightButtonUp")
+    moneyHover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     local function MoneyTip(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         ns.Gold.FillTooltip(GameTooltip)
@@ -1663,6 +1665,8 @@ local function Create()
         if mouse == "RightButton" then
             ns.Gold.Reset()
             MoneyTip(self)
+        else
+            ns.GoldWindow.Toggle()
         end
     end)
     Window.moneyHover = moneyHover -- (for the tests)

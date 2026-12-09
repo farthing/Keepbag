@@ -78,8 +78,8 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   comes out of something you fished up, and things you take apart (disenchanting and the
   like). Quest rewards, purchases and mail aren't loot. The session starts at login, carries
   on through /reload, and its clock stops while you are AFK; right-click the money for a new
-  session. The same in a small window of its own: Options > "Show the gold-per-hour window", or
-  `/kb gold`; its - button collapses it to two lines (the time and the total per hour), + opens
+  session. The same in a small window of its own: left-click the money, Options > "Show the
+  gold-per-hour window", or `/kb gold`; its - button collapses it to two lines (the time and the total per hour), + opens
   it again, and Options > Appearance > Size > "Gold window" sets its size. Auction prices come from the addon chosen under "Prices from" (Automatic: the
   first installed of Auctionator, TradeSkillMaster, Auctioneer, aux, RECrystallize, Oribos
   Exchange); grey and soulbound items, and items it has no price for, at vendor price.
