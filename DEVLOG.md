@@ -35,9 +35,13 @@ offline tests only.** Four asks of the owner in one sitting:
   picture of the other look; the owner looked the same day: "text clears".
 - Seen in the game by the owner on 2026-12-09: the two rows ("two rows look good") and the
   Forever bottom line. Not yet: junk selling ("can't test junk yet"), other characters' banks.
-- OWED at the next upload: the description (media\curseforge-description.html and the site)
-  still says "Sort junk (coin, right of Sort)"; it needs "bars with the junk coin", junk
-  selling, other characters' banks, the two rows. Changelog from 0.10.10 on.
+- The description file (media\curseforge-description.html) is AHEAD of the site since
+  2026-12-09: a "New:" list between the main features and "And the rest" holds the junk sort
+  and the other characters' banks (the owner: "the other character bank view should be
+  prominent under new features, alongside the sorting of junk"), plus the two rows, "bars
+  with the junk coin", the list of whose bank, /kb forgetbank. **Junk selling is NOT in it
+  yet** (the owner: "Junk selling we will still check"): add it once they have seen it work.
+  OWED at the next upload: put this file on the site; changelog from 0.10.10 on.
 - Tests: test_sell.lua (27), test_other_banks.lua (53); test_bank.lua reads the copy through
   `Bags.BankCopy()`; the stub has `UnitName` (`Stub.playerName`).
 
