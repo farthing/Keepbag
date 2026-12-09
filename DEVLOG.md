@@ -2,6 +2,24 @@
 
 ## RESUME HERE
 
+**0.10.14 (2026-12-09): a second junk rule, "Gear I have outgrown is junk". NOT on
+CurseForge; not seen in the game: offline tests only.** The owner, with the three options of
+0.10.13 ticked and about to test: "the coin icon might be usefull on soulbound gear that is
+too low for you as well". My reading: gear far below what the character wears (outgrown),
+the survey's fourth rule. Built off by default; the numbers are mine, not the owner's:
+- `JunkRules.Outgrown`, setting `junkOutgrown`: soulbound weapon or armour whose item level
+  (`C_Item.GetDetailedItemLevelInfo`, else GetItemInfo's) is under `OUTGROWN` = 0.75 of the
+  worn item's in the same slot. Two slots (rings, one-hand weapons): the lower of the worn
+  two, and both ring slots must be filled. Ranged: the ranged slot, or the main hand on a
+  client without one. Never: trinkets, tabards, shirts, fishing poles (the owner fishes),
+  items with a "Use:" line, slots with nothing worn. What is worn is read once and again on
+  PLAYER_EQUIPMENT_CHANGED.
+- **Known weakness, told to the owner**: gear kept for a purpose at a low level (resistance
+  pieces, a second role's set bought long ago) is caught. The ways out are the Junk button,
+  Protect, or an equipment set (never sold). A slider for the three quarters was left out
+  until the owner has seen whether the number suits.
+- The options window is 466 tall. Tests: test_junk_rules.lua (65).
+
 **0.10.13 (2026-12-09): the seller's safety nets and the first junk rule. NOT on CurseForge
 (the site has 0.10.10); not seen in the game: offline tests only. Junk selling as a whole
 (0.10.12 and this) is still unconfirmed in the game.** The owner asked for "research on how
@@ -1196,6 +1214,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-09: 0.10.14: optional rule "gear I have outgrown is junk" (soulbound, under 3/4 of the worn item's level).
 - 2026-12-09: 0.10.13: the seller never sells quest, refundable or equipment-set items, 12 stacks a sale, cheapest first; optional rule "gear I can't use is junk".
 - 2026-12-09: 0.10.12: sells junk (option + /kb selljunk), other characters' banks (account-wide copies, list beside Bank), two button rows, Forever bottom line lifted.
 - 2026-12-08: 0.10.6: a money line within 5 s of the newest loot window closing belongs to it (0.10.5's amount rule caught 2 of 7 in the game); `wait` and goldLooseLog say when lines come.

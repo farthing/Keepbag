@@ -53,6 +53,9 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
 - **Gear I can't use is junk** (Options > General > Junk, off until you switch it on):
   soulbound weapons and armour your character can't use (the wrong kind of armour, a weapon
   you have no skill for, another class's) get the junk coin. Keep one with the Junk button.
+- **Gear I have outgrown is junk** (same place, off until you switch it on): soulbound
+  weapons and armour with an item level under three quarters of what you wear in the same
+  slot. Trinkets, tabards, shirts, fishing poles and items with a Use effect are left alone.
 - **Search** box at the top right: type part of an item's name (names only) and everything
   else dims, letter by letter.
 - **Sizes** (Options > Appearance > Size): the window's scale, the icon size (24 to 56 px; the

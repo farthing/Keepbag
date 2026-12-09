@@ -233,6 +233,96 @@ function T.run(ns)
     check(not Item(0, 1).junk, "a skill learned: the game is asked again, and it is junk no more")
     ns.settings.junkUnusable = false
 
+    -- ------------------------------------------------------------- gear I have outgrown
+    Stub.item(9301, { name = "Worn Chest", quality = 2, level = 40, class = 4, equipLoc = "INVTYPE_CHEST" })
+    Stub.item(9302, { name = "Old Chest", quality = 2, level = 20, sell = 300, class = 4, equipLoc = "INVTYPE_CHEST" })
+    Stub.item(9303, { name = "Spare Chest", quality = 2, level = 36, sell = 600, class = 4, equipLoc = "INVTYPE_ROBE" })
+    Stub.item(9304, { name = "Old Trinket", quality = 2, level = 10, sell = 100, class = 4, equipLoc = "INVTYPE_TRINKET" })
+    Stub.item(9305, { name = "Old Tabard", quality = 1, level = 1, sell = 100, class = 4, equipLoc = "INVTYPE_TABARD" })
+    Stub.item(9306, { name = "Fishing Pole", quality = 1, level = 5, sell = 50, class = 2, subclass = 20, equipLoc = "INVTYPE_2HWEAPON" })
+    Stub.item(9307, { name = "Old Gloves", quality = 2, level = 12, sell = 80, class = 4, equipLoc = "INVTYPE_HAND" })
+    Stub.item(9308, { name = "Old Use Helm", quality = 2, level = 15, sell = 90, class = 4, equipLoc = "INVTYPE_HEAD" })
+    Stub.item(9309, { name = "Worn Helm", quality = 2, level = 40, class = 4, equipLoc = "INVTYPE_HEAD" })
+    Stub.item(9310, { name = "Worn Ring", quality = 2, level = 40, class = 4, equipLoc = "INVTYPE_FINGER" })
+    Stub.item(9311, { name = "Weak Ring", quality = 2, level = 22, class = 4, equipLoc = "INVTYPE_FINGER" })
+    Stub.item(9312, { name = "Old Ring", quality = 2, level = 15, sell = 70, class = 4, equipLoc = "INVTYPE_FINGER" })
+    Stub.item(9313, { name = "Middling Ring", quality = 2, level = 20, sell = 75, class = 4, equipLoc = "INVTYPE_FINGER" })
+    Stub.item(9314, { name = "Worn Sword", quality = 2, level = 40, class = 2, equipLoc = "INVTYPE_2HWEAPON" })
+    Stub.item(9315, { name = "Old Bow", quality = 2, level = 12, sell = 60, class = 2, equipLoc = "INVTYPE_RANGED" })
+    Stub.item(9316, { name = "Old Unbound Chest", quality = 2, level = 10, sell = 40, class = 4, equipLoc = "INVTYPE_CHEST" })
+    Stub.worn = { ChestSlot = 9301, HeadSlot = 9309, Finger0Slot = 9310, MainHandSlot = 9314 }
+    Clear()
+    local function Bound(slot, id, use)
+        Stub.put(0, slot, id, 1)
+        Stub.bags[0][slot].bound = true
+        Stub.bags[0][slot].use = use
+    end
+    Bound(1, 9302)        -- level 20 against 40 worn
+    Bound(2, 9303)        -- level 36 against 40 worn
+    Bound(3, 9304)        -- a trinket
+    Bound(4, 9305)        -- a tabard
+    Bound(5, 9306)        -- a fishing pole
+    Bound(6, 9307)        -- gloves, nothing worn there
+    Bound(7, 9308, true)  -- far below, but with a Use effect
+    Bound(8, 9312)        -- a ring, one ring slot empty
+    Bound(9, 9315)        -- a bow, nothing in the ranged slot
+    Stub.put(0, 10, 9316, 1) -- far below, not soulbound
+    Changed()
+    check(not Item(0, 1).junk, "the rule off: outgrown gear is not junk")
+    ns.settings.junkOutgrown = true
+    ns.Fire("SETTINGS")
+    Stub.advance(1)
+    eq(ns.JunkRules.OUTGROWN, 0.75, "(outgrown: under three quarters of the worn item's level)")
+    check(Item(0, 1).junk, "soulbound gear far under what is worn in its slot is junk")
+    check(not Item(0, 2).junk, "gear near what is worn is not")
+    check(not Item(0, 3).junk, "a trinket never")
+    check(not Item(0, 4).junk, "a tabard never")
+    check(not Item(0, 5).junk, "a fishing pole never")
+    check(not Item(0, 6).junk, "nothing worn in the slot: nothing to compare with")
+    check(not Item(0, 7).junk, "an item with a Use effect is kept")
+    check(not Item(0, 8).junk, "a ring while a ring slot is empty is not")
+    check(not Item(0, 9).junk, "a bow with nothing in the ranged slot is not")
+    check(not Item(0, 10).junk, "gear that can still be traded is not")
+    local wornReads = Stub.calls.WornReads
+    Changed()
+    eq(Stub.calls.WornReads, wornReads, "what is worn is read once, not at every look at the bags")
+
+    -- Two ring slots: the lower of the two worn counts
+    Stub.worn.Finger1Slot = 9311 -- level 22
+    Bound(11, 9313)              -- level 20: under 40 x 0.75, not under 22 x 0.75
+    Stub.fire("PLAYER_EQUIPMENT_CHANGED", 12)
+    Changed()
+    check(Item(0, 8).junk, "both ring slots filled: a ring far under the lower of the two is junk")
+    check(not Item(0, 11).junk, "one that is near the lower of the two is not")
+
+    -- A client without a ranged slot: the main hand counts
+    Stub.noRangedSlot = true
+    Stub.fire("PLAYER_EQUIPMENT_CHANGED", 16)
+    Changed()
+    check(Item(0, 9).junk, "no ranged slot on the client: a bow is held against the main hand")
+    Stub.noRangedSlot = nil
+
+    -- Changing what is worn asks again
+    Stub.worn.ChestSlot = 9302 -- (the old chest's twin, level 20)
+    Stub.fire("PLAYER_EQUIPMENT_CHANGED", 5)
+    Changed()
+    check(not Item(0, 1).junk, "worn gear changed: no longer far under it")
+    Stub.worn.ChestSlot = 9301
+    Stub.fire("PLAYER_EQUIPMENT_CHANGED", 5)
+    Changed()
+    check(Item(0, 1).junk, "(and back)")
+
+    -- Kept with the Junk button, like any junk
+    Window.SetMode("junk")
+    Window.Cover("0:1"):Click("LeftButton")
+    Stub.advance(1)
+    check(not Item(0, 1).junk, "a click with the Junk button keeps an outgrown piece")
+    Window.Cover("0:1"):Click("LeftButton")
+    Stub.advance(1)
+    Window.SetMode("junk")
+    ns.settings.junkOutgrown = false
+    Stub.worn = {}
+
     -- The options have both
     ns.Options.Show()
     Stub.advance(1)
@@ -243,6 +333,7 @@ function T.run(ns)
     end
     check(found["Sell 12 stacks at a time"], "the limit's tick box")
     check(found["Gear I can't use is junk"], "the rule's tick box")
+    check(found["Gear I have outgrown is junk"], "and the outgrown rule's")
 end
 
 return T

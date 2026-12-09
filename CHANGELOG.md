@@ -3,6 +3,15 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.14
+
+- New: Options > General > Junk > "Gear I have outgrown is junk" (off until you switch it
+  on). Soulbound weapons and armour far below what you wear in the same slot get the junk
+  coin: an item level under three quarters of the worn item's. Trinkets, tabards, shirts,
+  fishing poles and anything with a Use effect are left alone, and so is gear for a slot you
+  wear nothing in. Gear you keep for a purpose can be caught: keep it with the Junk button,
+  protect it, or put it in an equipment set (those are never sold).
+
 ## 0.10.13
 
 - New: junk selling is more careful. It never sells quest items, items you can still hand

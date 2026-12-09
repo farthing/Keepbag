@@ -28,7 +28,7 @@ local W = ns.Look
 local Options = {}
 ns.Options = Options
 
-local WIDTH, HEIGHT = 600, 444
+local WIDTH, HEIGHT = 600, 466
 local LEFT, RIGHT = 16, 310
 local window
 local pages, tabs = {}, {}
@@ -160,6 +160,8 @@ local function BuildGeneral(page, top)
         "A vendor's Buyback tab holds 12 things. With this on, one sale never takes more, so all of it can be bought back; /kb selljunk or the next visit sells the next 12. Off: all the junk goes at once. Either way the cheapest stacks go first.")
     Check(page, "Gear I can't use is junk", LEFT, y - 312, "junkUnusable",
         "Soulbound weapons and armour this character can't use get the junk coin: the wrong kind of armour, a weapon you have no skill for, or another class's. It follows what the game shows in red on the item, so learning the skill takes the coin off. Keep one with the Junk button, or protect it.")
+    Check(page, "Gear I have outgrown is junk", LEFT, y - 334, "junkOutgrown",
+        "Soulbound weapons and armour far below what you wear in the same slot get the junk coin: an item level under three quarters of the worn item's. Left alone: trinkets, tabards, shirts, fishing poles, anything with a Use effect, and slots you wear nothing in. Gear kept for a purpose (resistance, a second role) can be caught: keep it with the Junk button, protect it, or put it in an equipment set, which is never sold.")
 
     -- Behaviour
     Heading(page, "Behaviour", RIGHT, y)

@@ -528,6 +528,23 @@ function C_Container.GetContainerItemEquipmentSetInfo(bag, slot)
     local content = Content(bag, slot)
     return content and content.inSet or false, nil
 end
+-- What the character wears: Stub.worn["HeadSlot"] = item id (its level is the item's)
+Stub.worn = {}
+local WORN_SLOTS = { HeadSlot = 1, NeckSlot = 2, ShoulderSlot = 3, ChestSlot = 5, WaistSlot = 6, LegsSlot = 7,
+    FeetSlot = 8, WristSlot = 9, HandsSlot = 10, Finger0Slot = 11, Finger1Slot = 12, BackSlot = 15,
+    MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18 }
+function GetInventorySlotInfo(name)
+    if name == "RangedSlot" and Stub.noRangedSlot then error("Invalid inventory slot in GetInventorySlotInfo") end
+    return WORN_SLOTS[name]
+end
+function GetInventoryItemLink(unit, id)
+    for name, slot in pairs(WORN_SLOTS) do
+        if slot == id and Stub.worn[name] then
+            Stub.calls.WornReads = (Stub.calls.WornReads or 0) + 1
+            return "|cffffffff|Hitem:" .. Stub.worn[name] .. "::::::::60:::::|h[Worn]|h|r"
+        end
+    end
+end
 C_TooltipInfo = {}
 function C_TooltipInfo.GetBagItem(bag, slot)
     local content = Content(bag, slot)
@@ -539,6 +556,7 @@ function C_TooltipInfo.GetBagItem(bag, slot)
         { leftText = "Chest", leftColor = white, rightText = "Plate", rightColor = content.unusable == "type" and red or white },
         { leftText = "Classes: Warrior", leftColor = content.unusable == "class" and red or white },
         { leftText = "Requires Level 40", leftColor = content.levelTooLow and red or white },
+        content.use and { leftText = "Use: Does something.", leftColor = white } or nil,
     } }
 end
 function C_Container.GetContainerItemLink(bag, slot)

@@ -34,6 +34,7 @@ local DEFAULTS = {
     sellJunk = false,     -- sell the junk when a vendor opens (0.10.12, Sell.lua)
     sellLimit = true,     -- 12 stacks a sale, as many as the Buyback tab holds (0.10.13)
     junkUnusable = false, -- soulbound gear this character can't use is junk (0.10.13, JunkRules.lua)
+    junkOutgrown = false, -- soulbound gear far under what is worn in its slot is junk (0.10.14)
     rows = 12,            -- rows shown before the grid scrolls
     search = true,        -- the search box at the top right
     itemBorders = "game", -- item borders: "game" (the game's thin one), "thick", "glow" (thick and a glow)
