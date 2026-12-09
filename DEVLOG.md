@@ -2,6 +2,24 @@
 
 ## RESUME HERE
 
+**OWED once the owner has seen junk selling work (2026-12-09): the description gets junk
+selling, and says clearly to turn off every other junk seller.** The owner: "if this works
+as intended, the description should clearly mention, disabling/removing all other junk
+selling features/addons". Why it matters, to say in a line: another seller knows nothing of
+what Keepbag holds back (kept greys, quest items, refundable items, equipment sets, the 12
+at a time), so it would sell them anyway. Wording agreed in draft, for
+media\curseforge-description.html and the site:
+- in the "New:" list: "**Sells your junk, carefully.** Switch it on in Options > General >
+  Junk and everything with the junk coin is sold when you open a vendor: 12 stacks at a
+  time, so it all fits on the Buyback tab, cheapest first. Quest items, items you can still
+  hand back and items in an equipment set are never sold. Two more switches there give the
+  coin to soulbound gear you can't use and to gear you have outgrown."
+- in "Good to know", first: "**Use one junk seller.** If you switch Keepbag's junk selling
+  on, turn off every other one: junk-selling addons, and the "sell junk" option of any
+  other addon. They don't know what Keepbag keeps back, and would sell it anyway."
+- also then: the slash list gets /kb selljunk; the 0.10.12 changelog line "one of the two is
+  enough" should say the same as above before it goes to the site.
+
 **0.10.14 (2026-12-09): a second junk rule, "Gear I have outgrown is junk". NOT on
 CurseForge; not seen in the game: offline tests only.** The owner, with the three options of
 0.10.13 ticked and about to test: "the coin icon might be usefull on soulbound gear that is
