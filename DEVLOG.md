@@ -2,6 +2,51 @@
 
 ## RESUME HERE
 
+**WHERE WORK STOPPED (2026-12-09, night). The owner: "not happening tonight. mark, document.
+et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; CurseForge has
+**0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
+0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
+pushed. The entries below this one give each version's detail.
+
+Seen in the game by the owner:
+- 0.10.11 the junk sort's button (bars with the coin): "that is better".
+- 0.10.12 the two rows of buttons: "two rows look good".
+- 0.10.12 the Forever look's bottom line: "text clears".
+
+NOT yet seen in the game, in the order worth testing:
+1. **Guild bank shade (0.10.15).** Bags open, visit the guild bank, walk away: the dark
+   soulbound items should clear within a moment. Then read `lastVisitEnd` in the saved
+   variables (KeepbagDB, written at /reload or logout): `hiddenBy` "game" with `seconds`
+   says the game was only late; "keepbag" says the game never hid its frame. Write the
+   answer here, then take the note out of UI\Takeover.lua (`Settle`).
+2. **Junk selling (0.10.12 + 0.10.13).** The owner ticked all three options on 0.10.13 (sell
+   when a vendor opens, 12 at a time, gear I can't use) and had not reached a vendor. To
+   check: the item they marked as junk by hand sells (the one their old seller left behind);
+   chat says what went; more than 12 stacks leaves the rest with a line saying so.
+3. **"Gear I can't use is junk" (0.10.13).** The least proven part: it reads red text on the
+   tooltip (`C_TooltipInfo.GetBagItem`), unchecked on this client. Right pieces only?
+4. **"Gear I have outgrown is junk" (0.10.14).** Unticked. The three quarters and the
+   exclusions are my numbers; the owner has not judged them.
+5. **Other characters' banks (0.10.12).** Each character has to log in once before the list
+   beside the Bank button shows it.
+
+Open with the owner:
+- "I am on v010.14, that does not seem correct?" I answered that 0.10.14 was what was
+  installed and asked what looked wrong (too many versions in one evening, or 0.10.10
+  following 0.10.9 where the Game Portal's scheme would roll to 0.11.0). **No answer yet.**
+  Do not change the numbering until they say.
+- The owner is removing their old junk-selling addon themselves (addons go through the
+  CurseForge app; I never install or remove other people's addons).
+
+Owed at the next upload (only on the owner's word):
+- The description: media\curseforge-description.html is ahead of the site ("New:" list with
+  the junk sort and the other characters' banks, two rows, /kb forgetbank). Once junk
+  selling is confirmed, add it and "Use one junk seller" (wording in the entry below).
+- The changelog for the site from 0.10.10 on (`tools\release.py --notes --since 0.10.10`),
+  with 0.10.12's "one of the two is enough" reworded.
+- Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
+  number blurred, in every picture.
+
 **0.10.15 (2026-12-09): the guild bank's shade on the bags, again. NOT on CurseForge; not
 seen in the game: offline tests only.** The owner, on 0.10.14: "just had gbank open,
 soulbound was faded out. walked away from bank, left bags open. soulbound is still faded".
