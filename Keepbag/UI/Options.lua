@@ -28,7 +28,7 @@ local W = ns.Look
 local Options = {}
 ns.Options = Options
 
-local WIDTH, HEIGHT = 600, 400
+local WIDTH, HEIGHT = 600, 444
 local LEFT, RIGHT = 16, 310
 local window
 local pages, tabs = {}, {}
@@ -155,7 +155,11 @@ local function BuildGeneral(page, top)
     -- Junk (0.10.12, Sell.lua)
     Heading(page, "Junk", LEFT, y - 246)
     Check(page, "Sell junk when a vendor opens", LEFT, y - 268, "sellJunk",
-        "Everything with Keepbag's junk coin is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like.")
+        "Everything with Keepbag's junk coin is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like. Never sold: quest items, items you can still hand back to their vendor, items in an equipment set.")
+    Check(page, "Sell 12 stacks at a time", LEFT, y - 290, "sellLimit",
+        "A vendor's Buyback tab holds 12 things. With this on, one sale never takes more, so all of it can be bought back; /kb selljunk or the next visit sells the next 12. Off: all the junk goes at once. Either way the cheapest stacks go first.")
+    Check(page, "Gear I can't use is junk", LEFT, y - 312, "junkUnusable",
+        "Soulbound weapons and armour this character can't use get the junk coin: the wrong kind of armour, a weapon you have no skill for, or another class's. It follows what the game shows in red on the item, so learning the skill takes the coin off. Keep one with the Junk button, or protect it.")
 
     -- Behaviour
     Heading(page, "Behaviour", RIGHT, y)

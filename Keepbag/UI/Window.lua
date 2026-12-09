@@ -1063,7 +1063,7 @@ function Window.ClickCell(cell, slotKey, mouse)
     if mode == "protect" then
         if item then Data.SetProtected(item.key, not item.protected) end
     elseif mode == "junk" then
-        if item and not Data.ToggleJunk(item.key, item.quality, item.noValue) then
+        if item and not Data.ToggleJunk(item.key, item.quality, item.noValue, item.autoJunk) then
             ns.Print("That item is protected, so it can't be junk. Take the protection off first.")
         end
     elseif mode == "pin" then

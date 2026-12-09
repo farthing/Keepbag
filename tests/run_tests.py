@@ -31,6 +31,7 @@ ALLOWED_GLOBALS = {
     "KeepbagGameFontHighlightSmall", "KeepbagGameFontNormalSmall", "KeepbagGameFontDisableSmall",
     "KeepbagGameFontNormal", "KeepbagGameFontHighlight", "KeepbagGameFontNormalLarge", "KeepbagGameFontDisable",
     "KeepbagRetroFont",  # the Windows 95 look's font
+    "KeepbagScanTooltip",  # JunkRules.lua's unseen tooltip, on a client without tooltip data
 }
 
 # Globals the tests themselves create and remove (stand-ins for other addons)

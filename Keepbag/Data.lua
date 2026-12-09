@@ -32,6 +32,8 @@ local DEFAULTS = {
     takeOver = true,      -- the bag key and the bag buttons open Keepbag in place of the game's bags
     buyBack = true,       -- buy a protected item back at once when it gets sold anyway
     sellJunk = false,     -- sell the junk when a vendor opens (0.10.12, Sell.lua)
+    sellLimit = true,     -- 12 stacks a sale, as many as the Buyback tab holds (0.10.13)
+    junkUnusable = false, -- soulbound gear this character can't use is junk (0.10.13, JunkRules.lua)
     rows = 12,            -- rows shown before the grid scrolls
     search = true,        -- the search box at the top right
     itemBorders = "game", -- item borders: "game" (the game's thin one), "thick", "glow" (thick and a glow)
@@ -126,19 +128,21 @@ function Data.GameJunk(quality, noValue)
     return quality == 0 and not noValue
 end
 
-function Data.IsJunk(itemKey, quality, noValue)
+-- auto: a rule of Keepbag's own makes the item junk (JunkRules.lua, 0.10.13); like a grey, the
+-- player can keep it.
+function Data.IsJunk(itemKey, quality, noValue, auto)
     if not itemKey or Data.IsProtected(itemKey) then return false end
     if ns.db.junk[itemKey] then return true end
     if ns.db.notJunk[itemKey] then return false end
-    return Data.GameJunk(quality, noValue)
+    return Data.GameJunk(quality, noValue) or (auto and true or false)
 end
 
 -- Turns an item's junk mark round. Returns false (and changes nothing) for a protected item.
-function Data.ToggleJunk(itemKey, quality, noValue)
+function Data.ToggleJunk(itemKey, quality, noValue, auto)
     if not itemKey then return false end
     if Data.IsProtected(itemKey) then return false end
-    local default = Data.GameJunk(quality, noValue)
-    if Data.IsJunk(itemKey, quality, noValue) then
+    local default = Data.GameJunk(quality, noValue) or (auto and true or false)
+    if Data.IsJunk(itemKey, quality, noValue, auto) then
         ns.db.junk[itemKey] = nil
         if default then ns.db.notJunk[itemKey] = true end
     else

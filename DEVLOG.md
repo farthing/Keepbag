@@ -2,6 +2,36 @@
 
 ## RESUME HERE
 
+**0.10.13 (2026-12-09): the seller's safety nets and the first junk rule. NOT on CurseForge
+(the site has 0.10.10); not seen in the game: offline tests only. Junk selling as a whole
+(0.10.12 and this) is still unconfirmed in the game.** The owner asked for "research on how
+other addons mark all junk"; a survey of 13 addons and the game's own button came back
+(rules ranked: priced greys; include/exclude lists; soulbound gear the class can't use;
+soulbound gear far under the equipped level; known toys/mounts/recipes; old consumables;
+whole quality tiers; under a price; learning from sales, Scrap only). I recommended the
+safety nets first, then the "can't use" rule, and no learning; the owner: "those all sound
+good. go ahead".
+- `Sell.lua`: never sells a quest item, a refundable item
+  (`C_Container.GetContainerItemPurchaseInfo`, `refundSeconds`) or one in an equipment set
+  (`C_Container.GetContainerItemEquipmentSetInfo`), junk coin or not; chat says how many
+  were kept on `/kb selljunk`, nothing on the automatic sale. Setting `sellLimit` (on by
+  default): the 12 cheapest stacks a sale, and chat says how many are left. A sale is a list
+  of slots fixed at its start; each look checks the slot still holds the same item, as many,
+  still junk. Both game calls are guarded: where a client lacks one, that check is skipped.
+- `JunkRules.lua`, setting `junkUnusable` (off by default): soulbound weapons and armour
+  whose tooltip has the type at the right in red, or a red "Classes:" line
+  (`C_TooltipInfo.GetBagItem`; a hidden tooltip of Keepbag's own where the client has no
+  tooltip data). A red level line does not count. Read once per item link, read again on
+  level up and on skill or spell changes. `Data.IsJunk` and `Data.ToggleJunk` take a fourth
+  argument, `auto`, so the Junk button keeps such an item like a grey (`notJunk`).
+  **Unproven on the real client**: that this client has `C_TooltipInfo.GetBagItem` with
+  `leftColor` / `rightColor` on its lines, and that a weapon skill not yet trained shows red
+  the same way. The owner has to look at a character with soulbound gear it can't use.
+- Not built (ideas from the survey, for later if asked): gear far under the equipped item
+  level, known recipes and toys, a "why is this junk" tooltip line, a sell button in the window.
+- The options window is 44 taller (444) for the two new tick boxes under Junk.
+- Tests: test_junk_rules.lua (45); the stub has tooltip data, refund and equipment-set info.
+
 **0.10.12 (2026-12-09): junk selling, other characters' banks, two rows of buttons, the
 Forever look's bottom line. NOT on CurseForge (the site has 0.10.10); not seen in the game:
 offline tests only.** Four asks of the owner in one sitting:
@@ -1166,6 +1196,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-09: 0.10.13: the seller never sells quest, refundable or equipment-set items, 12 stacks a sale, cheapest first; optional rule "gear I can't use is junk".
 - 2026-12-09: 0.10.12: sells junk (option + /kb selljunk), other characters' banks (account-wide copies, list beside Bank), two button rows, Forever bottom line lifted.
 - 2026-12-08: 0.10.6: a money line within 5 s of the newest loot window closing belongs to it (0.10.5's amount rule caught 2 of 7 in the game); `wait` and goldLooseLog say when lines come.
 - 2026-12-08: 0.10.5: a money line that comes after its loot window closed (every one does on this client) counts by that window's kind; found with 0.10.4's `paid`.

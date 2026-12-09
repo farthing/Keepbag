@@ -4,7 +4,7 @@
 ## Author: farthing
 ## X-License: MIT
 ## X-Curse-Project-ID: 1857635
-## Version: 0.10.12
+## Version: 0.10.13
 ## IconTexture: Interface\AddOns\Keepbag\Media\Icon
 ## SavedVariables: KeepbagDB
 ## SavedVariablesPerCharacter: KeepbagCharDB
@@ -15,6 +15,7 @@
 Util.lua
 Data.lua
 Layout.lua
+JunkRules.lua
 Bags.lua
 JunkSort.lua
 Protect.lua

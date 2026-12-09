@@ -344,7 +344,9 @@ local function Item(bag, slot)
         end
     end
     item.readable = info.isReadable
-    item.junk = ns.Data.IsJunk(item.key, item.quality, item.noValue)
+    -- (junk by a rule of Keepbag's own, where one is switched on: JunkRules.lua)
+    item.autoJunk = ns.JunkRules and ns.JunkRules.Auto(bag, slot, item) or nil
+    item.junk = ns.Data.IsJunk(item.key, item.quality, item.noValue, item.autoJunk)
     item.protected = ns.Data.IsProtected(item.key)
     return item
 end

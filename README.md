@@ -46,7 +46,13 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   also keep a grey item off the junk list. A protected item is never junk.
 - **Sell junk**: Options > General > Junk > "Sell junk when a vendor opens" sells everything
   with the junk coin when you open a vendor, and `/kb selljunk` does it at a vendor whenever
-  you like. It is off until you switch it on. Protected items and greys you keep stay.
+  you like. It is off until you switch it on. Protected items and greys you keep stay, and
+  so do quest items, items you can still hand back to their vendor and items in an equipment
+  set. It sells 12 stacks at a time (what the Buyback tab holds; "Sell 12 stacks at a time"
+  turns that off), cheapest first.
+- **Gear I can't use is junk** (Options > General > Junk, off until you switch it on):
+  soulbound weapons and armour your character can't use (the wrong kind of armour, a weapon
+  you have no skill for, another class's) get the junk coin. Keep one with the Junk button.
 - **Search** box at the top right: type part of an item's name (names only) and everything
   else dims, letter by letter.
 - **Sizes** (Options > Appearance > Size): the window's scale, the icon size (24 to 56 px; the

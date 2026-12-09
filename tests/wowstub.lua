@@ -514,8 +514,32 @@ function C_Container.GetContainerItemInfo(bag, slot)
     return {
         itemID = content.id, stackCount = content.count, quality = content.quality,
         hyperlink = content.link, iconFileID = 100 + content.id, isLocked = content.locked or false,
-        hasNoValue = content.noValue or false,
+        hasNoValue = content.noValue or false, isBound = content.bound or false,
     }
+end
+-- A slot's content can say: refund = seconds left to hand it back, inSet = in an equipment set,
+-- unusable = "type" (the type at the right in red) or "class" (the Classes line in red),
+-- levelTooLow = true (a red "Requires Level" line, which is not "can't use")
+function C_Container.GetContainerItemPurchaseInfo(bag, slot)
+    local content = Content(bag, slot)
+    return { refundSeconds = content and content.refund or 0 }
+end
+function C_Container.GetContainerItemEquipmentSetInfo(bag, slot)
+    local content = Content(bag, slot)
+    return content and content.inSet or false, nil
+end
+C_TooltipInfo = {}
+function C_TooltipInfo.GetBagItem(bag, slot)
+    local content = Content(bag, slot)
+    if not content then return nil end
+    Stub.calls.TooltipReads = (Stub.calls.TooltipReads or 0) + 1
+    local white, red = { r = 1, g = 1, b = 1 }, { r = 1, g = 0.125, b = 0.125 }
+    return { lines = {
+        { leftText = "Item " .. content.id, leftColor = white },
+        { leftText = "Chest", leftColor = white, rightText = "Plate", rightColor = content.unusable == "type" and red or white },
+        { leftText = "Classes: Warrior", leftColor = content.unusable == "class" and red or white },
+        { leftText = "Requires Level 40", leftColor = content.levelTooLow and red or white },
+    } }
 end
 function C_Container.GetContainerItemLink(bag, slot)
     local content = Content(bag, slot)
@@ -607,7 +631,7 @@ function C_Item.GetItemIDByGUID(guid)
     return tonumber(tostring(guid):match("^Item%-0%-0%-(%d+)$"))
 end
 -- The game's own "<Right Click to Open>" on items marked openable
-C_TooltipInfo = {}
+C_TooltipInfo = C_TooltipInfo or {}
 function C_TooltipInfo.GetItemByID(id)
     local info = Stub.items[id] or {}
     local lines = { { leftText = info.name or ("Item " .. id) } }

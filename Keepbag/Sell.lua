@@ -2,20 +2,29 @@
 -- selling into the addon", in place of the junk-selling addon they ran beside Keepbag, which
 -- knew nothing of Keepbag's own junk marks and so left marked items unsold).
 --
--- What is sold is exactly what wears Keepbag's junk coin and has a price: grey items that sell,
--- plus what the player marked as junk, less the greys they chose to keep. A protected item is
--- never junk (Data.IsJunk), so it is never sold here.
+-- What is sold is what wears Keepbag's junk coin and has a price: grey items that sell, what
+-- the player marked as junk, what a rule of Keepbag's makes junk (JunkRules.lua), less the
+-- greys they chose to keep. A protected item is never junk (Data.IsJunk), so never sold here.
 --
 --   Options > General > Junk > "Sell junk when a vendor opens"  (off unless switched on)
 --   /kb selljunk                                                 at a vendor, whenever
+--
+-- Safety (0.10.13), after a look at what other junk sellers do (CREDITS.md):
+--   * Never sold, junk coin or not: a quest item, an item that can still be handed back to
+--     its vendor for what it cost (refundable), an item in an equipment set.
+--   * 12 stacks at a time (setting sellLimit, on unless switched off): as many as a vendor's
+--     Buyback tab holds, so everything one sale took can be bought back. /kb selljunk, or the
+--     next visit, sells the next 12.
+--   * Cheapest first: with the limit off, the stacks that drop off the Buyback tab first are
+--     the ones worth least.
+--   * A slot is looked at again just before it is sold: the same item, as many of it, still
+--     junk, or it is left alone.
 --
 -- Selling is the game's own right click on the item with a vendor open
 -- (C_Container.UseContainerItem). The game takes a moment over each stack (its slot is marked
 -- as moving until the vendor has it), so the bags are looked at again every STEP seconds and
 -- what is still there and free is sold then, until nothing is left, the vendor is closed, or
 -- the same stacks stay put (a vendor that won't take them).
---
--- Good to know: a vendor keeps only the last 12 things sold on its Buyback tab.
 local _, ns = ...
 
 local Sell = {}
@@ -24,6 +33,10 @@ ns.Sell = Sell
 local STEP = 0.3       -- seconds between looks at the bags
 local MAX_STALLS = 8   -- looks with nothing sold before giving up (about 2.5 s)
 local MAX_PASSES = 80  -- looks in all, whatever happens
+local LIMIT = 12       -- a vendor's Buyback tab holds this many
+Sell.LIMIT = LIMIT
+
+local NEVER = "Keepbag never sells quest items, items you can still hand back to their vendor, or items in an equipment set"
 
 -- What a vendor pays for one of an item; 0 when the game doesn't say
 local function Price(item)
@@ -32,41 +45,103 @@ local function Price(item)
     return type(price) == "number" and price or 0
 end
 
--- The junk that can be sold: each { bag, slot, value (copper, the whole stack), locked }, and
--- what it comes to
+-- Can still be handed back to the vendor it was bought from, for what it cost
+local function Refundable(bag, slot)
+    local get = C_Container and C_Container.GetContainerItemPurchaseInfo
+    if type(get) ~= "function" then return false end
+    local ok, info, _, seconds = pcall(get, bag, slot, false)
+    if not ok then return false end
+    -- (a table on this client; older ones return the seconds third)
+    if type(info) == "table" then seconds = info.refundSeconds end
+    return (tonumber(seconds) or 0) > 0
+end
+
+-- Part of a saved equipment set
+local function InSet(bag, slot)
+    local get = C_Container and C_Container.GetContainerItemEquipmentSetInfo
+    if type(get) ~= "function" then return false end
+    local ok, inSet = pcall(get, bag, slot)
+    return ok and inSet and true or false
+end
+
+-- The junk that can be sold, cheapest stack first: each { bag, slot, id, count, value (copper,
+-- the whole stack), locked }; what it comes to; and how many junk stacks are held back
+-- (quest items, refundable items, items in an equipment set).
 function Sell.List()
-    local list, total = {}, 0
+    local list, total, kept = {}, 0, 0
     for _, slot in ipairs(ns.Bags.Read()) do
         local item = slot.item
         if item and item.junk and not item.protected and not item.noValue and slot.bag ~= ns.Bags.KEYRING then
             local value = Price(item) * (item.count or 1)
             if value > 0 then
-                list[#list + 1] = { bag = slot.bag, slot = slot.slot, value = value, locked = item.locked }
-                total = total + value
+                if item.quest or Refundable(slot.bag, slot.slot) or InSet(slot.bag, slot.slot) then
+                    kept = kept + 1
+                else
+                    list[#list + 1] = { bag = slot.bag, slot = slot.slot, id = item.id, count = item.count or 1,
+                        value = value, locked = item.locked }
+                    total = total + value
+                end
             end
         end
     end
-    return list, total
+    table.sort(list, function(a, b)
+        if a.value ~= b.value then return a.value < b.value end
+        if a.bag ~= b.bag then return a.bag < b.bag end
+        return a.slot < b.slot
+    end)
+    return list, total, kept
 end
 
-local job -- the sale under way: { count, total (as it started), passes, stalls, left, auto }
+local job -- the sale under way: { targets, more, kept, passes, stalls, left, auto }
 
 local function Money(copper)
     return ns.Window and ns.Window.MoneyText and ns.Window.MoneyText(copper) or (copper .. "c")
+end
+
+-- The stacks of the sale that are still in their slots: the same item, as many of it, junk
+local function Remaining(run)
+    local now = {}
+    for _, slot in ipairs(ns.Bags.Read()) do
+        if slot.item then now[slot.bag .. ":" .. slot.slot] = slot.item end
+    end
+    local left = {}
+    for _, target in ipairs(run.targets) do
+        local item = now[target.bag .. ":" .. target.slot]
+        if item and item.id == target.id and (item.count or 1) == target.count and item.junk and not item.protected then
+            target.locked = item.locked
+            left[#left + 1] = target
+        end
+    end
+    return left
 end
 
 local function Finish()
     local run = job
     job = nil
     if not run then return end
-    local list, total = Sell.List()
-    local sold, earned = run.count - #list, run.total - total
-    if sold > 0 and earned > 0 then
+    local left = Remaining(run)
+    local still = {}
+    for _, target in ipairs(left) do still[target] = true end
+    local sold, earned = 0, 0
+    for _, target in ipairs(run.targets) do
+        if not still[target] then
+            sold = sold + 1
+            earned = earned + target.value
+        end
+    end
+    if sold > 0 then
         ns.Print(("Sold %d junk %s for %s."):format(sold, sold == 1 and "stack" or "stacks", Money(earned)))
     end
-    if #list > 0 and ns.atMerchant then
-        ns.Print(("%d junk %s not sold: this vendor wouldn't take %s."):format(#list,
-            #list == 1 and "stack was" or "stacks were", #list == 1 and "it" or "them"))
+    if #left > 0 and ns.atMerchant then
+        ns.Print(("%d junk %s not sold: this vendor wouldn't take %s."):format(#left,
+            #left == 1 and "stack was" or "stacks were", #left == 1 and "it" or "them"))
+    end
+    if run.more > 0 and ns.atMerchant then
+        ns.Print(("%d more junk %s left: Keepbag sells %d at a time, as many as the vendor's Buyback tab holds. /kb selljunk sells the next ones (the limit is in Options > General > Junk).")
+            :format(run.more, run.more == 1 and "stack is" or "stacks are", LIMIT))
+    end
+    if run.kept > 0 and not run.auto then
+        ns.Print(("%d junk %s kept: %s."):format(run.kept, run.kept == 1 and "stack was" or "stacks were", NEVER))
     end
 end
 
@@ -74,16 +149,16 @@ local function Step()
     local run = job
     if not run then return end
     if not ns.atMerchant then return Finish() end
-    local list = Sell.List()
-    if #list == 0 then return Finish() end
+    local left = Remaining(run)
+    if #left == 0 then return Finish() end
     run.passes = run.passes + 1
-    if #list < run.left then run.stalls = 0 else run.stalls = run.stalls + 1 end
-    run.left = #list
+    if #left < run.left then run.stalls = 0 else run.stalls = run.stalls + 1 end
+    run.left = #left
     if run.stalls > MAX_STALLS or run.passes > MAX_PASSES then return Finish() end
     -- (something in the player's hand: a click on an item now would swap it in; wait)
     if not (GetCursorInfo and GetCursorInfo() ~= nil) then
-        for _, entry in ipairs(list) do
-            if not entry.locked then C_Container.UseContainerItem(entry.bag, entry.slot) end
+        for _, target in ipairs(left) do
+            if not target.locked then C_Container.UseContainerItem(target.bag, target.slot) end
         end
     end
     C_Timer.After(STEP, Step)
@@ -98,12 +173,24 @@ function Sell.Run(auto)
         return false
     end
     if not (C_Container and C_Container.UseContainerItem) then return false end
-    local list, total = Sell.List()
+    local list, _, kept = Sell.List()
     if #list == 0 then
-        if not auto then ns.Print("There is no junk in your bags to sell.") end
+        if not auto then
+            if kept > 0 then
+                ns.Print(("Nothing to sell: %d junk %s kept (%s)."):format(kept, kept == 1 and "stack is" or "stacks are", NEVER))
+            else
+                ns.Print("There is no junk in your bags to sell.")
+            end
+        end
         return false
     end
-    job = { count = #list, total = total, passes = 0, stalls = 0, left = #list + 1, auto = auto and true or false }
+    local targets, more = list, 0
+    if ns.settings.sellLimit ~= false and #list > LIMIT then
+        targets = {}
+        for index = 1, LIMIT do targets[index] = list[index] end
+        more = #list - LIMIT
+    end
+    job = { targets = targets, more = more, kept = kept, passes = 0, stalls = 0, left = #targets + 1, auto = auto and true or false }
     Step()
     return true
 end

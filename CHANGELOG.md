@@ -3,6 +3,20 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.13
+
+- New: junk selling is more careful. It never sells quest items, items you can still hand
+  back to their vendor for what they cost, or items in an equipment set, even with the junk
+  coin on them. It sells 12 stacks at a time, as many as the vendor's Buyback tab holds, so
+  one sale can always be bought back whole (`/kb selljunk` or the next visit sells the next
+  12; Options > General > Junk > "Sell 12 stacks at a time" turns the limit off). The
+  cheapest stacks go first. Each slot is looked at again just before it is sold.
+- New: Options > General > Junk > "Gear I can't use is junk" (off until you switch it on).
+  Soulbound weapons and armour your character can't use get the junk coin: the wrong kind of
+  armour, a weapon you have no skill for, or another class's. It follows what the game shows
+  in red on the item, so learning the skill takes the coin off again, and gear you are only
+  too low in level for is left alone. Keep a piece with the Junk button, or protect it.
+
 ## 0.10.12
 
 - New: Keepbag sells your junk. Options > General > Junk > "Sell junk when a vendor opens"
