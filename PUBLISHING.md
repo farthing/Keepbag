@@ -121,6 +121,23 @@ descriptions make sure it is humanized".
   results are cut at about 1000 characters: compare by a checksum worked out on both sides.
   A file input left on the page from Keepnet's upload was removed before this one.
 
+## 0.10.8 (2026-12-09)
+
+The owner, after trying the development copy ("works well"): "send to curse".
+
+- **Keepbag 0.10.8 uploaded** as the third file (`dist/Keepbag-0.10.8.zip`, 34 files, 339 KB):
+  release, 1.60.1, Auctionator optional (values copied from 0.10.6), published automatically
+  once approved, display name "Keepbag 0.10.8". "File uploaded successfully"; "Uploading, just
+  now", one copy in the list; 0.10.6 read "Approved". **Next: `release.py --notes --since
+  0.10.8`.**
+- Its changelog is written for the site (`dist/changelog-0.10.8-site.html`, not tracked): one
+  section, "Click the money for the gold window", two points: the click (0.10.8) and the dark
+  slots after a guild bank visit (0.10.7, which never went up by itself).
+- The form as for 0.10.6, nothing new: `HTMLInputElement.prototype.click` replaced, a real
+  click on "Choose File", the zip to the kept file-input, the name through the value setter,
+  the changelog through the visible Tiptap editor's `setContent(html, true)`.
+- Description and gallery not touched. The description does not mention the click.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

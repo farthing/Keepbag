@@ -3,8 +3,9 @@
 ## RESUME HERE
 
 **0.10.8 (2026-12-09): a left click on the money shows or hides the gold-per-hour window.
-NOT on CurseForge (the site has 0.10.6), and NOT seen in the game: offline tests only.** The
-owner: "i want the gold tracking window to appear and dissappear when the gold line in the bag
+ON CurseForge since the same day (PUBLISHING.md, "0.10.8"), after the owner tried it in the
+game: "works well, send to curse".** That was said of the click; 0.10.7's shade fix went up
+with it and nobody has said it was seen. The owner: "i want the gold tracking window to appear and dissappear when the gold line in the bag
 window is clicked".
 - UI\Window.lua: the money's hover button (`moneyHover`, which covers the money and its two
   hint lines) now takes left clicks too and calls `GoldWindow.Toggle()`, the same switch as
@@ -19,8 +20,8 @@ window is clicked".
 - Tests: test_gold.lua, 8 more checks (the tooltip line, on, off, collapsed on and off, no
   reset from a left click).
 
-**0.10.7 (2026-12-09): the game's shade over items a bank won't take went stale. NOT on
-CurseForge (the site has 0.10.6), and NOT seen in the game: offline tests only.** The owner,
+**0.10.7 (2026-12-09): the game's shade over items a bank won't take went stale. Went to
+CurseForge inside 0.10.8; NOT seen in the game: offline tests only.** The owner,
 in a city's bank vault with the bags open: "the bags are not loading in the correct order";
 a little later, "closed and reopened the bags after visiting a vendor and now it seems
 correct".
