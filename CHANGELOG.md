@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.7
+
+- Fixed: dark slots scattered through the bags after a visit to the guild bank. The game
+  shades the items a bank won't take while you are there. Keepbag left that shade on after you
+  walked away, and on a slot whose item had since moved, so the bags looked jumbled until you
+  closed and opened them.
+
 ## 0.10.6
 
 - Fixed: the fix of 0.10.5 for coins out of fished chests and clams only worked some of the

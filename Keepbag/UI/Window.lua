@@ -541,6 +541,11 @@ local function ShowItem(button, slot)
     Call(button, "UpdateQuestItem", quest and quest.isQuestItem, quest and quest.questID, quest and quest.isActive)
     Call(button, "UpdateNewItem", item and item.quality or nil)
     if type(button.JunkIcon) == "table" then button.JunkIcon:Hide() end
+    -- The game's shade over an item the open bank or guild bank won't take (0.10.7). The button
+    -- keeps the answer of its last check, and checks by itself only when it is shown or a bank
+    -- opens or closes: without this step, as in the game's own UpdateItems, the shade stayed on
+    -- a slot whose item had left it and was missing on the slot the item went to.
+    Call(button, "UpdateItemContextMatching")
     Call(button, "UpdateCooldown", texture)
     Call(button, "SetReadable", item and item.readable or nil)
     Call(button, "CheckUpdateTooltip", GameTooltip.GetOwner and GameTooltip:GetOwner())
@@ -1815,6 +1820,19 @@ if spec.where == "guild" then
         Window.Prepare()
         Window.Soon()
     end)
+end
+if spec.where == "bags" then
+    -- A visit to a bank or guild bank is over: the bags are drawn again, so every button asks
+    -- the game afresh whether its item is shaded (0.10.7). The game's guild bank frame says so
+    -- itself when it hides (GuildBankFrameMixin:OnHide), but that OnHide is off while Keepbag
+    -- stands in for it (UI\Takeover.lua), so the items the guild bank won't take stayed dark
+    -- after walking away until the bags were closed and opened. (Window.Soon draws a frame
+    -- later: the game has hidden its own frame by then, which is what the check reads.)
+    local function VisitOver(what)
+        if what == "closed" then Window.Soon() end
+    end
+    ns.On("BANK", VisitOver)
+    ns.On("GUILD", VisitOver)
 end
 ns.On("LOCKS", Window.Soon)
 ns.On("MARKS", Window.Soon)

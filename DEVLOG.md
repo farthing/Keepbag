@@ -2,6 +2,47 @@
 
 ## RESUME HERE
 
+**0.10.7 (2026-12-09): the game's shade over items a bank won't take went stale. NOT on
+CurseForge (the site has 0.10.6), and NOT seen in the game: offline tests only.** The owner,
+in a city's bank vault with the bags open: "the bags are not loading in the correct order";
+a little later, "closed and reopened the bags after visiting a vendor and now it seems
+correct".
+- *What a capture of the game showed (taken between the two messages).* The order was right:
+  19 pins in their cells, one of them a ghost (73 cells for 72 slots), the rest in bag order.
+  What looked wrong: 16 slots drawn dark, scattered through the grid, 12 of them EMPTY, 4 with
+  items (the hearthstone among them). Keepbag's own marks on those cells were at full
+  strength, so it was not Keepbag's dimming (that fades the cover too): it was the game's
+  ItemContextOverlay, the black shade its item buttons put over what the open bank or guild
+  bank won't take.
+- *Why it stuck (read in the Forever branch's source).* A button keeps the answer of its last
+  check (`itemContextMatchResult`) and checks again only when it is shown (PostOnShow) or
+  when ItemContextChanged goes out while it is shown. Two gaps:
+  1. The game's own redraw (ContainerFrameMixin:UpdateItems) calls
+     `itemButton:UpdateItemContextMatching()` for every slot. Keepbag's ShowItem, written as
+     "the same steps", left that one out, so the shade stayed with the SLOT when its item
+     moved or left (hence dark empty slots) and was missing where the item went.
+  2. At a guild bank the context is `GuildBankFrame:IsShown()`, and the end of it is
+     announced by GuildBankFrameMixin:OnHide, which UI\Takeover.lua takes off while Keepbag
+     stands in. So after walking away nothing told the buttons, and soulbound items stayed
+     dark until the bags were closed and opened. (The character bank has no such gap: its
+     context is `BankPanel:IsVisible()`, false under Keepbag's hidden frame, and the panel's
+     own OnHide still runs.)
+- 0.10.7: ShowItem calls UpdateItemContextMatching where the game does; the bags' window is
+  drawn again (Window.Soon) when a bank or guild bank visit ends. The shade itself is kept on
+  purpose: it is the game's own "this can't go in here".
+- Not known: what the owner did between the vault and the capture that emptied 12 shaded
+  slots (a sort, a bank deposit, moving things by hand). Either gap explains the picture; the
+  exact order of events was not asked for.
+- Lesson: a capture of the game's window (that one process only) settled
+  in minutes what the words "wrong order" could not, and brightening the crop showed that the
+  dark cells were shaded, not a different bag.
+- Tests: new test_context_shade.lua (6 checks). To see in the game: open the bags, visit the
+  guild bank (soulbound items go dark, as in the game's own bags), move one of them to another
+  slot (the shade goes with it), walk away with the bags still open (every shade goes).
+- Also seen: the copy in the game's AddOns folder now comes from the CurseForge app (it has
+  the packaged LICENSE.txt, written 2026-12-09 13:49). tools\install.ps1 puts the dev copy
+  over it; the app may offer to "update" it back to 0.10.6 until 0.10.7 is uploaded.
+
 **Checks of 0.10.3's list closed on 2026-12-08, evening (0.10.6 in the game):**
 - *Bank and taint.* The game's taint log is on and holds one thing, an action of another
   addon blocked in combat; nothing names Keepbag or the bank type. The error catcher the owner

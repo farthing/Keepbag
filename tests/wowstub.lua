@@ -219,6 +219,13 @@ function TEMPLATES.ContainerFrameItemButtonTemplate(button)
     button.JunkIcon = button:CreateTexture()
     button.Cooldown = NewObject("Cooldown", nil, button)
     function button:GetBagID() return self:GetParent():GetID() end
+    -- The game's check of a slot against what is open (a bank, a guild bank), which decides the
+    -- shade over the item: Stub.contextChecks notes which slots asked ("bag:slot" -> how often)
+    function button:UpdateItemContextMatching()
+        Stub.contextChecks = Stub.contextChecks or {}
+        local key = self:GetBagID() .. ":" .. self:GetID()
+        Stub.contextChecks[key] = (Stub.contextChecks[key] or 0) + 1
+    end
     -- The game's own click: a right click at a vendor sells, otherwise uses
     button.scripts.OnClick = function(self, mouse)
         if mouse == "RightButton" then
