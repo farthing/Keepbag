@@ -1514,7 +1514,10 @@ local function Create()
     end
     modeButtons = {}
     local previous = sort:IsShown() and sort or nil
-    -- The junk sort (0.10.9, a trial; the bags only): JunkSort.lua
+    -- The junk sort (0.10.9; the bags only): JunkSort.lua. Its picture is the junk mark's own
+    -- (0.10.10, the owner: "change the icon on the sort junk button, to the icon we use for
+    -- junk"), so it and the Junk button show the same coin; their place and tooltip tell them
+    -- apart (this one stands beside Sort).
     if spec.where ~= "bank" and spec.where ~= "guild" and ns.JunkSort then
         local junkSort
         local function Tip()
@@ -1531,7 +1534,7 @@ local function Create()
             if enter then enter(self) end
         end)
         junkSort:SetPoint("LEFT", sort, "RIGHT", 4, 0)
-        Glyph(junkSort, MEDIA .. "SortJunk")
+        Glyph(junkSort, nil, "junk")
         Tip()
         Window.junkSortButton = junkSort -- (for the tests)
         previous = junkSort

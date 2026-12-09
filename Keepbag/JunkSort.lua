@@ -1,6 +1,5 @@
--- Keepbag: the junk sort (0.10.9, a trial: the owner, "a second button for sorting, which sorts
--- only junk by value, click once it sorts ascending, click again descending ... just for testing
--- at this point").
+-- Keepbag: the junk sort (0.10.9; the owner: "a second button for sorting, which sorts only junk
+-- by value, click once it sorts ascending, click again descending").
 --
 -- Only junk moves, and only into slots junk already holds: every other item and every empty
 -- slot stays where it is. The stacks of junk change places among themselves until, read in bag

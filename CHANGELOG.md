@@ -3,6 +3,11 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.10
+
+- Changed: the junk sort button now shows the junk coin, the same picture that marks junk in
+  your bags. It is the button right of Sort.
+
 ## 0.10.9
 
 - New: a second sort button beside Sort (bars with a coin). It sorts only your

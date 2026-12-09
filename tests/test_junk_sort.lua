@@ -1,4 +1,4 @@
--- 0.10.9 (a trial): the junk sort. A second sort button that moves only the junk, into the
+-- 0.10.9: the junk sort. A second sort button that moves only the junk, into the
 -- slots junk already holds, by what a vendor pays for each stack: cheapest first on the first
 -- click, most valuable first on the next.
 local T = {}
@@ -112,6 +112,9 @@ function T.run(ns)
     check(ns.BankWindow.junkSortButton == nil and ns.GuildWindow.junkSortButton == nil,
         "the bank's and the guild bank's windows have none")
     check(button.tooltip:find("This click: cheapest first", 1, true) ~= nil, "its tooltip says the first click is cheapest first")
+    -- (0.10.10) its picture is the junk mark's own, the one on the Junk button and on junk items
+    check(button.glyph.texture == Window.ModeButton("junk").glyph.texture and button.glyph.texture ~= nil,
+        "its picture is the junk mark's: " .. tostring(button.glyph.texture))
 
     -- First click: cheapest first
     Stub.chat = {}

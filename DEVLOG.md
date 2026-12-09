@@ -2,17 +2,33 @@
 
 ## RESUME HERE
 
-**0.10.9 (2026-12-09): the junk sort. Started as a trial; the owner tried it in the game the
-same evening ("that works real well, send to curse") and it is ON CurseForge since then
-(PUBLISHING.md, "0.10.9"), in the description as a highlighted point of "And the rest", not
-a main one, as asked. What the owner saw was not asked in detail: the two things under "Not
-known until seen in the game" below (a part stack against a full one, lag) were not reported
-either way. JunkSort.lua's opening comment still calls it a trial (the upload is the tagged
-files). No picture of the button in the gallery.** The owner: "i want a second button for sorting, which
-sorts only junk by value, click once it sorts ascending, click again decending", then "just
-for testing at this point".
-- *What it does.* A second button right of Sort (bars with a coin, Media\SortJunk.tga from
-  tools\make_art.py), the bags' window only. Only junk moves, and only into slots junk already
+**0.10.10 (2026-12-09): the junk sort's button shows the junk coin. NOT on CurseForge (the
+site has 0.10.9); not seen in the game: offline tests only.** The owner: "this is all
+now production. i want to change one thing before we add media to curse, change the icon on
+the sort junk button, to the icon we use for junk".
+- The button's picture is the junk mark's own (`Glyph(junkSort, nil, "junk")`: the game's
+  coin item icon, as on junk items and on the Junk button). Media\SortJunk.tga and its
+  drawing in tools\make_art.py are gone.
+- Said to the owner, their call: the Sort junk button and the Junk button now show the same
+  coin, three buttons apart; place and tooltip tell them apart. Offered: small sort bars
+  beside the coin.
+- The junk sort is a full feature: nothing in the code, the tests or the docs calls it
+  anything less any more. (The commit message of v0.10.9 still does: public history, left as
+  it is.)
+- OWED at the next upload: the site's description and media\curseforge-description.html
+  still say "Sort junk (bars with a coin)", right for 0.10.9, wrong from 0.10.10 on. The
+  owner wants pictures added to the gallery next ("before we add media to curse").
+- Tests: test_junk_sort.lua has one more check (the button's picture is the Junk button's).
+
+**0.10.9 (2026-12-09): the junk sort. The owner tried it in the game the same evening ("that
+works real well, send to curse") and it is ON CurseForge since then (PUBLISHING.md,
+"0.10.9"), in the description as a highlighted point of "And the rest", not a main one, as
+asked. What the owner saw was not asked in detail: the two things under "Not known until seen
+in the game" below (a part stack against a full one, lag) were not reported either way.**
+The owner: "i want a second button for sorting, which sorts only junk by value, click once it
+sorts ascending, click again decending".
+- *What it does.* A second button right of Sort (bars with a coin until 0.10.10, the junk
+  coin since), the bags' window only. Only junk moves, and only into slots junk already
   holds: the junk stacks change places among themselves until, read in bag order, they run
   cheapest first (first click) or most valuable first (next click; it alternates for the
   session, not saved). `/kb sortjunk` is the same click. The tooltip names what this click and

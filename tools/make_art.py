@@ -6,7 +6,6 @@
   Pin.tga     pinned: a map pin, white with a black outline (tinted in the accent colour)
   Coin.tga    junk: a gold coin, in its own colours
   Sort.tga    the Sort button: three bars, longest at the top, white with a black outline
-  SortJunk.tga  the junk sort's button: the same bars, shorter, with the junk coin beside them
   Arrow.tga   the bag bar's fold arrow: a chevron pointing down, white with a black outline
               (turned upside down in the game for "up")
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
@@ -162,20 +161,6 @@ def sort():
     return bars([(0.14, 0.18, 0.86, 0.32), (0.14, 0.43, 0.68, 0.57), (0.14, 0.68, 0.48, 0.82)])
 
 
-def sort_junk():
-    # the sort's bars with the junk coin at the lower right: "sort the junk"
-    lines = bars([(0.08, 0.14, 0.86, 0.28), (0.08, 0.42, 0.30, 0.56), (0.08, 0.70, 0.22, 0.84)])
-    gold = coin()
-    cx, cy, scale = 0.67, 0.67, 0.62
-
-    def shade(x, y):
-        colour = gold(0.5 + (x - cx) / scale, 0.5 + (y - cy) / scale)
-        if colour[3] > 0:
-            return colour
-        return lines(x, y)
-    return shade
-
-
 def arrow():
     # a thick chevron pointing down
     points = [(0.12, 0.30), (0.26, 0.18), (0.50, 0.44), (0.74, 0.18), (0.88, 0.30), (0.50, 0.74)]
@@ -305,7 +290,6 @@ def main():
         return logo()
     MEDIA.mkdir(parents=True, exist_ok=True)
     for name, shade in (("Shield", shield()), ("Pin", pin()), ("Coin", coin()), ("Sort", sort()),
-                        ("SortJunk", sort_junk()),
                         ("Arrow", arrow())):
         write_tga(MEDIA / f"{name}.tga", render(shade))
         print("wrote", MEDIA / f"{name}.tga")
