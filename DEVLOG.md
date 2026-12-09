@@ -31,8 +31,10 @@ offline tests only.** Four asks of the owner in one sitting:
   guild bank's windows keep one row.
 - "when using the forever theme, the bottom line below the gold line, overlaps the bottom
   edge of the window": `W.ChromeBottom(window)` (8 for the game's window, else 0) lifts the
-  footer and the money and is added to the window's height. **The 8 is a guess from a
-  picture of the other look: the owner has to say whether it is enough.**
+  footer and the money and is added to the window's height. The 8 was a guess from a
+  picture of the other look; the owner looked the same day: "text clears".
+- Seen in the game by the owner on 2026-12-09: the two rows ("two rows look good") and the
+  Forever bottom line. Not yet: junk selling ("can't test junk yet"), other characters' banks.
 - OWED at the next upload: the description (media\curseforge-description.html and the site)
   still says "Sort junk (coin, right of Sort)"; it needs "bars with the junk coin", junk
   selling, other characters' banks, the two rows. Changelog from 0.10.10 on.
