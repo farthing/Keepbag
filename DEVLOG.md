@@ -31,10 +31,9 @@ NOT yet seen in the game, in the order worth testing:
    beside the Bank button shows it.
 
 Open with the owner:
-- "I am on v010.14, that does not seem correct?" I answered that 0.10.14 was what was
-  installed and asked what looked wrong (too many versions in one evening, or 0.10.10
-  following 0.10.9 where the Game Portal's scheme would roll to 0.11.0). **No answer yet.**
-  Do not change the numbering until they say.
+- (Closed: the owner asked about being on 0.10.14, then: "forget about my calling out
+  version numbers. it doesn't matter". The numbering stays as it is.)
+- A page for the owner with this list: `D:\Profile\Desktop\Keepbag - tomorrow.html`.
 - The owner is removing their old junk-selling addon themselves (addons go through the
   CurseForge app; I never install or remove other people's addons).
 
