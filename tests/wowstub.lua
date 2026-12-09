@@ -513,7 +513,7 @@ function C_Container.GetContainerItemInfo(bag, slot)
     if not content then return nil end
     return {
         itemID = content.id, stackCount = content.count, quality = content.quality,
-        hyperlink = content.link, iconFileID = 100 + content.id, isLocked = false,
+        hyperlink = content.link, iconFileID = 100 + content.id, isLocked = content.locked or false,
         hasNoValue = content.noValue or false,
     }
 end
@@ -727,9 +727,56 @@ function C_Container.SortBank(bankType)
     Stub.calls.SortBank = (Stub.calls.SortBank or 0) + 1
     Stub.sortedBankType = bankType
 end
+-- Picking an item up and putting it down. Always noted (Stub.calls.Pickup). With
+-- Stub.realMoves on it also works as the game's: the first call takes the stack in hand (its
+-- slot marked as moving), the second on another slot puts it there. Both slots stay marked
+-- until the server answers, Stub.moveDelay seconds later (0.2 when not set); only then do the
+-- bags change: an empty slot takes the stack, another item changes places with it, and a
+-- stack of the same item takes what it has room for (Stub.items[id].stack, 20 when not set;
+-- a full one changes places). Stub.refuseMoves: the server answers and nothing has moved.
 function C_Container.PickupContainerItem(bag, slot)
     Stub.calls.Pickup = Stub.calls.Pickup or {}
     table.insert(Stub.calls.Pickup, bag .. ":" .. slot)
+    if not Stub.realMoves then return end
+    local list = Stub.bags[bag]
+    if not list or slot < 1 or slot > (list.size or 0) then return end
+    local there = list[slot]
+    local held = Stub.cursorItem
+    if not held then
+        if not there or there.locked then return end
+        there.locked = true
+        Stub.cursorItem = { bag = bag, slot = slot }
+        Stub.cursorKind = "item"
+        return
+    end
+    if there and there.locked then return end -- (the game refuses: still in hand)
+    Stub.cursorItem, Stub.cursorKind = nil, nil
+    local from = Stub.bags[held.bag]
+    local moved = from[held.slot]
+    if held.bag == bag and held.slot == slot then
+        moved.locked = nil
+        return
+    end
+    if there then there.locked = true end
+    Stub.moves = (Stub.moves or 0) + 1
+    C_Timer.After(Stub.moveDelay or 0.2, function()
+        moved.locked = nil
+        if there then there.locked = nil end
+        if not Stub.refuseMoves then
+            local most = (Stub.items[moved.id] or {}).stack or 20
+            if there and there.id == moved.id and there.count < most then
+                local pour = math.min(moved.count, most - there.count)
+                there.count = there.count + pour
+                moved.count = moved.count - pour
+                if moved.count == 0 then from[held.slot] = nil end
+            else
+                from[held.slot], list[slot] = there, moved
+            end
+        end
+        Stub.fire("ITEM_LOCK_CHANGED", bag, slot)
+        Stub.fire("BAG_UPDATE", bag)
+        Stub.fire("BAG_UPDATE_DELAYED")
+    end)
 end
 function Stub.openBank()
     Stub.atBank = true
@@ -832,7 +879,14 @@ function DropCursorMoney() Stub.cursorKind, Stub.cursorAmount = nil, nil end
 function CanWithdrawGuildBankMoney() return true end
 function GetGuildBankWithdrawMoney() return 10000 end
 function GetCursorInfo() return Stub.cursorKind, Stub.cursorAmount end
-function ClearCursor() Stub.cursorKind, Stub.cursorAmount, Stub.cursorItem = nil, nil, nil end
+function ClearCursor()
+    -- (a stack in hand goes back to its slot)
+    local held = Stub.cursorItem
+    if type(held) == "table" and Stub.bags[held.bag] and Stub.bags[held.bag][held.slot] then
+        Stub.bags[held.bag][held.slot].locked = nil
+    end
+    Stub.cursorKind, Stub.cursorAmount, Stub.cursorItem = nil, nil, nil
+end
 function HandleModifiedItemClick() return false end
 -- A right click moves the item to the bags; a left click picks it up
 -- (and moves it: into the first free bag slot, as the game's own right click)

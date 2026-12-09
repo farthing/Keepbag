@@ -31,6 +31,8 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   in the tab shown to your bags, or from your bags into the tab (a stack every half second:
   the guild bank refuses faster moves).
 - **Sort** with one click: the game's own Clean Up Bags, which really moves the items.
+- **Sort only the junk** by value (a trial): the junk changes places among the slots it
+  already holds, cheapest stack first; click again for the most valuable first.
 - **Pin** an item to its own cell. It is always shown there, wherever it really is, and the
   other slots flow round it in bag order. While you have none of it, the cell stays free and
   shows the item faded, so the spot is kept for it.
@@ -97,6 +99,7 @@ feature"). That is the one place for them.
 | Button | What it does |
 |---|---|
 | Sort (bars) | Cleans up the bags (the game's own sort). |
+| Sort junk (bars with a coin) | Sorts only the junk, by what a vendor pays for each stack, within the slots junk already holds. First click: cheapest first. Next click: most valuable first. |
 | Pin (padlock) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
 | Protect (shield) | While on: click items to protect them or take the protection off. |
 | Junk (coin) | While on: click items to mark them as junk or take the mark off. |
@@ -110,7 +113,7 @@ Click the button again to go back to normal.
 
 Marks (the game's own pictures): shield = protected, coins = junk, padlock = pinned.
 
-Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb options`,
+Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb options`,
 `/kb gold` (the gold-per-hour window; `/kb gold reset` starts the session again), `/kb bank` (your
 bank, anywhere: as last seen away from a banker), `/kb guild` (your guild bank, likewise), `/kb minimap`,
 `/kb columns N`. For tracking down stalls when bags open: `/kb hitch` (records

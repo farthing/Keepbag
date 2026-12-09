@@ -2,6 +2,44 @@
 
 ## RESUME HERE
 
+**0.10.9 (2026-12-09): the junk sort, a TRIAL. NOT on CurseForge (the site has 0.10.8); not
+seen in the game: offline tests only.** The owner: "i want a second button for sorting, which
+sorts only junk by value, click once it sorts ascending, click again decending", then "just
+for testing at this point". So it may change or go; nothing else leans on it.
+- *What it does.* A second button right of Sort (bars with a coin, Media\SortJunk.tga from
+  tools\make_art.py), the bags' window only. Only junk moves, and only into slots junk already
+  holds: the junk stacks change places among themselves until, read in bag order, they run
+  cheapest first (first click) or most valuable first (next click; it alternates for the
+  session, not saved). `/kb sortjunk` is the same click. The tooltip names what this click and
+  the next will do.
+- *Decisions that were mine, not asked:* "value" = what a vendor pays for the whole stack
+  (price of one x count), because the use I guessed is "which junk is worth least to throw
+  out"; a price the game doesn't know counts as 0. Junk = Keepbag's own junk (greys that sell,
+  plus what the owner marked, less the greys they kept). Left alone: items pinned in the
+  bags' window, hidden bags. Junk in a special bag is sorted within that bag only.
+- *Why it really moves items.* The window shows bag order since 0.5.0 and a display-only order
+  is not to come back, so JunkSort.lua swaps slots with C_Container.PickupContainerItem (once
+  on each slot, as a drag by hand; in the Forever API list, not protected). JunkSort.Plan is
+  pure logic: sorted order, then selection-style swaps, a stack that already stands where one
+  like it (same item, same worth) belongs is not moved. The runner (Step, every 0.1 s) reads
+  the bags afresh each pass, waits while any junk is marked as moving, does every swap of the
+  plan whose two slots no earlier swap touches, and stops with a line in chat when: the
+  player holds something on the cursor (never picks up then), the game doesn't answer (5 s),
+  the same swaps are still wanted a second later, or the bags keep changing.
+- *Known, on purpose:* the game pours a stack dropped on a part stack of the SAME item into
+  it. Two part stacks of one junk item that have to change places become one fuller stack and
+  the rest. Nothing is lost and the sort still ends (tested), but stacks can merge.
+- *Not known until seen in the game:* that a swap of a part stack with a FULL stack of the
+  same item changes their places (the stand-in game says so; if the real one refuses, the
+  sort stops after a second with "the game wouldn't move an item"); how it feels with lag;
+  whether anything complains in combat or at a vendor (moving bag items by hand works in
+  both).
+- Tests: new test_junk_sort.lua (38 checks); the stand-in game can now really move items
+  (`Stub.realMoves`: pick up, put down, the server's answer a moment later, pouring, refusing).
+  To see in the game: /reload, open the bags, click the new button (junk goes cheapest
+  first, nothing else moves), click again (most valuable first). Then read the error
+  catcher's saved file for anything of Keepbag's.
+
 **0.10.8 (2026-12-09): a left click on the money shows or hides the gold-per-hour window.
 ON CurseForge since the same day (PUBLISHING.md, "0.10.8"), after the owner tried it in the
 game: "works well, send to curse".** That was said of the click; 0.10.7's shade fix went up

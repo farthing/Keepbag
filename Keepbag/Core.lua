@@ -33,6 +33,7 @@ end)
 local HELP = {
     "/kb  opens or closes the bag window",
     "/kb sort  cleans up the bags (the game's own sort)",
+    "/kb sortjunk  sorts only the junk, by what a vendor pays (cheapest first, then most valuable first)",
     "/kb gold  shows or hides the gold-per-hour window (/kb gold reset starts it again)",
     "/kb bank  shows or hides your bank (anywhere: as you last saw it)",
     "/kb guild  shows or hides your guild bank (anywhere: each tab as you last saw it)",
@@ -494,6 +495,9 @@ SlashCmdList.KEEPBAG = function(message)
         ns.Window.Toggle()
     elseif command == "sort" then
         ns.Window.Sort()
+        ns.Window.Show()
+    elseif command == "sortjunk" then
+        ns.JunkSort.Click()
         ns.Window.Show()
     elseif command == "bank" then
         ns.BankWindow.Toggle()

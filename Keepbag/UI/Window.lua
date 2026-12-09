@@ -3,7 +3,7 @@
 --
 --   [bag][bag][bag][bag][bag][reagent][keys]       (the bag bar: click a bag to hide or show it)
 --   [Keepbag v0.2.0]                                     [Search    ] [x]
---   [Sort] [Pin] [Protect] [Junk]                                 [Options]
+--   [Sort] [Sort junk] [Pin] [Protect] [Junk]                     [Options]
 --   [cells ... (the mouse wheel scrolls when there are more rows than shown)]
 --   38/80 free                         (what a mode does)          12g 3s :
 --
@@ -1514,6 +1514,28 @@ local function Create()
     end
     modeButtons = {}
     local previous = sort:IsShown() and sort or nil
+    -- The junk sort (0.10.9, a trial; the bags only): JunkSort.lua
+    if spec.where ~= "bank" and spec.where ~= "guild" and ns.JunkSort then
+        local junkSort
+        local function Tip()
+            local up = ns.JunkSort.Next() == "up"
+            junkSort.tooltip = "Sort junk by value\nMoves only the junk in your bags, into the slots junk already holds, by what a vendor pays for each stack. This click: "
+                .. (up and "cheapest first" or "most valuable first") .. ". The next: "
+                .. (up and "most valuable first" or "cheapest first") .. "."
+        end
+        junkSort = W.Button(header, "", 30, 22, function(self)
+            ns.JunkSort.Click()
+            Tip()
+            -- (the tooltip on show names the next click)
+            local enter = self:IsMouseOver() and self:GetScript("OnEnter")
+            if enter then enter(self) end
+        end)
+        junkSort:SetPoint("LEFT", sort, "RIGHT", 4, 0)
+        Glyph(junkSort, MEDIA .. "SortJunk")
+        Tip()
+        Window.junkSortButton = junkSort -- (for the tests)
+        previous = junkSort
+    end
     for _, entry in ipairs({ { "pin", "Pin", "pinned" }, { "protect", "Protect", "protected" }, { "junk", "Junk", "junk" } }) do
         local key, name, mark = entry[1], entry[2], entry[3]
         local button = W.Toggle(header, "", 30, function() Window.SetMode(key) end)
