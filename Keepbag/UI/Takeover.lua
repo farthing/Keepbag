@@ -259,6 +259,7 @@ local PANELS = {
         popups = { "GUILDBANK_WITHDRAW", "GUILDBANK_DEPOSIT", "CONFIRM_BUY_GUILDBANK_TAB" },
         split = true, -- (a stack being split in the guild bank)
         openBags = true,
+        settle = true, -- (the game shades the bags by this frame being shown: see Settle)
     },
 }
 
@@ -311,6 +312,8 @@ local function PanelHidden(panel)
     if not entry then return end
     if PanelOn(entry) then entry.window().Hide() end
     HandBack(panel)
+    -- The game's frame is hidden now, and with it what the game shades in the bags (0.10.15)
+    ns.Fire("CONTEXT")
 end
 
 -- A window's own close (its x, Escape): the visit ends, as when the game's is closed
@@ -324,11 +327,50 @@ function Takeover.GuildClosed()
     if PanelOn(entry) and entry.here() then entry.close() end
 end
 
+-- After a visit the game's own frame has to be hidden for real (0.10.15). The game shades the
+-- bag items a guild bank won't take for as long as `GuildBankFrame:IsShown()`
+-- (ItemButtonUtil.GetItemContext), and the buttons ask only when told. 0.10.7 drew the bags
+-- once, a frame after the visit ended, taking it that the game had hidden its frame by then.
+-- The owner, on 0.10.14: "walked away from bank, left bags open. soulbound is still faded".
+-- So the frame is watched instead: SETTLE_STEP seconds apart, up to SETTLE_TRIES times, and
+-- when it is hidden the bags are told to ask again (CONTEXT). If the game never hides it,
+-- Keepbag does, the game's way, so nothing is left thinking a guild bank is open.
+-- What happened is noted for the next look at the saved data: KeepbagDB.lastVisitEnd.
+local SETTLE_STEP, SETTLE_TRIES = 0.1, 20
+
+local function Settle(name, tries, started)
+    local panel, entry = _G[name], PANELS[name]
+    if not panel or not entry or entry.here() then return end -- (gone, or a new visit is on)
+    local how
+    if not panel:IsShown() then
+        how = "game"
+    elseif tries > 0 then
+        C_Timer.After(SETTLE_STEP, function() Settle(name, tries - 1, started) end)
+        return
+    else
+        if type(HideUIPanel) == "function" and not (InCombatLockdown and InCombatLockdown()) then
+            pcall(HideUIPanel, panel)
+        end
+        if panel:IsShown() then pcall(panel.Hide, panel) end
+        how = "keepbag"
+    end
+    HandBack(panel)
+    if ns.db then
+        ns.db.lastVisitEnd = { frame = name, hiddenBy = how, looks = SETTLE_TRIES - tries,
+            seconds = GetTime and started and (GetTime() - started) or nil, at = time and time() or nil }
+    end
+    ns.Fire("CONTEXT")
+end
+
 -- The visit is over: the bags opened with it close again, and Keepbag's window
 local function VisitOver(name)
     local entry = PANELS[name]
     -- (a moment later: the game hides its frame on the same event, before or after Keepbag hears it)
     C_Timer.After(0, function() HandBack(_G[name]) end)
+    if entry and entry.settle and PanelOn(entry) then
+        local started = GetTime and GetTime() or nil
+        C_Timer.After(0, function() Settle(name, SETTLE_TRIES, started) end)
+    end
     if not PanelOn(entry) then return end
     if _G[name] then Close(_G[name]) end
     local window = entry.window()

@@ -2,6 +2,29 @@
 
 ## RESUME HERE
 
+**0.10.15 (2026-12-09): the guild bank's shade on the bags, again. NOT on CurseForge; not
+seen in the game: offline tests only.** The owner, on 0.10.14: "just had gbank open,
+soulbound was faded out. walked away from bank, left bags open. soulbound is still faded".
+So 0.10.7's fix (never confirmed in the game) does not hold.
+- *What the game does (Forever branch, read again).* The shade is
+  `ItemButtonUtil.GetItemContext()`: GuildBankDepositing for as long as
+  `GuildBankFrame:IsShown()`. The game hides that frame itself when the visit ends
+  (PLAYER_INTERACTION_MANAGER_FRAME_HIDE -> HideGuildBankFrame -> HideUIPanel), and every
+  path through the panel manager does hide it. The buttons ask only when told.
+- *What 0.10.7 took for granted.* One redraw of the bags a frame after GUILDBANKFRAME_CLOSED,
+  on the belief that the game's frame is hidden by then. If it is hidden later (or not at
+  all), that one redraw sees the guild bank as still open and nothing asks again.
+  **Which of the two happens in the game is not known**: I could not see it from here.
+- *0.10.15.* `Settle` in UI\Takeover.lua watches the game's frame after a guild bank visit
+  (every 0.1 s, up to 2 s). When it is hidden, CONTEXT goes out and every bag button shown
+  asks the game for its shade again (Window.lua; also sent from the HideUIPanel hook). If
+  the game never hides it, Keepbag does (HideUIPanel out of combat, else Hide).
+  **`KeepbagDB.lastVisitEnd`** = { frame, hiddenBy = "game" or "keepbag", looks, seconds, at }
+  says what happened at the last visit's end: READ IT in the saved variables after the
+  owner's next guild bank visit to learn the cause, then take the note out again.
+- Tests: test_context_shade.lua, 12 more (the frame hidden late; never hidden; a new visit
+  begun meanwhile). The stub has `Stub.guildHideDelay` and `Stub.guildNeverHides`.
+
 **OWED once the owner has seen junk selling work (2026-12-09): the description gets junk
 selling, and says clearly to turn off every other junk seller.** The owner: "if this works
 as intended, the description should clearly mention, disabling/removing all other junk
@@ -1232,6 +1255,7 @@ by it and bought back by Keepbag; better to also keep such an item in JunkSeller
 
 ## Log
 
+- 2026-12-09: 0.10.15: the guild bank's shade on the bags is cleared when the game's frame is really hidden (0.10.7's single redraw did not hold in the game).
 - 2026-12-09: 0.10.14: optional rule "gear I have outgrown is junk" (soulbound, under 3/4 of the worn item's level).
 - 2026-12-09: 0.10.13: the seller never sells quest, refundable or equipment-set items, 12 stacks a sale, cheapest first; optional rule "gear I can't use is junk".
 - 2026-12-09: 0.10.12: sells junk (option + /kb selljunk), other characters' banks (account-wide copies, list beside Bank), two button rows, Forever bottom line lifted.

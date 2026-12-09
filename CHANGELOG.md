@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.15
+
+- Fixed: after a visit to the guild bank with the bags left open, soulbound items stayed
+  dark (the game's shade over what a guild bank won't take). 0.10.7 was meant to clear it and
+  did not always. The shade now goes when the game's own guild bank frame has really closed.
+
 ## 0.10.14
 
 - New: Options > General > Junk > "Gear I have outgrown is junk" (off until you switch it

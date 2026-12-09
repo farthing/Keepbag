@@ -1934,6 +1934,16 @@ if spec.where == "bags" then
     ns.On("BANK", VisitOver)
     ns.On("GUILD", VisitOver)
 end
+-- What the game shades in the bags may have changed (a bank's or guild bank's own frame was
+-- hidden: UI\Takeover.lua): every button shown asks the game again. Only the shade: nothing
+-- else is drawn, so this can come at any time, in combat too.
+ns.On("CONTEXT", function()
+    if not frame or not frame:IsShown() then return end
+    for _, slot in ipairs(slots) do
+        local button = buttons[slot.key]
+        if button and not button.plain then Call(button, "UpdateItemContextMatching") end
+    end
+end)
 ns.On("LOCKS", Window.Soon)
 ns.On("MARKS", Window.Soon)
 ns.On("SETTINGS", function()

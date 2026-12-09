@@ -64,6 +64,59 @@ function T.run(ns)
     Stub.advance(0)
     slots = Asked()
     check(slots == 0, "other guild bank news leaves the bags alone: " .. slots)
+
+    -- 0.10.15: the shade follows the game's own guild bank frame being hidden, whenever that is.
+    -- (Seen in the game on 0.10.14: soulbound items still dark after walking away.)
+    Stub.guildName = "Testers"
+    Stub.guildTabs = { { name = "One", viewable = true, items = {} } }
+    Stub.guildTab = 1
+    local function Visit()
+        Stub.openGuild()
+        Stub.advance(1)
+        check(ns.Bags.AtGuild() and GuildBankFrame:IsShown(), "(at the guild bank, the game's frame shown out of sight)")
+        if not Window.IsShown() then Window.Show() end
+        Stub.advance(0)
+    end
+
+    -- The game hides its frame half a second after the visit ends
+    Visit()
+    Stub.guildHideDelay = 0.5
+    Stub.closeGuild()
+    Stub.advance(0.2)
+    check(GuildBankFrame:IsShown(), "(the game's frame is still shown a moment after the visit)")
+    Stub.contextChecks = nil
+    Stub.advance(0.6)
+    check(not GuildBankFrame:IsShown(), "(the game has hidden it)")
+    slots = Asked()
+    check(slots == 8, "the game's frame hidden late: every slot asks again then: " .. slots .. " of 8")
+    check(ns.db.lastVisitEnd and ns.db.lastVisitEnd.hiddenBy == "game", "noted: the game hid it")
+    Stub.guildHideDelay = nil
+
+    -- The game never hides its frame: Keepbag does, and the slots ask again
+    Visit()
+    Stub.guildNeverHides = true
+    Stub.closeGuild()
+    Stub.advance(1)
+    check(GuildBankFrame:IsShown(), "(left shown by the game)")
+    Stub.contextChecks = nil
+    Stub.advance(2)
+    check(not GuildBankFrame:IsShown(), "a frame the game leaves shown is hidden by Keepbag")
+    slots = Asked()
+    check(slots == 8, "and every slot asks again: " .. slots .. " of 8")
+    check(ns.db.lastVisitEnd.hiddenBy == "keepbag", "noted: Keepbag hid it")
+    Stub.guildNeverHides = nil
+
+    -- A new visit begun meanwhile is left alone
+    Visit()
+    Stub.guildNeverHides = true
+    Stub.closeGuild()
+    Stub.advance(0.3)
+    Stub.guildNeverHides = nil
+    Stub.openGuild()
+    Stub.advance(3)
+    check(ns.Bags.AtGuild() and GuildBankFrame:IsShown(), "a visit begun while the last one settled is not cut short")
+    Stub.closeGuild()
+    Stub.advance(1)
 end
 
 return T

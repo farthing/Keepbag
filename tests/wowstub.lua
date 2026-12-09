@@ -971,11 +971,18 @@ function Stub.openGuild()
     Stub.fire("GUILDBANKFRAME_OPENED")
     ShowUIPanel(GuildBankFrame)
 end
+-- Stub.guildHideDelay: seconds the game takes to hide its own frame after the visit ends
+-- (nil: at once); Stub.guildNeverHides: the game leaves its frame shown
 function Stub.closeGuild()
     Stub.atGuild = false
     Stub.guildSent = {}
     Stub.fire("GUILDBANKFRAME_CLOSED")
-    HideUIPanel(GuildBankFrame)
+    if Stub.guildNeverHides then return end
+    if Stub.guildHideDelay then
+        C_Timer.After(Stub.guildHideDelay, function() HideUIPanel(GuildBankFrame) end)
+    else
+        HideUIPanel(GuildBankFrame)
+    end
 end
 
 function GetNumBuybackItems() return #Stub.buyback end
