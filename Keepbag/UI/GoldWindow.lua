@@ -84,7 +84,7 @@ end
 
 local function Create()
     frame = W.Panel("KeepbagGold", UIParent, WIDTH, HEIGHT, "window")
-    frame:SetFrameStrata("MEDIUM")
+    frame:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(frame)
     W.Movable(frame, Saved)
     Place(frame)
@@ -152,7 +152,7 @@ local function CreateMini()
     -- (in the Forever look a "window" is the game's framed window, with a title bar and an x
     -- of its own: two lines have no room for those, so there it is a plain panel, 0.10.3)
     local window = W.Panel(nil, UIParent, 160, 44, W.native and "panel" or "window")
-    window:SetFrameStrata("MEDIUM")
+    window:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(window)
     W.Movable(window, Saved)
     local time = W.Text(window, "GameFontHighlightSmall", "")

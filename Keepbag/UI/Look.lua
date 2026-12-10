@@ -1222,6 +1222,9 @@ end
 -- other windows"). The game's own bags are "toplevel" for this (ContainerFrame.xml): a click
 -- anywhere in such a window lifts it and everything in it above the rest of its strata, as
 -- one. W.Toplevel makes a window so; W.ToFront does the same lifting when it is shown.
+-- Since 0.10.22 every window is also in the game's own layer for bags and panels, so the
+-- lifting works between ours and the game's: whichever was clicked last is in front.
+W.WINDOW_STRATA = "MEDIUM" -- the layer of the game's own bags and panels; every window of ours is in it
 function W.Toplevel(frame)
     if frame.SetToplevel then frame:SetToplevel(true) end
 end

@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.21** now (one layer per window, below), Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.10.22** now (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -48,6 +48,23 @@ Owed at the next upload (only on the owner's word):
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
 
+**0.10.22 (2026-12-11): the windows are in the game's own layer. NOT on CurseForge; not
+seen in the game: offline tests only.** The owner, asked whether the bags should stay in
+HIGH or move to the game's layer: "I like how the game does it, so which ever window has
+'focus' comes to the front".
+- `W.WINDOW_STRATA = "MEDIUM"` (UI\Look.lua), used by the bags, bank and guild bank (were
+  HIGH), the options (were DIALOG) and the gold windows (were MEDIUM already). With
+  0.10.21's toplevel, a click on any of them or on a game window puts that one in front.
+  The options going to MEDIUM is my reading of "whichever window": they can now be behind
+  the bags after a click on the bags, as a game window would be.
+- **What follows from it, told to the owner**: another addon's window in a higher strata
+  (the Mastercraft panel is in HIGH, or it could not have mixed with the bags before) is
+  now always in front of Keepbag's, whole; no click on the bags brings them over it. That
+  is the other addon's choice of layer, not something Keepbag can settle.
+- To see in the game: the bags and the game's character or profession window, click each
+  in turn, each comes wholly to the front; the same with the bank; the options behind the
+  bags after a click on the bags and in front again after a click on them.
+
 **0.10.21 (2026-12-11): every window is one layer. NOT on CurseForge; not seen in the game:
 offline tests only.** The owner: "i think the layer the window and slots and buttons are
 drawn aren't all the same, it clashes with other windows, can we lay everything on the same
@@ -67,10 +84,8 @@ slots over the other panel's text.
   bags, bank, guild bank or options are shown, so the one opened last is in front, whole.
   Not in combat (the levels of a window holding the game's item buttons are left alone
   then; a click still lifts it, the game's own doing).
-- Not changed: the strata. The bag, bank and guild windows stay in HIGH, so they are always
-  over the game's own panels (MEDIUM), click or no click. The game's bags are MEDIUM; moving
-  Keepbag there would let a click on a game panel bring it over the bags. Put to the owner,
-  no answer when this was written.
+- Not changed in this version: the strata (HIGH for the bag, bank and guild windows, so
+  always over the game's own panels in MEDIUM). Put to the owner; changed in 0.10.22.
 - **To see in the game**: the bags over that other panel are wholly in front after opening
   or a click on them; a click on the other panel puts it wholly in front if that addon made
   it toplevel, and leaves it wholly behind if not; same for the bank. Then in combat: the

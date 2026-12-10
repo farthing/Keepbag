@@ -1530,7 +1530,11 @@ local function Create()
     -- A "window" for the look: its background follows the options' window opacity (or the
     -- Glass tint), and in the Forever look it is the game's own framed window
     frame = W.Panel(spec.name, UIParent, 400, 300, "window")
-    frame:SetFrameStrata("HIGH")
+    -- The game's own layer for bags and panels (ContainerFrameCombinedBags is MEDIUM and
+    -- toplevel), so the window clicked last is the one in front, a game window or this one
+    -- (0.10.22, the owner: "I like how the game does it, so which ever window has 'focus'
+    -- comes to the front"). It was HIGH until then: always over the game's windows.
+    frame:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(frame) -- (the window, its slots and its buttons as one among other windows)
     W.Movable(frame, HoldTopLeft)
     frame:Hide()

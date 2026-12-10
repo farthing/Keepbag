@@ -137,6 +137,8 @@ function Frame:EnableMouse(on) self.mouse = on and true or false end
 function Frame:GetFrameLevel() return self.level or 1 end
 function Frame:SetFrameLevel(level) self.level = level end
 -- (a toplevel frame is lifted whole above its strata by a click; Raise does it from code)
+function Frame:SetFrameStrata(strata) self.strata = strata end
+function Frame:GetFrameStrata() return self.strata end
 function Frame:SetToplevel(on) self.toplevel = on and true or false end
 function Frame:IsToplevel() return self.toplevel == true end
 function Frame:Raise() self.raised = (self.raised or 0) + 1 end

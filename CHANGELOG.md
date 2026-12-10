@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.22
+
+- Changed: Keepbag's windows are in the same layer as the game's own bags and windows now.
+  Whichever window you clicked last is in front, a Keepbag window or one of the game's.
+  Until now the bags, bank and guild bank always covered the game's windows, and the options
+  always covered everything.
+
 ## 0.10.21
 
 - Fixed: a Keepbag window over another addon's window could be drawn half in front and half

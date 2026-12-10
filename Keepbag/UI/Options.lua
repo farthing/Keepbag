@@ -443,7 +443,7 @@ end
 local function Create()
     window = W.Panel("KeepbagOptions", UIParent, WIDTH, HEIGHT, "window")
     window:SetPoint("CENTER")
-    window:SetFrameStrata("DIALOG")
+    window:SetFrameStrata(W.WINDOW_STRATA) -- (DIALOG until 0.10.22: always over everything)
     W.Toplevel(window)
     W.Movable(window)
     window:Hide()
