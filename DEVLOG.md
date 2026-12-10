@@ -48,6 +48,11 @@ Owed at the next upload (only on the owner's word):
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
 
+**Upload waits (2026-12-11).** The owner, after 0.10.22: "that's good, let us leave
+publishing to curse until a bit later, when more people are on". My reading: the layering
+suits them as seen in the game (they did not say which of the checks they ran); nothing goes
+to CurseForge until they say so. CurseForge still has 0.10.10; 0.10.11 to 0.10.22 wait.
+
 **0.10.22 (2026-12-11): the windows are in the game's own layer. NOT on CurseForge; not
 seen in the game: offline tests only.** The owner, asked whether the bags should stay in
 HIGH or move to the game's layer: "I like how the game does it, so which ever window has
