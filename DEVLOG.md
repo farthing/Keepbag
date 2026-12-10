@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.20** now, Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.10.21** now (one layer per window, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -47,6 +47,35 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.10.21 (2026-12-11): every window is one layer. NOT on CurseForge; not seen in the game:
+offline tests only.** The owner: "i think the layer the window and slots and buttons are
+drawn aren't all the same, it clashes with other windows, can we lay everything on the same
+layer when drawn? ... both bags and bank", and pointed at the bags dragged over another
+addon's panel (Mastercraft's tailoring guide). A capture of the game window showed it: the
+other panel's background and text over Keepbag's background, Keepbag's title, buttons and
+slots over the other panel's text.
+- *Cause.* Both windows are in strata HIGH. In one strata the game orders frames by frame
+  level alone, not window by window: Keepbag's window sat at a low level with its children
+  above it (slots at grid + 5, covers + 10, the sizing corner + 20), and the other addon's
+  panel had levels in between. Nothing ever lifted Keepbag's window as a whole.
+- *How the game's own bags do it.* `ContainerFrameCombinedBags` is `toplevel="true"`
+  (Mainline\ContainerFrame.xml, forever branch): a click anywhere in a toplevel frame lifts
+  it and all its children above the rest of its strata.
+- *0.10.21.* `W.Toplevel(frame)` (SetToplevel) on every window: bags, bank, guild bank
+  (Window.lua, Create), options, both gold windows. `W.ToFront(frame)` (Raise) when the
+  bags, bank, guild bank or options are shown, so the one opened last is in front, whole.
+  Not in combat (the levels of a window holding the game's item buttons are left alone
+  then; a click still lifts it, the game's own doing).
+- Not changed: the strata. The bag, bank and guild windows stay in HIGH, so they are always
+  over the game's own panels (MEDIUM), click or no click. The game's bags are MEDIUM; moving
+  Keepbag there would let a click on a game panel bring it over the bags. Put to the owner,
+  no answer when this was written.
+- **To see in the game**: the bags over that other panel are wholly in front after opening
+  or a click on them; a click on the other panel puts it wholly in front if that addon made
+  it toplevel, and leaves it wholly behind if not; same for the bank. Then in combat: the
+  bags still open, no "action blocked" message.
+- Tests: test_layers.lua (15); the stub has SetToplevel, IsToplevel, Raise.
 
 **0.10.20 (2026-12-11): the money buttons' arrows are white again. NOT on CurseForge; not
 seen in the game: offline tests only.** The owner, shown gold/red, green/red and no colour

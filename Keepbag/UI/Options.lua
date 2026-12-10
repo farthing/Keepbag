@@ -444,6 +444,7 @@ local function Create()
     window = W.Panel("KeepbagOptions", UIParent, WIDTH, HEIGHT, "window")
     window:SetPoint("CENTER")
     window:SetFrameStrata("DIALOG")
+    W.Toplevel(window)
     W.Movable(window)
     window:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "KeepbagOptions") end
@@ -500,6 +501,7 @@ function Options.Show(page)
     if not window then Create() end
     if page then current = page end
     window:Show()
+    W.ToFront(window)
     Options.Sync()
 end
 

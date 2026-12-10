@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.21
+
+- Fixed: a Keepbag window over another addon's window could be drawn half in front and half
+  behind, its slots and buttons over the other window and its background under it. Each
+  Keepbag window (bags, bank, guild bank, options, gold per hour) is one piece now: it comes
+  to the front whole when you open it or click anywhere in it, as the game's own bags do.
+
 ## 0.10.20
 
 - Changed: the guild bank's Deposit and Withdraw arrows are white again (0.10.19 had them

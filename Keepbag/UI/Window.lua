@@ -1531,6 +1531,7 @@ local function Create()
     -- Glass tint), and in the Forever look it is the game's own framed window
     frame = W.Panel(spec.name, UIParent, 400, 300, "window")
     frame:SetFrameStrata("HIGH")
+    W.Toplevel(frame) -- (the window, its slots and its buttons as one among other windows)
     W.Movable(frame, HoldTopLeft)
     frame:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, spec.name) end
@@ -1920,6 +1921,7 @@ function Window.Show()
     if frame:IsShown() then return end
     Window.ApplyScale()
     frame:Show()
+    W.ToFront(frame) -- (opened last, in front: whole, not its slots alone)
 end
 
 function Window.Hide()

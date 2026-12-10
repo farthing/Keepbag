@@ -1214,3 +1214,22 @@ function W.Movable(frame, moved)
     end)
 end
 
+-- A window in one piece among other windows (0.10.21). In one strata the game stacks frames
+-- by their frame level, not window by window: a window made at a low level with its slots and
+-- buttons a few levels up lets another addon's window in between, its background over ours
+-- and our slots over its text (the owner, with the bags dragged over another addon's panel:
+-- "the layer the window and slots and buttons are drawn aren't all the same, it clashes with
+-- other windows"). The game's own bags are "toplevel" for this (ContainerFrame.xml): a click
+-- anywhere in such a window lifts it and everything in it above the rest of its strata, as
+-- one. W.Toplevel makes a window so; W.ToFront does the same lifting when it is shown.
+function W.Toplevel(frame)
+    if frame.SetToplevel then frame:SetToplevel(true) end
+end
+
+-- (Not in combat: a window holding the game's item buttons may not have its levels changed
+-- then. A click still lifts it: that is the game's doing, not ours.)
+function W.ToFront(frame)
+    if not frame.Raise or (InCombatLockdown and InCombatLockdown()) then return end
+    frame:Raise()
+end
+
