@@ -10,9 +10,10 @@
               the lower right free for the junk coin (the game's own picture, put there in
               the game by UI\\Window.lua)
   Arrow.tga   the bag bar's fold arrow: a chevron pointing down, white with a black outline
-  MoneyArrow.tga  the guild bank's Deposit and Withdraw buttons: an arrow with a shaft,
-              pointing up (deposit); the game draws it upside down for withdraw
               (turned upside down in the game for "up")
+  MoneyArrow.tga  the guild bank's Deposit and Withdraw buttons: an arrow pointing up
+              (deposit) whose shaft breaks into three lines, each thinner than the last;
+              the game draws it upside down for withdraw
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
   Icon.tga    the addon (64x64): the addon list, the minimap button, the addon menu
 
@@ -185,16 +186,38 @@ def arrow():
     return shade
 
 
-def money_arrow():
-    # an arrow with a shaft, pointing up: not the chevron, which already means "fold"
-    points = [(0.50, 0.14), (0.82, 0.50), (0.63, 0.50), (0.63, 0.88), (0.37, 0.88), (0.37, 0.50), (0.18, 0.50)]
-    outer = [(0.50, 0.035), (0.975, 0.57), (0.70, 0.57), (0.70, 0.95), (0.30, 0.95), (0.30, 0.57), (0.025, 0.57)]
+def money_arrow(taper=False):
+    """An arrow pointing up whose shaft trails away: the head with a piece of shaft on it,
+    then three lines with a space before each, every one thinner than the one before (the
+    owner's drawing, 0.10.18: "from the arrow head a piece of the shaft, then a thin piece, a
+    space and a thinner ..., and a space and a thinner even still line"). White, with a black
+    outline that also fills the spaces. taper: the lines get narrower as well (a variant shown
+    to the owner beside this one, not used in the game)."""
+    unit = 1 / 32  # drawn on the 32 x 32 grid
+    head = [(16 * unit, 2.2 * unit), (27 * unit, 13 * unit), (5 * unit, 13 * unit)]
+    # (top, bottom, half the width), in grid squares: the piece of shaft, then the three lines
+    pieces = [(13, 17, 5), (19, 22, 5), (24, 26, 5), (28, 29.3, 5)]
+    if taper:
+        pieces = [(13, 17, 5), (19, 22, 4), (24, 26, 3), (28, 29.3, 2)]
+    outline = 1.5 * unit
+
+    def solid(x, y):
+        if inside_polygon(x, y, head):
+            return True
+        for top, bottom, half in pieces:
+            if top * unit <= y <= bottom * unit and abs(x - 0.5) <= half * unit:
+                return True
+        return False
 
     def shade(x, y):
-        if inside_polygon(x, y, points):
+        if solid(x, y):
             return (1, 1, 1, 1)
-        if inside_polygon(x, y, outer):
-            return (0, 0, 0, 1)
+        # (the outline: anything within its width of the drawing, looked for all round)
+        for step in range(12):
+            angle = step * math.pi / 6
+            dx, dy = math.cos(angle) * outline, math.sin(angle) * outline
+            if solid(x + dx, y + dy) or solid(x + dx / 2, y + dy / 2):
+                return (0, 0, 0, 1)
         return (0, 0, 0, 0)
     return shade
 

@@ -117,15 +117,15 @@ function T.run(ns)
     Guild.moneyClick:Click("RightButton")
     eq(Stub.popup, "GUILDBANK_WITHDRAW", "a right click to withdraw")
 
-    -- 0.10.17: the same as two arrows under the money, at the guild bank: up to deposit, down
+    -- 0.10.18: the same as two buttons left of the money, at the guild bank: up to deposit, down
     -- to withdraw, each with its word as the tooltip
     local deposit, withdraw = Guild.depositButton, Guild.withdrawButton
     check(deposit and deposit:IsShown(), "a Deposit arrow at the guild bank")
     check(withdraw and withdraw:IsShown(), "and a Withdraw arrow")
     eq(deposit.tooltip, "Deposit", "its tooltip says Deposit")
     eq(withdraw.tooltip, "Withdraw", "its tooltip says Withdraw")
-    check(tostring(deposit.icon.texture):find("MoneyArrow", 1, true) ~= nil, "the arrow picture: " .. tostring(deposit.icon.texture))
-    local dc, wc = deposit.icon.texCoord or { 0, 1, 0, 1 }, withdraw.icon.texCoord
+    check(tostring(deposit.glyph.texture):find("MoneyArrow", 1, true) ~= nil, "the arrow picture: " .. tostring(deposit.glyph.texture))
+    local dc, wc = deposit.glyph.texCoord or { 0, 1, 0, 1 }, withdraw.glyph.texCoord
     check(dc[3] < dc[4], "Deposit's arrow points up, as drawn")
     check(wc and wc[3] > wc[4], "Withdraw's is upside down: pointing down")
     Stub.popup = nil

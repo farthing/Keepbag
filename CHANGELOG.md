@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.18
+
+- Changed: the guild bank's Deposit and Withdraw are two framed buttons left of the guild's
+  money now, each with an arrow whose shaft trails away in thinner lines: up puts money in,
+  down takes it out. (0.10.17 had two bare arrows under the money.)
+
 ## 0.10.17
 
 - Changed: the guild bank's Deposit and Withdraw buttons are two arrows under the guild's

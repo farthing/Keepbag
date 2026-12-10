@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.17** now, Deposit and Withdraw arrows in
+(2026-12-11: the dev copy in the game is **0.10.18** now, Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -47,6 +47,28 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.10.18 (2026-12-11): the guild bank's Deposit and Withdraw are framed buttons left of
+the money, the arrow redrawn. NOT on CurseForge; not seen in the game: offline tests only.**
+The owner, on 0.10.17's bare arrows under the money: "i don't think that is a clear enough
+indication, also i want the shaft to be a couple of lines spaced, thining. so from the arrow
+head a piece of the shaft, then a thin piece, a space and a thinner space, and a space and a
+thinner even still line. maybe place them next to the gold (to the left) and make them look
+like buttons as well".
+- Two `W.Button`s, 24 x 20, left of the guild window's money: Deposit, Withdraw, the money.
+  The arrow (16, `MONEY_ARROW`) is `button.glyph`; Withdraw's is turned over. The line in
+  the middle (the tab's status) ends at the Deposit button at the vault and at the money
+  away from it (`Window.MoneyButtons` anchors it each time). 0.10.17's raise of the guild
+  window's bottom line is gone: the line is where the bank's is again.
+- `Media\MoneyArrow.tga` redrawn (`money_arrow` in tools\make_art.py): the head with a piece
+  of shaft, then three lines with a space before each, 3, 2 and 1.3 squares thick of 32, all
+  as wide as the shaft. **My reading of "thinning": thinner, not narrower.** The other
+  reading (`money_arrow(taper=True)`, narrower too) was shown to the owner beside it on a
+  page; no answer when this was written. The black outline fills the spaces between.
+- The file is not new any more, but whether the game shows a changed picture after /reload
+  alone is not known: a full restart is the safe way.
+- To see in the game: the buttons clear the grid above and the window's edge below in every
+  look; the status line is not cut short by them on a narrow guild window.
 
 **0.10.17 (2026-12-11): the guild bank's Deposit and Withdraw are arrows under the money.
 NOT on CurseForge; not seen in the game: offline tests only.** The owner, on 0.10.16's word
