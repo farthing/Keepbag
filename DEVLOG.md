@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.19** now, Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.10.20** now, Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -48,6 +48,15 @@ Owed at the next upload (only on the owner's word):
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
 
+**0.10.20 (2026-12-11): the money buttons' arrows are white again. NOT on CurseForge; not
+seen in the game: offline tests only.** The owner, shown gold/red, green/red and no colour
+side by side on a page: "nah keep the white, it is cleaner". `MONEY_TINT` is gone; a
+Withdraw that can take nothing is only dimmed (0.45). **Settled: don't colour them.** The
+money buttons as they stand: two framed buttons left of the guild's money, white arrows
+(up Deposit, down Withdraw), the shaft trailing away in three thinner lines of one width,
+one-word tooltips. Still to see in the game: 0.10.18's list (they clear the grid and the
+edge, the status line is not cut short) and money really going in and out.
+
 **0.10.19 (2026-12-11): the money buttons' arrows are coloured. NOT on CurseForge; not seen
 in the game: offline tests only.** The owner, shown both arrows on a page: "I like A the
 most" (the lines thinner, the same width: settled, the narrower variant is out of
@@ -60,7 +69,7 @@ for in, and maybe um red? for out?"
   money). Red for out works as "money leaving", with two cautions: in the game full red says
   "you can't", and in this addon red already marks a tab not bought; hence the softer red,
   and grey rather than a dim red when nothing can be taken. Green in / red out and no colour
-  were shown beside it on a page; **the owner has not answered which.**
+  were shown beside it on a page; the owner chose no colour (0.10.20).
 - Tests: test_guild.lua (89 checks).
 
 **0.10.18 (2026-12-11): the guild bank's Deposit and Withdraw are framed buttons left of
