@@ -832,6 +832,51 @@ function Window.WithdrawNote()
     return " (" .. Window.MoneyText(left) .. " left today)"
 end
 
+-- Whether this character can take money from the guild bank now; if not, the reason as a
+-- second value. As the game's own Withdraw button decides it (Blizzard_GuildBankUI, Update and
+-- UpdateWithdrawMoney): the rank must allow it, and what is left today, never more than the
+-- bank holds, must not be nothing.
+function Window.CanWithdraw()
+    if not (CanWithdrawGuildBankMoney and CanWithdrawGuildBankMoney()) then
+        return false, "Your guild rank can't take money from the guild bank."
+    end
+    local kept = Bags.GuildMoney()
+    if kept == 0 then return false, "The guild bank holds no money." end
+    local left = GetGuildBankWithdrawMoney and GetGuildBankWithdrawMoney()
+    if left == 0 then return false, "You have taken all the money you may today." end
+    return true
+end
+
+-- The game's own question to put money in ("GUILDBANK_DEPOSIT") or take it out
+-- ("GUILDBANK_WITHDRAW"), as its two buttons ask it: the other question goes, and a second
+-- click takes this one away again. Only at the guild bank.
+function Window.AskGuildMoney(which)
+    if not Bags.AtGuild() or not StaticPopup_Show then return end
+    if which == "GUILDBANK_WITHDRAW" and not Window.CanWithdraw() then return end
+    local other = which == "GUILDBANK_WITHDRAW" and "GUILDBANK_DEPOSIT" or "GUILDBANK_WITHDRAW"
+    if StaticPopup_Hide then StaticPopup_Hide(other) end
+    if StaticPopup_Visible and StaticPopup_Hide and StaticPopup_Visible(which) then
+        StaticPopup_Hide(which)
+    else
+        StaticPopup_Show(which)
+    end
+end
+
+-- The guild bank window's Deposit and Withdraw buttons: there at the guild bank only (the copy
+-- seen elsewhere has nothing to put in or take out), Withdraw dimmed when nothing can be taken,
+-- its tooltip saying why
+function Window.MoneyButtons()
+    local deposit, withdraw = Window.depositButton, Window.withdrawButton
+    if not deposit then return end
+    local at = Bags.AtGuild() and true or false
+    deposit:SetShown(at)
+    withdraw:SetShown(at)
+    if not at then return end
+    local can, why = Window.CanWithdraw()
+    withdraw:SetAlpha(can and 1 or 0.45)
+    withdraw.tooltip = "Withdraw\n" .. (can and ("Take money out of the guild bank" .. Window.WithdrawNote() .. ".") or why)
+end
+
 -- When the bank's copy was made, "today 14:05" or "3 Dec 14:05"
 local function Seen(stamp)
     if not stamp or stamp == 0 or not date then return "never" end
@@ -870,6 +915,7 @@ local function Footer()
         local kept
         if spec.where == "guild" then kept = Bags.GuildMoney() else kept = Bags.BankMoney() end
         money:SetText(kept and Window.MoneyText(kept) or "")
+        if spec.where == "guild" then Window.MoneyButtons() end
     end
     local status = ""
     if spec.where == "guild" then
@@ -1642,6 +1688,22 @@ local function Create()
     Glyph(options, COG)
     options.tooltip = "Options"
 
+    -- The guild bank's money, as two buttons with their words, left of the cog (0.10.16). The
+    -- owner, at the guild bank: "i do not see the withdraw gold button". There was none: only
+    -- clicks on the money line at the bottom did it (left to deposit, right to withdraw), and
+    -- nothing on screen said so short of that line's tooltip. The clicks stay; the buttons
+    -- ask the same questions of the game. Window.MoneyButtons shows them at the guild bank.
+    if spec.where == "guild" then
+        local withdraw = W.Button(header, "Withdraw", 68, 22, function() Window.AskGuildMoney("GUILDBANK_WITHDRAW") end)
+        withdraw:SetPoint("RIGHT", options, "LEFT", -4, 0)
+        local deposit = W.Button(header, "Deposit", 60, 22, function() Window.AskGuildMoney("GUILDBANK_DEPOSIT") end)
+        deposit:SetPoint("RIGHT", withdraw, "LEFT", -4, 0)
+        deposit.tooltip = "Deposit\nPut money into the guild bank."
+        withdraw:Hide()
+        deposit:Hide()
+        Window.depositButton, Window.withdrawButton = deposit, withdraw
+    end
+
     -- The bag bar's fold arrow: down folds it away, up brings it back
     fold = W.IconButton(header, MEDIA .. "Arrow", 14, function()
         ns.settings[spec.bar] = not ns.settings[spec.bar]
@@ -1699,12 +1761,7 @@ local function Create()
         moneyClick:SetPoint("BOTTOMRIGHT", money, "BOTTOMRIGHT", 4, -4)
         moneyClick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         moneyClick:SetScript("OnClick", function(_, mouse)
-            if not Bags.AtGuild() or not StaticPopup_Show then return end
-            if mouse == "RightButton" then
-                if CanWithdrawGuildBankMoney and CanWithdrawGuildBankMoney() then StaticPopup_Show("GUILDBANK_WITHDRAW") end
-            else
-                StaticPopup_Show("GUILDBANK_DEPOSIT")
-            end
+            Window.AskGuildMoney(mouse == "RightButton" and "GUILDBANK_WITHDRAW" or "GUILDBANK_DEPOSIT")
         end)
         moneyClick:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -1712,7 +1769,7 @@ local function Create()
             local accent = W.COLORS.accent
             if Bags.AtGuild() then
                 GameTooltip:AddLine("Left-click to deposit money", accent[1], accent[2], accent[3])
-                if CanWithdrawGuildBankMoney and CanWithdrawGuildBankMoney() then
+                if Window.CanWithdraw() then
                     GameTooltip:AddLine("Right-click to withdraw" .. Window.WithdrawNote(),
                         accent[1], accent[2], accent[3])
                 end

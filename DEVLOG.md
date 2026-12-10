@@ -7,6 +7,8 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
+(2026-12-11: the dev copy in the game is **0.10.16** now, Deposit and Withdraw buttons in
+the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
 - 0.10.11 the junk sort's button (bars with the coin): "that is better".
@@ -45,6 +47,27 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.10.16 (2026-12-11): Deposit and Withdraw buttons in the guild bank window. NOT on
+CurseForge; not seen in the game: offline tests only.** The owner, at the guild bank on
+0.10.15: "i do not see the withdraw gold button". A capture of the game window showed why:
+there was none. Since 0.10.0 the guild's money was only a line at the bottom right, with a
+left click to deposit and a right click to withdraw, told by that line's tooltip alone.
+- `Window.depositButton` / `Window.withdrawButton` (UI\Window.lua, guild window only): two
+  word buttons left of the cog. `Window.MoneyButtons` (from Footer) shows them at the guild
+  bank and hides them on the copy seen elsewhere. `Window.AskGuildMoney` asks the game's own
+  question as its two buttons do (the other question goes; a second click takes it away).
+- `Window.CanWithdraw` follows the game's Withdraw button (Blizzard_GuildBankUI, Update and
+  UpdateWithdrawMoney): the rank allows it, the bank holds money, today's allowance is not
+  nothing. If not, the button is dimmed (0.45), does nothing, and its tooltip says which.
+  The right click on the money goes by the same rule now (it only asked the rank before).
+- The clicks on the money line stay. Words, not pictures, on purpose: my choice, since the
+  owner looked for a button and no picture says "withdraw" (the header's other buttons are
+  pictures; the owner may want these to match).
+- **To see in the game**: both buttons at the vault, the game's own money question from
+  each, money really going in and out (never confirmed in the game by either way, the right
+  click included), no buttons when the guild bank is opened away from the vault.
+- Tests: test_guild.lua, 22 more.
 
 **0.10.15 (2026-12-09): the guild bank's shade on the bags, again. NOT on CurseForge; not
 seen in the game: offline tests only.** The owner, on 0.10.14: "just had gbank open,

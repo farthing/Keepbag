@@ -117,6 +117,48 @@ function T.run(ns)
     Guild.moneyClick:Click("RightButton")
     eq(Stub.popup, "GUILDBANK_WITHDRAW", "a right click to withdraw")
 
+    -- 0.10.16: the same as two buttons with their words, at the guild bank
+    local deposit, withdraw = Guild.depositButton, Guild.withdrawButton
+    check(deposit and deposit:IsShown(), "a Deposit button at the guild bank")
+    check(withdraw and withdraw:IsShown(), "and a Withdraw button")
+    eq(deposit:GetText(), "Deposit", "it says Deposit")
+    eq(withdraw:GetText(), "Withdraw", "it says Withdraw")
+    Stub.popup = nil
+    deposit:Click("LeftButton")
+    eq(Stub.popup, "GUILDBANK_DEPOSIT", "Deposit asks the game's question")
+    eq(Stub.popupsHidden[#Stub.popupsHidden], "GUILDBANK_WITHDRAW", "and takes the other question away")
+    withdraw:Click("LeftButton")
+    eq(Stub.popup, "GUILDBANK_WITHDRAW", "Withdraw asks the game's question")
+    eq(Stub.popupsHidden[#Stub.popupsHidden], "GUILDBANK_DEPOSIT", "and takes the other question away")
+    eq(withdraw.alpha, 1, "Withdraw is not dimmed when money can be taken")
+    check(withdraw.tooltip:find("left today", 1, true) ~= nil, "its tooltip says what is left today: " .. withdraw.tooltip)
+    -- A rank that may take no money: dimmed, the click asks nothing, the tooltip says why
+    local can, limit = CanWithdrawGuildBankMoney, GetGuildBankWithdrawMoney
+    CanWithdrawGuildBankMoney = function() return false end
+    ns.Fire("GUILD")
+    Stub.advance(1)
+    check(withdraw:IsShown(), "Withdraw stays in its place for a rank that can't take money")
+    eq(withdraw.alpha, 0.45, "dimmed")
+    check(withdraw.tooltip:find("rank", 1, true) ~= nil, "the tooltip says why: " .. withdraw.tooltip)
+    Stub.popup = nil
+    withdraw:Click("LeftButton")
+    eq(Stub.popup, nil, "and a click asks nothing")
+    Guild.moneyClick:Click("RightButton")
+    eq(Stub.popup, nil, "nor a right click on the money")
+    -- Today's allowance used up
+    CanWithdrawGuildBankMoney = can
+    GetGuildBankWithdrawMoney = function() return 0 end
+    ns.Fire("GUILD")
+    Stub.advance(1)
+    eq(withdraw.alpha, 0.45, "dimmed with nothing left today")
+    check(withdraw.tooltip:find("today", 1, true) ~= nil, "the tooltip says so: " .. withdraw.tooltip)
+    withdraw:Click("LeftButton")
+    eq(Stub.popup, nil, "a click asks nothing")
+    GetGuildBankWithdrawMoney = limit
+    ns.Fire("GUILD")
+    Stub.advance(1)
+    eq(withdraw.alpha, 1, "bright again with an allowance")
+
     -- Alt + right-click (0.10.1): every stack in the tab to the bags, and back
     Guild.TabButton(1):Click("LeftButton")
     Stub.advance(1)
@@ -185,6 +227,7 @@ function T.run(ns)
     eq(away[10].slot.item and away[10].slot.item.id, 7003, "the potions tab as last seen (the tab last shown), pinned still")
     local _, kept, seen = Guild.FooterTexts()
     eq(kept, ns.Window.MoneyText(Stub.guildMoney), "the money as last seen (with the 500 put in)")
+    check(not Guild.depositButton:IsShown() and not Guild.withdrawButton:IsShown(), "no Deposit or Withdraw button on the copy")
     check(tostring(seen):find("^Potions: as last seen") ~= nil, "it says so: " .. tostring(seen))
     Guild.TabButton(1):Click("LeftButton")
     Stub.advance(1)

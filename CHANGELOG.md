@@ -3,6 +3,14 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.16
+
+- New: the guild bank window has Deposit and Withdraw buttons, top right beside the cog.
+  Until now the only way was a click on the money at the bottom (left to deposit, right to
+  withdraw), which nothing on screen told you. Those clicks still work. Withdraw is dimmed
+  when you can take nothing (your rank, an empty bank, or today's allowance used up) and its
+  tooltip says which.
+
 ## 0.10.15
 
 - Fixed: after a visit to the guild bank with the bags left open, soulbound items stayed
