@@ -186,19 +186,17 @@ def arrow():
     return shade
 
 
-def money_arrow(taper=False):
+def money_arrow():
     """An arrow pointing up whose shaft trails away: the head with a piece of shaft on it,
     then three lines with a space before each, every one thinner than the one before (the
     owner's drawing, 0.10.18: "from the arrow head a piece of the shaft, then a thin piece, a
     space and a thinner ..., and a space and a thinner even still line"). White, with a black
-    outline that also fills the spaces. taper: the lines get narrower as well (a variant shown
-    to the owner beside this one, not used in the game)."""
+    outline that also fills the spaces; the game colours it. The lines stay as wide as the
+    shaft: the owner chose that over lines that also get narrower."""
     unit = 1 / 32  # drawn on the 32 x 32 grid
     head = [(16 * unit, 2.2 * unit), (27 * unit, 13 * unit), (5 * unit, 13 * unit)]
     # (top, bottom, half the width), in grid squares: the piece of shaft, then the three lines
     pieces = [(13, 17, 5), (19, 22, 5), (24, 26, 5), (28, 29.3, 5)]
-    if taper:
-        pieces = [(13, 17, 5), (19, 22, 4), (24, 26, 3), (28, 29.3, 2)]
     outline = 1.5 * unit
 
     def solid(x, y):

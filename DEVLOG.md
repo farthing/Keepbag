@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.18** now, Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.10.19** now, Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -47,6 +47,21 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.10.19 (2026-12-11): the money buttons' arrows are coloured. NOT on CurseForge; not seen
+in the game: offline tests only.** The owner, shown both arrows on a page: "I like A the
+most" (the lines thinner, the same width: settled, the narrower variant is out of
+make_art.py), then "maybe we should colour them as well. what do you think of yellow/gold
+for in, and maybe um red? for out?"
+- `MONEY_TINT` in UI\Window.lua: Deposit the game's gold (1, 0.82, 0), Withdraw a soft red
+  (1, 0.38, 0.32), a Withdraw that can take nothing grey (0.6) and dimmed as before. The
+  picture is white with a black outline, so the colour is only a tint: no new file.
+- What I told the owner: gold for in is right (it is the money's own colour, beside the
+  money). Red for out works as "money leaving", with two cautions: in the game full red says
+  "you can't", and in this addon red already marks a tab not bought; hence the softer red,
+  and grey rather than a dim red when nothing can be taken. Green in / red out and no colour
+  were shown beside it on a page; **the owner has not answered which.**
+- Tests: test_guild.lua (89 checks).
 
 **0.10.18 (2026-12-11): the guild bank's Deposit and Withdraw are framed buttons left of
 the money, the arrow redrawn. NOT on CurseForge; not seen in the game: offline tests only.**

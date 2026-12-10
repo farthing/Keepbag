@@ -128,6 +128,10 @@ function T.run(ns)
     local dc, wc = deposit.glyph.texCoord or { 0, 1, 0, 1 }, withdraw.glyph.texCoord
     check(dc[3] < dc[4], "Deposit's arrow points up, as drawn")
     check(wc and wc[3] > wc[4], "Withdraw's is upside down: pointing down")
+    -- 0.10.19: gold for money going in, red for money coming out
+    local dv, wv = deposit.glyph.vertex, withdraw.glyph.vertex
+    check(dv and dv[1] == 1 and dv[2] > 0.7 and dv[3] == 0, "Deposit's arrow is gold")
+    check(wv and wv[1] == 1 and wv[2] < 0.5 and wv[3] < 0.5, "Withdraw's is red")
     Stub.popup = nil
     deposit:Click("LeftButton")
     eq(Stub.popup, "GUILDBANK_DEPOSIT", "Deposit asks the game's question")
@@ -143,6 +147,7 @@ function T.run(ns)
     Stub.advance(1)
     check(withdraw:IsShown(), "Withdraw stays in its place for a rank that can't take money")
     eq(withdraw.alpha, 0.45, "dimmed")
+    check(withdraw.glyph.vertex[1] == withdraw.glyph.vertex[2], "and grey, not red, when nothing can be taken")
     check(withdraw.tooltip:find("rank", 1, true) ~= nil, "the tooltip says why: " .. withdraw.tooltip)
     Stub.popup = nil
     withdraw:Click("LeftButton")
@@ -162,6 +167,7 @@ function T.run(ns)
     ns.Fire("GUILD")
     Stub.advance(1)
     eq(withdraw.alpha, 1, "bright again with an allowance")
+    check(withdraw.glyph.vertex[2] < 0.5, "and red again")
 
     -- Alt + right-click (0.10.1): every stack in the tab to the bags, and back
     Guild.TabButton(1):Click("LeftButton")

@@ -3,6 +3,11 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.19
+
+- Changed: the guild bank's Deposit arrow is gold and its Withdraw arrow red. A Withdraw
+  that can take nothing is grey and dimmed.
+
 ## 0.10.18
 
 - Changed: the guild bank's Deposit and Withdraw are two framed buttons left of the guild's

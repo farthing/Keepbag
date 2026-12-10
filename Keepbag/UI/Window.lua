@@ -87,6 +87,10 @@ local BAR = 32     -- the bag bar above the title, when shown
 local BOTTOM = 40  -- the line under it (the money between "Hover for tracking" and "Right Click to reset")
 local MIN_WIDTH = 330 -- room for the buttons along the top; a narrower grid is centred
 local MONEY_ARROW = 16 -- the arrow on the guild bank's Deposit and Withdraw buttons
+-- Their colours (0.10.19, the owner: "yellow/gold for in, and maybe um red? for out"): the
+-- game's gold for money going in, a soft red for money coming out (not the game's full red,
+-- which says "you can't"), and grey for a Withdraw that can take nothing
+local MONEY_TINT = { deposit = { 1, 0.82, 0 }, withdraw = { 1, 0.38, 0.32 }, off = { 0.6, 0.6, 0.6 } }
 local COLUMNS_MIN, COLUMNS_MAX = 6, 24
 local ROWS_MIN, ROWS_MAX = 2, 40
 local DIM = 0.22   -- how much of an item that doesn't match the search still shows
@@ -881,6 +885,7 @@ function Window.MoneyButtons()
     if not at then return end
     local can, why = Window.CanWithdraw()
     withdraw:SetAlpha(can and 1 or 0.45)
+    withdraw.glyph:SetVertexColor(unpack(can and MONEY_TINT.withdraw or MONEY_TINT.off))
     withdraw.tooltip = can and "Withdraw" or ("Withdraw\n" .. why)
 end
 
@@ -1782,19 +1787,20 @@ local function Create()
         -- buttons as well", the arrow's shaft trailing away in thinner lines (0.10.18,
         -- Media\MoneyArrow, tools\make_art.py). Window.MoneyButtons shows them at the guild
         -- bank and dims Withdraw.
-        local function MoneyButton(which, word)
+        local function MoneyButton(which, word, tint)
             local button = W.Button(frame, "", 24, 20, function() Window.AskGuildMoney(which) end)
             button.glyph = button:CreateTexture(nil, "OVERLAY")
             button.glyph:SetSize(MONEY_ARROW, MONEY_ARROW)
             button.glyph:SetPoint("CENTER")
             button.glyph:SetTexture(MEDIA .. "MoneyArrow")
+            button.glyph:SetVertexColor(unpack(tint))
             button.tooltip = word
             return button
         end
-        local withdraw = MoneyButton("GUILDBANK_WITHDRAW", "Withdraw")
+        local withdraw = MoneyButton("GUILDBANK_WITHDRAW", "Withdraw", MONEY_TINT.withdraw)
         withdraw:SetPoint("RIGHT", money, "LEFT", -8, 0)
         withdraw.glyph:SetTexCoord(0, 1, 1, 0) -- upside down: pointing down
-        local deposit = MoneyButton("GUILDBANK_DEPOSIT", "Deposit")
+        local deposit = MoneyButton("GUILDBANK_DEPOSIT", "Deposit", MONEY_TINT.deposit)
         deposit:SetPoint("RIGHT", withdraw, "LEFT", -4, 0)
         withdraw:Hide()
         deposit:Hide()
