@@ -86,6 +86,8 @@ local TOP = spec.bankButton and (66 + ROW) or 66
 local BAR = 32     -- the bag bar above the title, when shown
 local BOTTOM = 40  -- the line under it (the money between "Hover for tracking" and "Right Click to reset")
 local MIN_WIDTH = 330 -- room for the buttons along the top; a narrower grid is centred
+local MONEY_ARROW = 14 -- the guild bank's Deposit and Withdraw arrows under its money
+local GUILD_RAISE = 4  -- how much higher the guild bank's bottom line sits, for those arrows
 local COLUMNS_MIN, COLUMNS_MAX = 6, 24
 local ROWS_MIN, ROWS_MAX = 2, 40
 local DIM = 0.22   -- how much of an item that doesn't match the search still shows
@@ -862,9 +864,9 @@ function Window.AskGuildMoney(which)
     end
 end
 
--- The guild bank window's Deposit and Withdraw buttons: there at the guild bank only (the copy
+-- The guild bank window's Deposit and Withdraw arrows: there at the guild bank only (the copy
 -- seen elsewhere has nothing to put in or take out), Withdraw dimmed when nothing can be taken,
--- its tooltip saying why
+-- its tooltip saying why under its word
 function Window.MoneyButtons()
     local deposit, withdraw = Window.depositButton, Window.withdrawButton
     if not deposit then return end
@@ -874,7 +876,7 @@ function Window.MoneyButtons()
     if not at then return end
     local can, why = Window.CanWithdraw()
     withdraw:SetAlpha(can and 1 or 0.45)
-    withdraw.tooltip = "Withdraw\n" .. (can and ("Take money out of the guild bank" .. Window.WithdrawNote() .. ".") or why)
+    withdraw.tooltip = can and "Withdraw" or ("Withdraw\n" .. why)
 end
 
 -- When the bank's copy was made, "today 14:05" or "3 Dec 14:05"
@@ -1688,21 +1690,6 @@ local function Create()
     Glyph(options, COG)
     options.tooltip = "Options"
 
-    -- The guild bank's money, as two buttons with their words, left of the cog (0.10.16). The
-    -- owner, at the guild bank: "i do not see the withdraw gold button". There was none: only
-    -- clicks on the money line at the bottom did it (left to deposit, right to withdraw), and
-    -- nothing on screen said so short of that line's tooltip. The clicks stay; the buttons
-    -- ask the same questions of the game. Window.MoneyButtons shows them at the guild bank.
-    if spec.where == "guild" then
-        local withdraw = W.Button(header, "Withdraw", 68, 22, function() Window.AskGuildMoney("GUILDBANK_WITHDRAW") end)
-        withdraw:SetPoint("RIGHT", options, "LEFT", -4, 0)
-        local deposit = W.Button(header, "Deposit", 60, 22, function() Window.AskGuildMoney("GUILDBANK_DEPOSIT") end)
-        deposit:SetPoint("RIGHT", withdraw, "LEFT", -4, 0)
-        deposit.tooltip = "Deposit\nPut money into the guild bank."
-        withdraw:Hide()
-        deposit:Hide()
-        Window.depositButton, Window.withdrawButton = deposit, withdraw
-    end
 
     -- The bag bar's fold arrow: down folds it away, up brings it back
     fold = W.IconButton(header, MEDIA .. "Arrow", 14, function()
@@ -1736,6 +1723,9 @@ local function Create()
     footer:SetSize(60, 14)
     -- (the bottom line stands clear of the look's own bottom edge: W.ChromeBottom)
     local lift = W.ChromeBottom(frame)
+    -- (the guild bank's bottom line sits a little higher: its Deposit and Withdraw arrows go
+    -- under the money, 0.10.17)
+    if spec.where == "guild" then lift = lift + GUILD_RAISE end
     footer:SetPoint("BOTTOMLEFT", PAD, 13 + lift)
     footer.label = W.Text(footer, "GameFontHighlightSmall")
     footer.label:SetPoint("LEFT")
@@ -1758,7 +1748,7 @@ local function Create()
     if spec.where == "guild" then
         local moneyClick = CreateFrame("Button", nil, frame)
         moneyClick:SetPoint("TOPLEFT", money, "TOPLEFT", -4, 4)
-        moneyClick:SetPoint("BOTTOMRIGHT", money, "BOTTOMRIGHT", 4, -4)
+        moneyClick:SetPoint("BOTTOMRIGHT", money, "BOTTOMRIGHT", 4, -1)
         moneyClick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         moneyClick:SetScript("OnClick", function(_, mouse)
             Window.AskGuildMoney(mouse == "RightButton" and "GUILDBANK_WITHDRAW" or "GUILDBANK_DEPOSIT")
@@ -1780,6 +1770,26 @@ local function Create()
         end)
         moneyClick:SetScript("OnLeave", function() GameTooltip:Hide() end)
         Window.moneyClick = moneyClick -- (for the tests)
+        -- The same as two arrows under the money: up puts money in, down takes it out. The
+        -- owner, at the guild bank on 0.10.15: "i do not see the withdraw gold button" (there
+        -- was none: only the clicks above, told by the tooltip alone). 0.10.16 had the words
+        -- Deposit and Withdraw beside the cog; the owner then: "place the buttons below the
+        -- gold counter ... up and down arrows", each with its word as the tooltip (0.10.17).
+        -- Window.MoneyButtons shows them at the guild bank and dims Withdraw.
+        local withdraw = W.IconButton(frame, MEDIA .. "MoneyArrow", MONEY_ARROW, function()
+            Window.AskGuildMoney("GUILDBANK_WITHDRAW")
+        end)
+        withdraw:SetPoint("TOPRIGHT", money, "BOTTOMRIGHT", 0, -2)
+        withdraw.icon:SetTexCoord(0, 1, 1, 0) -- upside down: pointing down
+        withdraw.tooltip = "Withdraw"
+        local deposit = W.IconButton(frame, MEDIA .. "MoneyArrow", MONEY_ARROW, function()
+            Window.AskGuildMoney("GUILDBANK_DEPOSIT")
+        end)
+        deposit:SetPoint("RIGHT", withdraw, "LEFT", -8, 0)
+        deposit.tooltip = "Deposit"
+        withdraw:Hide()
+        deposit:Hide()
+        Window.depositButton, Window.withdrawButton = deposit, withdraw
     end
     if not spec.money then
         -- The bank's: "At the bank", or when the copy was made

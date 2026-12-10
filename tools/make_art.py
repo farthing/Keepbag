@@ -10,6 +10,8 @@
               the lower right free for the junk coin (the game's own picture, put there in
               the game by UI\\Window.lua)
   Arrow.tga   the bag bar's fold arrow: a chevron pointing down, white with a black outline
+  MoneyArrow.tga  the guild bank's Deposit and Withdraw buttons: an arrow with a shaft,
+              pointing up (deposit); the game draws it upside down for withdraw
               (turned upside down in the game for "up")
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
   Icon.tga    the addon (64x64): the addon list, the minimap button, the addon menu
@@ -183,6 +185,20 @@ def arrow():
     return shade
 
 
+def money_arrow():
+    # an arrow with a shaft, pointing up: not the chevron, which already means "fold"
+    points = [(0.50, 0.14), (0.82, 0.50), (0.63, 0.50), (0.63, 0.88), (0.37, 0.88), (0.37, 0.50), (0.18, 0.50)]
+    outer = [(0.50, 0.035), (0.975, 0.57), (0.70, 0.57), (0.70, 0.95), (0.30, 0.95), (0.30, 0.57), (0.025, 0.57)]
+
+    def shade(x, y):
+        if inside_polygon(x, y, points):
+            return (1, 1, 1, 1)
+        if inside_polygon(x, y, outer):
+            return (0, 0, 0, 1)
+        return (0, 0, 0, 0)
+    return shade
+
+
 # Keepnet's icon colours (Keepnet\tools\make_art.py), so the two addons' icons are a pair
 WATER_TOP, WATER_BOTTOM = (0x1D, 0x38, 0x50), (0x0A, 0x11, 0x18)
 GLOW = (0x4F, 0xC3, 0xF7)
@@ -299,7 +315,7 @@ def main():
     MEDIA.mkdir(parents=True, exist_ok=True)
     for name, shade in (("Shield", shield()), ("Pin", pin()), ("Coin", coin()), ("Sort", sort()),
                         ("SortJunk", sort_junk()),
-                        ("Arrow", arrow())):
+                        ("Arrow", arrow()), ("MoneyArrow", money_arrow())):
         write_tga(MEDIA / f"{name}.tga", render(shade))
         print("wrote", MEDIA / f"{name}.tga")
     SIZE = 64

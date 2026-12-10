@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.16** now, Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.10.17** now, Deposit and Withdraw arrows in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -47,6 +47,23 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.10.17 (2026-12-11): the guild bank's Deposit and Withdraw are arrows under the money.
+NOT on CurseForge; not seen in the game: offline tests only.** The owner, on 0.10.16's word
+buttons beside the cog: "place the buttons below the gold counter, make them upward for
+deposit, downward for withdraw, hovering tool tip over each says withdraw/deposit", then
+"up and down arrows i mean".
+- Two `W.IconButton`s under the guild window's money, right ends in line: Deposit (up) left,
+  Withdraw (down) right, 14 units (`MONEY_ARROW`). Tooltips are the one word; a dimmed
+  Withdraw adds why under it. The word buttons beside the cog are gone.
+- `Media\MoneyArrow.tga` (tools\make_art.py, `money_arrow`): an arrow with a shaft, drawn
+  pointing up, turned over for Withdraw. Not the fold chevron, which already means "fold"
+  (my choice). **A new file: the game sees it only after a full restart, not /reload.**
+- Room for them: the guild window's bottom line (free count, status, money) sits 4 units
+  higher than the bank's (`GUILD_RAISE`), and the money's own click area ends just under it.
+- To see in the game, beside 0.10.16's list: the arrows clear the window's bottom edge and
+  the sizing corner in every look (the Forever look lifts the line a further 8).
+- Tests: test_guild.lua (85 checks).
 
 **0.10.16 (2026-12-11): Deposit and Withdraw buttons in the guild bank window. NOT on
 CurseForge; not seen in the game: offline tests only.** The owner, at the guild bank on

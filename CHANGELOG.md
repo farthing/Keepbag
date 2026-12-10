@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.10.17
+
+- Changed: the guild bank's Deposit and Withdraw buttons are two arrows under the guild's
+  money now, where you look for them: up puts money in, down takes it out. Hover over one
+  and it says which. (0.10.16 had them as words beside the cog.)
+
 ## 0.10.16
 
 - New: the guild bank window has Deposit and Withdraw buttons, top right beside the cog.

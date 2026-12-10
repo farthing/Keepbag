@@ -26,8 +26,8 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
 - **Guild bank** (0.10.0): at the guild vault Keepbag's guild bank window opens in place of
   the game's, one tab at a time as the game shows it, with the tabs as its bar (the guild
   leader can buy the next). Search, pins (per tab), marks and sections as in the bags; right
-  click takes an item out, the guild's money is shown, with Deposit and Withdraw buttons
-  beside the cog (a click on the money deposits too, a right-click withdraws). Every tab you open is remembered for every character in the guild: the Guild
+  click takes an item out, the guild's money is shown, with two arrows under it: up to
+  deposit, down to withdraw (a click on the money deposits too, a right-click withdraws). Every tab you open is remembered for every character in the guild: the Guild
   bank button in the bag window (or `/kb guild`) shows it anywhere, as last seen. Options >
   Banks has its size settings and the switch. Alt + right-click moves every stack of an item
   in the tab shown to your bags, or from your bags into the tab (a stack every half second:

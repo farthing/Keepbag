@@ -117,12 +117,17 @@ function T.run(ns)
     Guild.moneyClick:Click("RightButton")
     eq(Stub.popup, "GUILDBANK_WITHDRAW", "a right click to withdraw")
 
-    -- 0.10.16: the same as two buttons with their words, at the guild bank
+    -- 0.10.17: the same as two arrows under the money, at the guild bank: up to deposit, down
+    -- to withdraw, each with its word as the tooltip
     local deposit, withdraw = Guild.depositButton, Guild.withdrawButton
-    check(deposit and deposit:IsShown(), "a Deposit button at the guild bank")
-    check(withdraw and withdraw:IsShown(), "and a Withdraw button")
-    eq(deposit:GetText(), "Deposit", "it says Deposit")
-    eq(withdraw:GetText(), "Withdraw", "it says Withdraw")
+    check(deposit and deposit:IsShown(), "a Deposit arrow at the guild bank")
+    check(withdraw and withdraw:IsShown(), "and a Withdraw arrow")
+    eq(deposit.tooltip, "Deposit", "its tooltip says Deposit")
+    eq(withdraw.tooltip, "Withdraw", "its tooltip says Withdraw")
+    check(tostring(deposit.icon.texture):find("MoneyArrow", 1, true) ~= nil, "the arrow picture: " .. tostring(deposit.icon.texture))
+    local dc, wc = deposit.icon.texCoord or { 0, 1, 0, 1 }, withdraw.icon.texCoord
+    check(dc[3] < dc[4], "Deposit's arrow points up, as drawn")
+    check(wc and wc[3] > wc[4], "Withdraw's is upside down: pointing down")
     Stub.popup = nil
     deposit:Click("LeftButton")
     eq(Stub.popup, "GUILDBANK_DEPOSIT", "Deposit asks the game's question")
@@ -131,7 +136,6 @@ function T.run(ns)
     eq(Stub.popup, "GUILDBANK_WITHDRAW", "Withdraw asks the game's question")
     eq(Stub.popupsHidden[#Stub.popupsHidden], "GUILDBANK_DEPOSIT", "and takes the other question away")
     eq(withdraw.alpha, 1, "Withdraw is not dimmed when money can be taken")
-    check(withdraw.tooltip:find("left today", 1, true) ~= nil, "its tooltip says what is left today: " .. withdraw.tooltip)
     -- A rank that may take no money: dimmed, the click asks nothing, the tooltip says why
     local can, limit = CanWithdrawGuildBankMoney, GetGuildBankWithdrawMoney
     CanWithdrawGuildBankMoney = function() return false end
