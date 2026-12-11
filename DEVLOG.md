@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.11.2** now (the corner marks and their buttons, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -45,8 +45,32 @@ Owed at the next upload (only on the owner's word):
   selling is confirmed, add it and "Use one junk seller" (wording in the entry below).
 - The changelog for the site from 0.10.10 on (`tools\release.py --notes --since 0.10.10`),
   with 0.10.12's "one of the two is enough" reworded.
-- Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
+- Then the gallery pictures: ALL of them again since 0.11.3 (the old ones show the coin,
+  shield and padlock), plus junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.11.3 (2026-12-11): the old mark pictures are gone. NOT on CurseForge; offline tests
+only (23 files, all pass).** The owner, with 0.11.2 in the game, asked whether to keep the
+pictures as a choice or drop them: "nah remove all old icons. i like it the way it is right
+now". So the look of 0.11.2 is settled and nothing of it changed here.
+- Gone: the game's coin icon, padlock and shield atlases as marks (0.7.5) and Keepbag's
+  drawn stand-ins for them (`Media\Shield.tga`, `Pin.tga`, `Coin.tga`), the Quest Junk
+  part's `Media\Leftover.tga` (its folder with it: the part has no pictures of its own),
+  the setting `marks` (Migrate drops a saved one), `/kb marks`, `KeepbagAPI.CornerMarks()`,
+  `W.CornerMarks()`, `MarkPicture`/`Tint`, the drawing of all four in `tools\make_art.py`,
+  and tests\test_mark_fallback.lua (it tested the stand-ins).
+- Kept: `KeepbagAPI.AddMark` still takes a picture's path with a place and size, and
+  `AddButton` a `texture`, for a part that wants a picture of its own; Quest Junk uses the
+  corner names. The addon's icon (the pouch with a shield) is not a mark and stays.
+- The words followed: "the junk coin" in the options' tooltips, the Junk Seller's notes and
+  the README is "the junk mark" now.
+- To see in the game (/reload is enough): nothing should look different from 0.11.2; `/kb
+  marks` now prints the help.
+- Owed at the next upload, on top of the lists below: the site's description and
+  media\curseforge-description.html speak of the coin, the shield and the padlock
+  ("Junk gets a coin", "Junk (coin, after the shield)", the captions "pinned items
+  (padlock), protected gear (shield)"), and every gallery picture shows the old marks: all
+  of them are to be taken again (version numbers blurred).
 
 **0.11.2 (2026-12-11): the buttons show the corner marks. NOT on CurseForge; offline tests
 only (24 files, all pass).** The owner, with 0.11.1 in the game: "new marks are pretty
@@ -65,8 +89,7 @@ button should show the mark it puts on.
   (0.10.11) holds: that icon is the orange corner now.
 - To see in the game (/reload is enough, no new files): the five buttons; whether the small
   corner on the junk sort's bars reads at 11 pixels.
-- Still open: a tick box for the marks' style in the options, or the pictures dropped
-  altogether, once the owner has lived with the corners.
+- (The pictures were dropped altogether in 0.11.3, above.)
 
 **0.11.1 (2026-12-11): the corner marks. NOT on CurseForge; not seen in the game: offline
 tests only (24 files, all pass).** The owner chose from four pages of drawings (the whole

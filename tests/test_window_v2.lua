@@ -3,7 +3,6 @@
 local T = {}
 
 function T.before()
-    KeepbagDB = { settings = { marks = "pictures" } } -- (0.11.1: the corners are the marks unless this is chosen)
     NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
     NUM_REAGENTBAG_SLOTS = 1
     Stub.keyring = true
@@ -81,11 +80,10 @@ function T.run(ns)
 
     -- Junk, with nothing marked by hand: the greys the game calls junk (they sell); a grey
     -- that can't be sold is not
-    check(Window.Cover("1:1").junk:IsShown(), "a sellable grey gets the coin by itself")
-    -- The junk mark: the game's coin item icon (0.7.5, picked by the owner: J10), its own
-    -- border cropped
-    check(Window.Cover("1:1").junk.texture == "Interface\\Icons\\inv_misc_coin_01", "the game's coin icon")
-    check(Window.ModeButton("junk").glyph.texture == "Interface\\Icons\\inv_misc_coin_01", "on the Junk button too")
+    check(Window.Cover("1:1").junk:IsShown(), "a sellable grey gets the junk mark by itself")
+    -- The junk mark: the orange corner (0.11.1; the game's coin icon from 0.7.5 until 0.11.3)
+    check(Window.Cover("1:1").junk.texture == "Interface\\AddOns\\Keepbag\\Media\\CornerJunk", "the junk corner")
+    check(Window.ModeButton("junk").glyph.texture == "Interface\\AddOns\\Keepbag\\Media\\CornerJunk", "on the Junk button too")
     -- A line under the title, three quarters of the window wide (0.7.7)
     local frameWidth = KeepbagWindow:GetWidth()
     check(Window.titleRule:IsShown(), "the line under the title shows")
@@ -98,14 +96,14 @@ function T.run(ns)
     check(Window.moneyHover:GetWidth() >= math.ceil(Window.moneyBelow:GetStringWidth()) + 8,
         "the hover is as wide as the widest line")
 
-    -- The pin and protect marks are the game's padlock and shield (0.7.5, picked by the owner
-    -- in the game), in their own colours
+    -- The pin and protect marks are corners too (the game's padlock and shield from 0.7.5
+    -- until 0.11.3), and no picture of the game's is asked for
     local cover = Window.Cover("1:1")
-    check(cover.pin.atlas == "Legionfall_Padlock", "pinned: the game's padlock")
-    check(cover.protected.atlas == "ui-achievement-shield-1", "protected: the game's shield")
-    check(Window.ModeButton("pin").glyph.atlas == "Legionfall_Padlock", "on the Pin button too")
-    check(Window.ModeButton("protect").glyph.atlas == "ui-achievement-shield-1", "and the Protect button")
-    check(cover.pin.keepbagGame and not cover.pin.vertex, "the padlock isn't tinted")
+    check(cover.pin.texture == "Interface\\AddOns\\Keepbag\\Media\\CornerPin", "pinned: the pinned corner")
+    check(cover.protected.texture == "Interface\\AddOns\\Keepbag\\Media\\CornerProtect", "protected: the protected corner")
+    check(Window.ModeButton("pin").glyph.texture == "Interface\\AddOns\\Keepbag\\Media\\CornerPin", "on the Pin button too")
+    check(Window.ModeButton("protect").glyph.texture == "Interface\\AddOns\\Keepbag\\Media\\CornerProtect", "and the Protect button")
+    check(cover.pin.atlas == nil and cover.protected.atlas == nil, "none of the game's pictures")
     check(not Window.Cover("1:2").junk:IsShown(), "a grey with no sell price doesn't")
     check(not Window.Cover("0:1").junk:IsShown(), "a white item doesn't")
     -- The unsellable grey can still be marked by hand, and the sellable one kept

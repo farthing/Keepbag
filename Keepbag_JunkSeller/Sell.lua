@@ -8,7 +8,7 @@
 -- (Keepbag\Plugins.lua). Its two settings stay in Keepbag's saved settings under the names
 -- they always had, so what was chosen before the split still holds.
 --
--- What is sold is what wears Keepbag's junk coin and has a price: grey items that sell, what
+-- What is sold is what wears Keepbag's junk mark and has a price: grey items that sell, what
 -- the player marked as junk, what a rule of Keepbag's makes junk (JunkRules.lua), less the
 -- greys they chose to keep. A protected item is never junk (Data.IsJunk), so never sold here.
 --
@@ -16,7 +16,7 @@
 --   /kb selljunk                                                 at a vendor, whenever
 --
 -- Safety (0.10.13), after a look at what other junk sellers do (CREDITS.md):
---   * Never sold, junk coin or not: a quest item, an item that can still be handed back to
+--   * Never sold, junk mark or not: a quest item, an item that can still be handed back to
 --     its vendor for what it cost (refundable), an item in an equipment set.
 --   * 12 stacks at a time (setting sellLimit, on unless switched off): as many as a vendor's
 --     Buyback tab holds, so everything one sale took can be bought back. /kb selljunk, or the
@@ -218,6 +218,6 @@ end)
 API.AddCommand("selljunk", function() Sell.Run() end,
     "/kb selljunk  sells your junk (at a vendor); Options > General has the switch to do it whenever a vendor opens")
 API.AddOption({ setting = "sellJunk", label = "Sell junk when a vendor opens",
-    tooltip = "Everything with Keepbag's junk coin is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like. Never sold: quest items, items you can still hand back to their vendor, items in an equipment set." })
+    tooltip = "Everything with Keepbag's junk mark is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like. Never sold: quest items, items you can still hand back to their vendor, items in an equipment set." })
 API.AddOption({ setting = "sellLimit", label = "Sell 12 stacks at a time",
     tooltip = "A vendor's Buyback tab holds 12 things. With this on, one sale never takes more, so all of it can be bought back; /kb selljunk or the next visit sells the next 12. Off: all the junk goes at once. Either way the cheapest stacks go first." })

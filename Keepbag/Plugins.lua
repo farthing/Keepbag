@@ -17,7 +17,7 @@
 --   KeepbagAPI.Bags()              the numbers of the bags the bag window shows
 --   KeepbagAPI.KEYRING             the keyring's number among them
 --   KeepbagAPI.ItemKey(link, id)   the key Keepbag files an item's marks under
---   KeepbagAPI.IsProtected(key)    whether an item (its key) carries the shield
+--   KeepbagAPI.IsProtected(key)    whether an item (its key) is protected
 --   KeepbagAPI.AtMerchant()        whether a vendor is open
 --   KeepbagAPI.Setting(name)       one of Keepbag's own settings, as saved
 --   KeepbagAPI.MoneyText(copper)   an amount as Keepbag writes it
@@ -32,18 +32,16 @@
 --                                    key    a name for it
 --                                    point  where on the cell ("TOP", "RIGHT" ...; "TOP")
 --                                    size   in the cell's units (14)
---                                    test   function(slot, where) -> a picture's path to show
---                                           it on this slot (and r, g, b to colour it), nil
---                                           to show none; where is "bags", "bank" or "guild".
---                                           Or the name of one of Keepbag's corner marks,
---                                           "quest" or "check": drawn as its own are
---   KeepbagAPI.CornerMarks()       whether the marks are the corners (not the pictures)
+--                                    test   function(slot, where) -> the name of one of
+--                                           Keepbag's corner marks ("quest", "check"), drawn
+--                                           as its own are; or a picture's path (and r, g, b
+--                                           to colour it), placed by point and size; nil to
+--                                           show none. where is "bags", "bank" or "guild"
 --   KeepbagAPI.AddButton(spec)     a button in the bag window's first row, after Junk:
 --                                    key      a name for it
---                                    texture  its picture
 --                                    mark     the name of one of Keepbag's corner marks
---                                             ("quest"): shown in place of texture while the
---                                             corners are the marks
+--                                             ("quest") as its picture, or
+--                                    texture  a picture of its own
 --                                    corner   a small second picture at its lower right, or nil
 --                                    state    function() -> shown, enabled
 --                                    tooltip  function(tooltip): adds its lines
@@ -80,7 +78,6 @@ function API.ItemKey(link, id) return ns.Util.ItemKey(link, id) end
 function API.IsProtected(itemKey)
     return ns.db ~= nil and itemKey ~= nil and ns.Data.IsProtected(itemKey) and true or false
 end
-function API.CornerMarks() return ns.Look.CornerMarks() end
 function API.AtMerchant() return ns.atMerchant and true or false end
 function API.Setting(name)
     return ns.settings and ns.settings[name]

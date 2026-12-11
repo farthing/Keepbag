@@ -4,8 +4,9 @@
 -- list and nothing of it runs. It reaches Keepbag only through KeepbagAPI (Keepbag\Plugins.lua).
 --
 -- What it does:
---   * a mark on the quest items in your bags that no quest of yours wants any more: gold for a
---     leftover, grey for one that only looks like it (Judge.lua says which is which);
+--   * a mark on the quest items in your bags that no quest of yours wants any more: a yellow
+--     corner for a leftover, a dotted one for an item that only looks like it (Judge.lua
+--     says which is which);
 --   * a line in such an item's tooltip saying why;
 --   * a button in the bag window that deletes the leftovers, one stack per click (the game
 --     allows no more than one, and none from a slash command); a right click lists them.
@@ -19,15 +20,12 @@ local ADDON, ns = ...
 local API = KeepbagAPI
 local Q, J = ns.Quests, ns.Judge
 
-local PICTURE = "Interface\\AddOns\\Keepbag_QuestJunk\\Media\\Leftover"
-local GOLD = { 1, 0.82, 0 }       -- a leftover: the quest colour
-local GREY = { 0.72, 0.72, 0.72 } -- one to check by hand
 local WAIT = 0.5                  -- seconds after a change before the bags are looked at
 local BUDGET = 3                  -- milliseconds a frame for making the list of quests
 local LOG_MAX = 200               -- deletes remembered
 
 -- ---------------------------------------------------------------------------------------------
--- Saved data: only what was deleted, newest last (the keep list is Keepbag's shield)
+-- Saved data: only what was deleted, newest last (the keep list is Keepbag's protected mark)
 -- ---------------------------------------------------------------------------------------------
 function ns.Log(entry)
     local db = KeepbagQuestJunkDB
@@ -76,16 +74,14 @@ end
 -- The mark, the tooltip line, the button
 -- ---------------------------------------------------------------------------------------------
 API.AddMark({
-    key = "questjunk", point = "TOP", size = 14, y = -1,
+    key = "questjunk",
     test = function(slot, where)
         if where ~= "bags" or not slot.item then return nil end
         local verdict = J.At(slot.bag, slot.slot, slot.item.id)
         if not verdict then return nil end
-        -- (Keepbag's corner marks, 0.11.1: a wedge with a bar and a dot for a leftover, a
-        -- dotted L for one to check. With the pictures chosen, /kb marks: this part's own.)
-        if API.CornerMarks() then return verdict.state == "leftover" and "quest" or "check" end
-        local colour = verdict.state == "leftover" and GOLD or GREY
-        return PICTURE, colour[1], colour[2], colour[3]
+        -- (Keepbag's corner marks: a yellow wedge with a bar and a dot for a leftover, a
+        -- dotted L for one to check)
+        return verdict.state == "leftover" and "quest" or "check"
     end,
 })
 
@@ -100,7 +96,6 @@ end
 
 API.AddButton({
     key = "questjunk",
-    texture = PICTURE,
     mark = "quest",
     state = function()
         return true, Counts() > 0
@@ -175,7 +170,7 @@ end
 -- Events
 -- ---------------------------------------------------------------------------------------------
 API.On("BAGS", Changed)
-API.On("MARKS", Changed) -- (a shield put on or taken off)
+API.On("MARKS", Changed) -- (an item protected or no longer)
 
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("ADDON_LOADED")

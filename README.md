@@ -42,26 +42,26 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
 - **Protect** gear (or anything) from being sold. At a vendor a right click on a protected
   item does nothing but say it is protected. If it gets sold another way (the game's own bags,
   another addon's junk selling), Keepbag buys it straight back and tells you.
-- **Junk** is marked with a coin by itself: every grey item that sells (the game's own idea
+- **Junk** is marked by itself (an orange corner): every grey item that sells (the game's own idea
   of junk, what its "Sell junk" sells), plus anything you mark yourself. You can
   also keep a grey item off the junk list. A protected item is never junk.
 - **Sell junk** (the part "Keepbag: Junk Seller", see Parts below): Options > General > Junk >
   "Sell junk when a vendor opens" sells everything
-  with the junk coin when you open a vendor, and `/kb selljunk` does it at a vendor whenever
+  with the junk mark when you open a vendor, and `/kb selljunk` does it at a vendor whenever
   you like. It is off until you switch it on. Protected items and greys you keep stay, and
   so do quest items, items you can still hand back to their vendor and items in an equipment
   set. It sells 12 stacks at a time (what the Buyback tab holds; "Sell 12 stacks at a time"
   turns that off), cheapest first.
 - **Quest leftovers** (the part "Keepbag: Quest Junk", see Parts below; needs Questie): quest
-  items that no quest of yours wants any more get a mark, gold for a leftover and grey for
-  one to check yourself, and the tooltip says why. The button with the struck-through
-  exclamation mark in the bag window deletes the leftovers, one stack a click (the game
+  items that no quest of yours wants any more get a mark, a yellow corner for a leftover and
+  a dotted one for one to check yourself, and the tooltip says why. The button with the
+  yellow corner in the bag window deletes the leftovers, one stack a click (the game
   allows no more), naming the next stack before you click. A right click lists them in chat.
   Kept, always: an item of a quest you are on, have not done or can do again, an item with a
   use, a rare or better item, and anything you protected.
 - **Gear I can't use is junk** (Options > General > Junk, off until you switch it on):
   soulbound weapons and armour your character can't use (the wrong kind of armour, a weapon
-  you have no skill for, another class's) get the junk coin. Keep one with the Junk button.
+  you have no skill for, another class's) get the junk mark. Keep one with the Junk button.
 - **Gear I have outgrown is junk** (same place, off until you switch it on): soulbound
   weapons and armour with an item level under three quarters of what you wear in the same
   slot. Trinkets, tabards, shirts, fishing poles and items with a Use effect are left alone.
@@ -148,21 +148,19 @@ feature"). That is the one place for them.
 | Arrow, left of the search box | Down: folds the bag bar away. Up: brings it back. |
 
 The buttons are pictures; each names itself when the mouse is on it. A button that puts a
-mark on shows that mark (with `/kb marks` on the pictures: padlock, shield, coins, and an
-exclamation mark struck through).
+mark on shows that mark.
 
 While Pin, Protect or Junk is on, clicks in the window only mark: nothing is used or sold.
 Click the button again to go back to normal.
 
 Marks: a small coloured corner on the item's cell. Orange, top left = junk. Green, top
 right = protected. Blue, bottom left = pinned. Yellow, top left = a quest leftover (with the
-Quest Junk part; dotted = check it yourself). `/kb marks` changes to the game's own pictures
-(coins, shield, padlock) and back.
+Quest Junk part; dotted = check it yourself).
 
 Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb selljunk` (at a vendor), `/kb options`,
 `/kb gold` (the gold-per-hour window; `/kb gold reset` starts the session again), `/kb bank` (your
 bank, anywhere: as last seen away from a banker), `/kb forgetbank NAME` (takes a deleted character's bank off the list), `/kb guild` (your guild bank, likewise), `/kb minimap`,
-`/kb columns N`, `/kb marks` (the marks as corners or as pictures). For tracking down stalls when bags open: `/kb hitch` (records
+`/kb columns N`. For tracking down stalls when bags open: `/kb hitch` (records
 a minute of openings), `/kb hitch test`, `/kb hitch parts`, `/kb hitch backpack`,
 `/kb hitch gamepad`; results go to chat and to the saved file.
 

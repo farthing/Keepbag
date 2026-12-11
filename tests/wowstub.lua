@@ -203,6 +203,7 @@ end
 function Frame:SetTexCoord(...) self.texCoord = { ... } end
 function Frame:SetAtlas(name) self.atlas = name end
 -- The game's named pictures (atlases) this stand-in knows; Stub.atlases can be changed by a test
+-- (Keepbag's marks used these until 0.11.3; nothing of its own asks for one now)
 Stub.atlases = { ["bags-junkcoin"] = true, ["Legionfall_Padlock"] = true, ["ui-achievement-shield-1"] = true }
 C_Texture = {}
 function C_Texture.GetAtlasInfo(name)

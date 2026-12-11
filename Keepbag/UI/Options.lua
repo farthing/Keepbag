@@ -156,9 +156,9 @@ local function BuildGeneral(page, top)
     -- (Keepbag_JunkSeller), and its tick boxes are here only while it is loaded (Plugins.lua).
     Heading(page, "Junk", LEFT, y - 246)
     Check(page, "Gear I can't use is junk", LEFT, y - 268, "junkUnusable",
-        "Soulbound weapons and armour this character can't use get the junk coin: the wrong kind of armour, a weapon you have no skill for, or another class's. It follows what the game shows in red on the item, so learning the skill takes the coin off. Keep one with the Junk button, or protect it.")
+        "Soulbound weapons and armour this character can't use get the junk mark: the wrong kind of armour, a weapon you have no skill for, or another class's. It follows what the game shows in red on the item, so learning the skill takes the coin off. Keep one with the Junk button, or protect it.")
     Check(page, "Gear I have outgrown is junk", LEFT, y - 290, "junkOutgrown",
-        "Soulbound weapons and armour far below what you wear in the same slot get the junk coin: an item level under three quarters of the worn item's. Left alone: trinkets, tabards, shirts, fishing poles, anything with a Use effect, and slots you wear nothing in. Gear kept for a purpose (resistance, a second role) can be caught: keep it with the Junk button, protect it, or put it in an equipment set, which is never sold.")
+        "Soulbound weapons and armour far below what you wear in the same slot get the junk mark: an item level under three quarters of the worn item's. Left alone: trinkets, tabards, shirts, fishing poles, anything with a Use effect, and slots you wear nothing in. Gear kept for a purpose (resistance, a second role) can be caught: keep it with the Junk button, protect it, or put it in an equipment set, which is never sold.")
     local row = y - 312
     for _, option in ipairs(ns.Plugins.options) do
         Check(page, option.label, LEFT, row, option.setting, option.tooltip)

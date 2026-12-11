@@ -7,7 +7,7 @@
 --   "check"     looks like a leftover, but something could not be confirmed. It gets a mark and
 --               its tooltip says why; it is never deleted by this addon.
 --   "keep"      still needed: a quest in your log, a quest not done yet, a quest that can be
---               done again, or an item you protected in Keepbag (the shield).
+--               done again, or an item you protected in Keepbag.
 --   "ignore"    not a quest item at all (cloth, ore, gear): never looked at further.
 --
 -- The rules are those of Questbin, the owner's earlier addon of this kind (same author, MIT),
@@ -17,7 +17,7 @@
 -- a list made of every quest (Quests.lua), not only the few items Questie relates to a quest;
 -- a quest for another race or class, or shut out by one already done, no longer holds an item
 -- back for ever; Questie's own "can be done again" flags are read beside the game's; and
--- Keepbag's shield is the keep list.
+-- Keepbag's protected mark is the keep list.
 local _, ns = ...
 local API = KeepbagAPI
 local Q = ns.Quests

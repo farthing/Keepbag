@@ -185,11 +185,10 @@ W.COLORS = {
     accent = { 0.31, 0.76, 0.97 },
 }
 
--- Keepbag's own: the colours of the marks. The pin is the accent's own table, so it follows
--- the look; the shield and the coin keep their meaning in every look.
+-- Keepbag's own: the colours of the marks. The pinned one is the accent's own table, so it
+-- follows the look; the others keep their meaning in every look (W.CORNERS has the rest).
 W.MARKS = {
     protected = { 0.35, 0.85, 0.45 }, -- green: safe
-    junk = { 0.62, 0.62, 0.62 },      -- the game's grey
     pinned = W.COLORS.accent,
 }
 
@@ -201,7 +200,9 @@ W.MARKS = {
 -- mark's own corner and colour, and in the wedge nothing (junk), a chevron (protected), a
 -- round hole (pinned) or a bar and a dot (a quest leftover); a quest item to check is the L
 -- alone, dotted. The pictures are drawn for the top left corner (tools\make_art.py) and
--- turned over for the others. size: of a cell 37 across.
+-- turned over for the others. size: of a cell 37 across. Since 0.11.3 they are the only
+-- marks: the pictures of 0.7.5 (coin, shield, padlock) and the setting and command that
+-- chose between the two are gone, on the owner's word ("remove all old icons").
 W.CORNER_SIZE = 16
 W.CORNERS = {
     junk = { file = "Interface\\AddOns\\Keepbag\\Media\\CornerJunk", point = "TOPLEFT", color = { 1, 0.57, 0.2 } },
@@ -214,11 +215,6 @@ W.CORNERS = {
 W.CORNER_TURN = {
     TOPLEFT = { 0, 1, 0, 1 }, TOPRIGHT = { 1, 0, 0, 1 }, BOTTOMLEFT = { 0, 1, 1, 0 }, BOTTOMRIGHT = { 1, 0, 1, 0 },
 }
--- Whether the marks are the corners (the setting "marks"; "pictures" brings back the game's
--- coin, shield and padlock of 0.7.5; /kb marks changes between them)
-function W.CornerMarks()
-    return not (ns.settings and ns.settings.marks == "pictures")
-end
 -- Makes a texture the corner mark of a kind, in its corner of the frame it is on
 function W.DressCorner(texture, kind)
     local corner = W.CORNERS[kind]

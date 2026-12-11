@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.11.3
+
+- Removed: the old mark pictures (coin, shield, padlock, and the Quest Junk part's
+  struck-through exclamation mark). The coloured corners are the marks, on items and on the
+  buttons; `/kb marks`, which changed between the two, is gone with them.
+
 ## 0.11.2
 
 - Changed: the buttons that put a mark on show that mark. Pin is the blue corner, Protect

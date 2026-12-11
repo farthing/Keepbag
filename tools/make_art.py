@@ -2,13 +2,10 @@
 
     .venv\\Scripts\\python tools\\make_art.py
 
-  Shield.tga  protected: white with a black outline (the game tints it green)
-  Pin.tga     pinned: a map pin, white with a black outline (tinted in the accent colour)
-  Coin.tga    junk: a gold coin, in its own colours
   Sort.tga    the Sort button: three bars, longest at the top, white with a black outline
   SortJunk.tga  the junk sort's button: the same bars with the lower two cut short, leaving
-              the lower right free for the junk coin (the game's own picture, put there in
-              the game by UI\\Window.lua)
+              the lower right free for the junk mark (CornerJunk, put there in the game by
+              UI\\Window.lua)
   Arrow.tga   the bag bar's fold arrow: a chevron pointing down, white with a black outline
               (turned upside down in the game for "up")
   MoneyArrow.tga  the guild bank's Deposit and Withdraw buttons: an arrow pointing up
@@ -19,9 +16,6 @@
               angle, and a piece cut out of the wedge that tells the marks apart; drawn for
               the top left corner, white with a black edge (the game turns and colours them)
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
-  Keepbag_QuestJunk\\Media\\Leftover.tga  the Quest Junk part's mark and button: a quest's
-              exclamation mark struck through, white with a black outline (tinted quest gold
-              for a leftover, grey for one to check by hand)
   Icon.tga    the addon (64x64): the addon list, the minimap button, the addon menu
 
     .venv\\Scripts\\python tools\\make_art.py --logo
@@ -109,53 +103,6 @@ def outlined(points, outline=0.07):
     return shade
 
 
-def shield():
-    points = [(0.18, 0.16), (0.50, 0.07), (0.82, 0.16), (0.82, 0.48)]
-    # the lower edge curves down to the point
-    for i in range(1, 12):
-        t = i / 12
-        angle = t * math.pi / 2
-        points.append((0.50 + 0.32 * math.cos(angle), 0.48 + 0.42 * math.sin(angle)))
-    for i in range(11, 0, -1):
-        t = i / 12
-        angle = t * math.pi / 2
-        points.append((0.50 - 0.32 * math.cos(angle), 0.48 + 0.42 * math.sin(angle)))
-    points.append((0.18, 0.48))
-    return outlined(points)
-
-
-def pin():
-    head_x, head_y, radius = 0.5, 0.36, 0.25
-
-    def shade(x, y):
-        distance = math.hypot(x - head_x, y - head_y)
-        tip = [(0.30, 0.48), (0.70, 0.48), (0.5, 0.94)]
-        if distance <= radius * 0.42:
-            return (0, 0, 0, 1)  # the hole in the head
-        if distance <= radius or inside_polygon(x, y, tip):
-            return (1, 1, 1, 1)
-        if distance <= radius + 0.07 or inside_polygon(x, y, grow(tip, 0.08)):
-            return (0, 0, 0, 1)
-        return (0, 0, 0, 0)
-    return shade
-
-
-def coin():
-    def shade(x, y):
-        distance = math.hypot(x - 0.5, y - 0.5)
-        if distance > 0.46:
-            return (0, 0, 0, 0)
-        if distance > 0.40:
-            return (0.10, 0.07, 0.02, 1)          # outline
-        if distance > 0.33:
-            return (0.78, 0.55, 0.12, 1)          # rim
-        if distance > 0.29:
-            return (0.55, 0.38, 0.08, 1)          # groove
-        light = 0.18 * (0.5 - y)                  # a little light from above
-        return (min(1, 0.98 + light), min(1, 0.80 + light), 0.28 + light, 1)
-    return shade
-
-
 def bars(boxes, outline=0.07):
     """White boxes (x0, y0, x1, y1) with a black outline round each."""
     def shade(x, y):
@@ -175,7 +122,7 @@ def sort():
 
 
 def sort_junk():
-    # the sort's bars, the lower two short: the junk coin goes over the lower right in the game
+    # the sort's bars, the lower two short: the junk mark goes over the lower right in the game
     return bars([(0.08, 0.14, 0.86, 0.28), (0.08, 0.42, 0.38, 0.56), (0.08, 0.70, 0.24, 0.84)])
 
 
@@ -284,43 +231,6 @@ def corner(kind):
     return shade
 
 
-def leftover():
-    """A quest's exclamation mark with a line struck through it: a quest item that no quest
-    wants any more. White with a black outline; the game colours it."""
-    unit = 1 / 32
-    outline = 1.5 * unit
-    # the line: from lower left to upper right, 3 squares thick
-    ax, ay, bx, by = 5 * unit, 26 * unit, 27 * unit, 8 * unit
-    length = math.hypot(bx - ax, by - ay)
-
-    def on_line(x, y, half):
-        t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (length * length)
-        if t < 0 or t > 1:
-            return False
-        return abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / length <= half
-
-    def mark(x, y):
-        # (the stem narrows downwards, as the game's does; then the dot)
-        if 3 * unit <= y <= 19 * unit:
-            half = (4.2 - 1.6 * (y / unit - 3) / 16) * unit
-            return abs(x - 0.5) <= half
-        return math.hypot(x - 0.5, y - 25.5 * unit) <= 3.3 * unit
-
-    def solid(x, y):
-        return mark(x, y) or on_line(x, y, 1.5 * unit)
-
-    def shade(x, y):
-        if solid(x, y):
-            return (1, 1, 1, 1)
-        for step in range(12):
-            angle = step * math.pi / 6
-            dx, dy = math.cos(angle) * outline, math.sin(angle) * outline
-            if solid(x + dx, y + dy) or solid(x + dx / 2, y + dy / 2):
-                return (0, 0, 0, 1)
-        return (0, 0, 0, 0)
-    return shade
-
-
 # Keepnet's icon colours (Keepnet\tools\make_art.py), so the two addons' icons are a pair
 WATER_TOP, WATER_BOTTOM = (0x1D, 0x38, 0x50), (0x0A, 0x11, 0x18)
 GLOW = (0x4F, 0xC3, 0xF7)
@@ -340,7 +250,7 @@ def icon():
     body = [(0.37, 0.36), (0.63, 0.36), (0.81, 0.62), (0.19, 0.62)]
     flaps = [(0.37, 0.31), (0.29, 0.15), (0.42, 0.22), (0.50, 0.12), (0.58, 0.22), (0.71, 0.15), (0.63, 0.31)]
     band = [(0.33, 0.29), (0.67, 0.29), (0.67, 0.38), (0.33, 0.38)]
-    # the shield on the front, as Shield.tga's outline, scaled into a small box
+    # the shield on the front (the outline Shield.tga had until 0.11.3), scaled into a small box
     shield_box = (0.39, 0.50, 0.22)  # left, top, size
 
     def shield_points():
@@ -435,7 +345,7 @@ def main():
     if "--logo" in sys.argv:
         return logo()
     MEDIA.mkdir(parents=True, exist_ok=True)
-    for name, shade in (("Shield", shield()), ("Pin", pin()), ("Coin", coin()), ("Sort", sort()),
+    for name, shade in (("Sort", sort()),
                         ("SortJunk", sort_junk()),
                         ("Arrow", arrow()), ("MoneyArrow", money_arrow()),
                         ("CornerJunk", corner("junk")), ("CornerProtect", corner("protect")),
@@ -443,10 +353,6 @@ def main():
                         ("CornerCheck", corner("check"))):
         write_tga(MEDIA / f"{name}.tga", render(shade))
         print("wrote", MEDIA / f"{name}.tga")
-    part = ROOT / "Keepbag_QuestJunk" / "Media"
-    part.mkdir(parents=True, exist_ok=True)
-    write_tga(part / "Leftover.tga", render(leftover()))
-    print("wrote", part / "Leftover.tga")
     SIZE = 64
     write_tga(MEDIA / "Glow.tga", render(glow()))
     print("wrote", MEDIA / "Glow.tga")

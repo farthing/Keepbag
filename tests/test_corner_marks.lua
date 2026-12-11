@@ -1,11 +1,14 @@
 -- 0.11.1: the corner marks. The marks on items are an L in a corner of the cell with a wedge
 -- in its angle, in the mark's own corner and colour (junk top left, protected top right,
 -- pinned bottom left), each from a picture of its own, drawn for the top left and turned
--- over for the other corners. /kb marks brings the pictures of 0.7.5 back, and the corners
--- again, on the marks already made.
+-- over for the other corners. 0.11.2: the buttons that put a mark on show it. 0.11.3: they
+-- are the only marks; the pictures of 0.7.5, the setting that chose them and /kb marks are
+-- gone (the owner: "remove all old icons").
 local T = {}
 
 function T.before()
+    -- (someone who chose the pictures in 0.11.1 or 0.11.2)
+    KeepbagDB = { settings = { marks = "pictures" } }
     Stub.item(4001, { name = "Broken Fang", quality = 0, sell = 10 })
     Stub.item(4002, { name = "Sword of Testing", quality = 3, class = 2, sell = 500 })
     Stub.bags[0] = { size = 4 }
@@ -28,7 +31,8 @@ function T.run(ns)
     Stub.fire("PLAYER_ENTERING_WORLD")
     Stub.advance(2)
     local Window, W = ns.Window, ns.Look
-    eq(ns.settings.marks, "corners", "the corners are the marks unless chosen otherwise")
+    eq(ns.settings.marks, nil, "the choice of pictures saved by 0.11.1 is dropped")
+    eq(KeepbagDB.settings.marks, nil, "from the saved settings too")
     ns.Data.SetProtected(ns.Util.ItemKey(Stub.bags[0][2].link), true)
     Window.Show()
     Stub.advance(1)
@@ -63,34 +67,22 @@ function T.run(ns)
     eq(sortCoin.texture, MEDIA .. "CornerJunk", "the junk sort's small picture is the junk corner")
     eq(sortCoin.width, 11, "small, in the corner of the bars")
 
-    -- /kb marks: the pictures, on the marks already made
+    -- /kb marks is no command any more: the help, and nothing changes
     Stub.chat = {}
     SlashCmdList.KEEPBAG("marks")
     Stub.advance(1)
-    eq(ns.settings.marks, "pictures", "/kb marks chooses the pictures")
-    check(Said("pictures"), "and says so")
-    eq(junk.junk.texture, "Interface\\Icons\\inv_misc_coin_01", "junk: the coin again")
-    eq(sword.protected.atlas, "ui-achievement-shield-1", "protected: the game's shield again")
-    eq(junk.junk.points[1][1] .. junk.junk.points[1][2] .. junk.junk.width, "TOPLEFT115", "in its old place and size")
-    eq(junk.junk.vertex[1], 1, "and no longer orange")
-    eq(junkButton.glyph.texture, "Interface\\Icons\\inv_misc_coin_01", "the Junk button: the coin again")
-    eq(pinButton.glyph.atlas, "Legionfall_Padlock", "the Pin button: the padlock again")
-    eq(table.concat(protectButton.glyph.texCoord, ","), "0,1,0,1", "no longer turned")
-    eq(sortCoin.texture, "Interface\\Icons\\inv_misc_coin_01", "the junk sort's: the coin again")
-    check(junk.junk:IsShown() and sword.protected:IsShown(), "still shown on the same items")
-
-    -- and back
-    SlashCmdList.KEEPBAG("marks")
-    Stub.advance(1)
-    eq(ns.settings.marks, "corners", "/kb marks again: the corners")
-    eq(junk.junk.texture, MEDIA .. "CornerJunk", "junk: its corner picture again")
-    eq(junk.junk.vertex[2], 0.57, "in orange")
-    eq(junkButton.glyph.texture, MEDIA .. "CornerJunk", "and the buttons theirs")
-    eq(sortCoin.vertex[2], 0.57, "the junk sort's in orange again")
+    check(Said("/kb"), "/kb marks shows the help")
+    check(not Said("/kb marks"), "which no longer lists it")
+    eq(ns.settings.marks, nil, "and sets nothing")
+    eq(junk.junk.texture, MEDIA .. "CornerJunk", "junk still wears its corner")
+    eq(junkButton.glyph.texture, MEDIA .. "CornerJunk", "and the Junk button shows it")
+    eq(sword.protected.atlas, nil, "none of the game's pictures is asked for")
 
     -- A look with another accent recolours the pinned corner
     Window.Repaint()
     eq(sword.pin.vertex[1], W.COLORS.accent[1], "the pinned corner follows the look's accent")
+    eq(pinButton.glyph.vertex[1], W.COLORS.accent[1], "the Pin button's too")
+    eq(junkButton.glyph.vertex[2], 0.57, "the Junk button's stays orange")
 end
 
 return T

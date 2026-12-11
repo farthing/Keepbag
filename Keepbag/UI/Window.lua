@@ -95,100 +95,45 @@ local DIM = 0.22   -- how much of an item that doesn't match the search still sh
 local GLOW = 10    -- how far the glow of the "glow" borders reaches outside a cell
 
 local MEDIA = "Interface\\AddOns\\Keepbag\\Media\\"
-local ICON = { protected = MEDIA .. "Shield", junk = MEDIA .. "Coin", pinned = MEDIA .. "Pin" }
 local COG = "Interface\\Buttons\\UI-OptionsButton"
 local BANK_ICON = "Interface\\Minimap\\Tracking\\Banker" -- (the game's banker picture)
 -- (the guild bank's: the game's own, Camelot BankFrame.xml uses it for a bank page tab)
 local GUILD_ICON = "Interface\\Icons\\Achievement_GuildPerk_MobileBanking"
 local GLYPH = 16 -- the size of the picture on a header button
-local JUNK_SORT_COIN = 11 -- the junk coin in the corner of the junk sort's picture
+local JUNK_SORT_COIN = 11 -- the junk mark in the corner of the junk sort's picture
 
--- The marks are the game's own pictures, chosen by the owner in the game with a picker (0.7.5):
--- a coin item icon for junk (inv_misc_coin_01, J10; was the bags' junk coin, atlas
--- "bags-junkcoin"), a padlock for pinned (atlas "Legionfall_Padlock", P6) and an achievement
--- shield for protected (atlas "ui-achievement-shield-1", S4). They keep their own colours.
--- Keepbag's drawn pictures (Media\Pin, Shield, Coin) only stand in on a client without the
--- atlases, the pin and shield tinted with the marks' colours (W.MARKS) as before.
-local MARK_PICTURE = {
-    junk = { file = "Interface\\Icons\\inv_misc_coin_01", crop = 0.08 }, -- (an item icon: its own border cropped)
-    pinned = { atlas = "Legionfall_Padlock" },
-    protected = { atlas = "ui-achievement-shield-1" },
-}
-local function MarkPicture(texture, mark)
-    local picture = MARK_PICTURE[mark]
-    local atlas = picture and picture.atlas
-    if picture and picture.file then
-        texture:SetTexture(picture.file)
-        local crop = picture.crop or 0
-        texture:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
-        texture.keepbagGame = true
-    elseif atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas) and texture.SetAtlas then
-        texture:SetAtlas(atlas)
-        texture.keepbagGame = true
-    else
-        texture:SetTexture(ICON[mark])
-        texture.keepbagGame = nil
-    end
-end
--- The mark's colour, on a drawn stand-in only (the game's pictures have their own; the drawn
--- coin was never tinted either)
-local function Tint(texture, mark)
-    if texture.keepbagGame or mark == "junk" then return end
-    texture:SetVertexColor(unpack(W.MARKS[mark]))
-end
--- A mark on an item (a cover's or a ghost's texture), in the style chosen: the corner mark
--- (0.11.1, UI\Look.lua W.CORNERS), or the picture of 0.7.5 in its old place and size
-local PICTURE_PLACE = { junk = { "TOPLEFT", 1, -1, 15 }, protected = { "TOPRIGHT", -1, -1, 14 }, pinned = { "BOTTOMLEFT", 1, 1, 14 } }
+-- The marks are the corner marks (UI\Look.lua, W.CORNERS): 0.11.1, and the only ones since
+-- 0.11.3. Before them they were the game's own pictures, a coin icon, a padlock and an
+-- achievement shield, which the owner had picked in the game in 0.7.5; on living with the
+-- corners: "remove all old icons. i like it the way it is right now".
+--
+-- A mark on an item (a cover's or a ghost's texture): in its corner, turned and coloured
 local function DressMark(texture, mark)
-    if W.CornerMarks() then
-        W.DressCorner(texture, mark)
-        texture.keepbagGame, texture.keepbagCorner = nil, true
-        return
-    end
-    local place = PICTURE_PLACE[mark]
-    texture:ClearAllPoints()
-    texture:SetSize(place[4], place[4])
-    texture:SetPoint(place[1], place[2], place[3])
-    texture:SetTexCoord(0, 1, 0, 1)
-    if texture.keepbagCorner then
-        texture:SetVertexColor(1, 1, 1)
-        texture.keepbagCorner = nil
-    end
-    MarkPicture(texture, mark)
-    Tint(texture, mark)
+    W.DressCorner(texture, mark)
 end
--- A mark's picture on a button (the Pin, Protect and Junk buttons, the junk sort's small one,
--- a part's button): the mark itself, as items wear it, in its own corner's turn and colour
--- (0.11.2; the owner, on seeing the corners in the game: "make buttons follow"), or the
--- picture of 0.7.5. Its place and size on the button are the caller's.
+-- A mark's picture on a button (the Pin, Protect and Junk buttons, the junk sort's small one):
+-- the mark itself, as items wear it, turned and coloured the same (0.11.2; the owner: "make
+-- buttons follow"). Its place and size on the button are the caller's.
 local function DressGlyph(texture, mark)
-    if W.CornerMarks() and W.CORNERS[mark] then
-        local corner = W.CORNERS[mark]
-        texture:SetTexture(corner.file)
-        texture:SetTexCoord(unpack(W.CORNER_TURN[corner.point]))
-        texture:SetVertexColor(corner.color[1], corner.color[2], corner.color[3])
-        texture.keepbagGame, texture.keepbagCorner = nil, true
-        return
-    end
-    texture:SetTexCoord(0, 1, 0, 1)
-    if texture.keepbagCorner then
-        texture:SetVertexColor(1, 1, 1)
-        texture.keepbagCorner = nil
-    end
-    MarkPicture(texture, mark)
-    Tint(texture, mark)
+    local corner = W.CORNERS[mark]
+    texture:SetTexture(corner.file)
+    texture:SetTexCoord(unpack(W.CORNER_TURN[corner.point]))
+    texture:SetVertexColor(corner.color[1], corner.color[2], corner.color[3])
 end
--- A part's button (Plugins.lua): its mark's corner while the corners are the marks, else its
--- own picture
+-- A part's button (Plugins.lua): one of the corner marks by name, or a picture of its own
 local function DressPluginGlyph(texture, def)
-    if def.mark and W.CornerMarks() and W.CORNERS[def.mark] then
+    if def.mark and W.CORNERS[def.mark] then
         DressGlyph(texture, def.mark)
         return
     end
     texture:SetTexCoord(0, 1, 0, 1)
     texture:SetVertexColor(1, 1, 1)
     texture:SetTexture(def.texture)
-    texture.keepbagCorner = nil
+end
+-- A mark's colour again, after the look's colours changed (the pinned one is the accent)
+local function Recolour(texture, mark)
+    local color = W.CORNERS[mark].color
+    texture:SetVertexColor(color[1], color[2], color[3])
 end
 local QUEST_COLOR = { 1, 0.82, 0 }
 
@@ -1721,10 +1666,10 @@ local function Create()
     local previous = sort:IsShown() and sort or nil
     -- The junk sort (0.10.9; the bags only): JunkSort.lua. Its picture is two: the sort's bars
     -- (Media\SortJunk, drawn with room at the lower right) and, small in that corner, the junk
-    -- mark's own picture, the coin on junk items and on the Junk button (0.10.11; the owner
+    -- mark's own picture, the one on junk items and on the Junk button (0.10.11; the owner
     -- wanted "the icon we use for junk" in the button's picture, not in place of it: 0.10.10
     -- showed the coin alone and the two buttons looked the same). Since 0.11.2 that picture is
-    -- the junk corner while the corners are the marks.
+    -- the junk corner, as the junk mark is.
     if spec.where ~= "bank" and spec.where ~= "guild" and ns.JunkSort then
         local junkSort
         local function Tip()
@@ -2154,21 +2099,7 @@ ns.On("LOCKS", Window.Soon)
 ns.On("MARKS", Window.Soon)
 -- (a mark or a button of one of Keepbag's extra parts changed: Plugins.lua)
 ns.On("PLUGIN", Window.Soon)
-local cornerMarks = W.CornerMarks()
 ns.On("SETTINGS", function()
-    -- (the marks' style changed, /kb marks: every mark made so far is dressed again)
-    if cornerMarks ~= W.CornerMarks() then
-        cornerMarks = W.CornerMarks()
-        for _, cover in pairs(covers) do
-            DressMark(cover.junk, "junk")
-            DressMark(cover.protected, "protected")
-            DressMark(cover.pin, "pinned")
-        end
-        for _, ghost in pairs(ghosts) do DressMark(ghost.pin, "pinned") end
-        -- (and the buttons that show a mark)
-        for _, button in pairs(modeButtons or {}) do DressGlyph(button.glyph, button.mark) end
-        if Window.junkSortButton then DressGlyph(Window.junkSortButton.coin, "junk") end
-    end
     Window.ApplyScale()
     Window.Soon()
 end)
@@ -2180,18 +2111,18 @@ end)
 
 -- The colours of the look changed (Options > Appearance). The frames skinned by the look are
 -- painted again by it (cells, bag bar, buttons, the window); this paints what the window
--- coloured itself: the pin marks (when drawn) and the picked item's edge in the accent, the hint under the
+-- coloured itself: the pinned marks and the picked item's edge in the accent, the hint under the
 -- grid, and the bag bar's edges (the look's repaint put back its plain border).
 function Window.Repaint()
     if not frame then return end
     local accent = W.COLORS.accent
     hint:SetTextColor(accent[1], accent[2], accent[3])
     for _, cover in pairs(covers) do
-        Tint(cover.pin, "pinned")
+        Recolour(cover.pin, "pinned")
         cover.edge:SetBackdropBorderColor(accent[1], accent[2], accent[3], 1)
     end
-    for _, ghost in pairs(ghosts) do Tint(ghost.pin, "pinned") end
-    for _, button in pairs(modeButtons) do DressGlyph(button.glyph, button.mark) end
+    for _, ghost in pairs(ghosts) do Recolour(ghost.pin, "pinned") end
+    for _, button in pairs(modeButtons) do Recolour(button.glyph, button.mark) end
     Window.RefreshBagBar()
 end
 
