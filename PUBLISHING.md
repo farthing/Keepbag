@@ -188,6 +188,47 @@ Read as: put 0.10.10 on CurseForge, put the description right, write its changel
 - The forms as for 0.10.9, nothing new.
 - Gallery not touched. The owner wants pictures added next; none shows the junk sort yet.
 
+## 0.11.3 (2026-12-11)
+
+The owner, with the corner marks settled in the game ("i like it the way it is right now"):
+"push to curse". Everything from 0.10.11 to 0.11.3 went up as one file.
+
+- **Keepbag 0.11.3 uploaded** as the sixth file (`dist/Keepbag-0.11.3.zip`, 49 files, 375
+  KB, the files of tag v0.11.3; the first zip with three folders: `Keepbag`,
+  `Keepbag_JunkSeller`, `Keepbag_QuestJunk`): release, 1.60.1, published automatically once
+  approved, display name "Keepbag 0.11.3". "File uploaded successfully"; "Uploading, just
+  now", one copy in the list; 0.10.10 read "Approved" (11 downloads). **Next: `release.py
+  --notes --since 0.11.3`.**
+- **Questie added as an optional dependency** of this file, beside Auctionator (copied from
+  0.10.10). The dialog's search by name lists ten projects in alphabetical order and never
+  reached "Questie" itself; the project number (334372) in the same box found it at once.
+  `tools/release.py`'s OPTIONAL has it too now.
+- Its changelog is written for the site (`dist/changelog-0.11.3-site.html`, not tracked):
+  one section, "New marks, a junk seller and quest leftovers", eleven points covering
+  0.10.11 to 0.11.3. The wording is mine, not read by the owner before it went up.
+- **Description changed** (`media/curseforge-description.html` is what is on the site).
+  Before: the site held the text of 0.10.10 (4256 characters without tags and spaces).
+  After Save and a reload the editor held the new text (6719). What changed: "Junk gets a
+  coin" is "Junk is marked"; the "New:" list is the corner marks, junk selling (the wording
+  agreed on 2026-12-09), quest leftovers (with "brand new: tell me if it marks something it
+  shouldn't") and the other characters' banks; the junk sort moved to the top of "And the
+  rest", with the guild bank's Deposit and Withdraw and the window layering; the buttons
+  under "How to use it" are named by their corners, with a line for Quest leftovers and one
+  saying which corner is which mark; a new section "Parts you can switch off"; `/kb
+  selljunk`; "Use one junk seller" first under "Good to know" (the owner asked for it on
+  2026-12-09) and a line that quest leftovers need Questie, with a link. The wording is
+  mine, not read by the owner before it went up.
+- What had NOT been seen working in the game when this went up, said to the owner: a quest
+  leftover marked or deleted, the two gear rules, the other characters' banks, the guild
+  bank's buttons taking money.
+- The forms as for 0.10.10: the description through a temporary file field and
+  `editor.commands.setContent(html, true)`, then an ordinary click on Save; the file with
+  `HTMLInputElement.prototype.click` replaced, a real click on "Choose File", the zip and
+  the changelog to a temporary file-input, the zip across with a DataTransfer.
+- **Gallery: still the pictures of 0.10.2**, with the coin, shield and padlock, and two
+  titles that name them. The owner: "we can do all media, except bank right now if needs
+  be". To be taken again from the game's own window, every version number blurred.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

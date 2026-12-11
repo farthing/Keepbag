@@ -39,18 +39,14 @@ Open with the owner:
 - The owner is removing their old junk-selling addon themselves (addons go through the
   CurseForge app; I never install or remove other people's addons).
 
-Owed at the next upload (only on the owner's word):
-- The description: media\curseforge-description.html is ahead of the site ("New:" list with
-  the junk sort and the other characters' banks, two rows, /kb forgetbank). Once junk
-  selling is confirmed, add it and "Use one junk seller" (wording in the entry below).
-- The changelog for the site from 0.10.10 on (`tools\release.py --notes --since 0.10.10`),
-  with 0.10.12's "one of the two is enough" reworded.
-- Then the gallery pictures: ALL of them again since 0.11.3 (the old ones show the coin,
-  shield and padlock), plus junk sort before and after, bank, guild bank. Every version
-  number blurred, in every picture.
+**CurseForge has 0.11.3 since 2026-12-11** (the owner: "push to curse"; PUBLISHING.md has
+the whole of it): the file, its changelog, the new description, Questie as an optional
+dependency. Still owed there: the gallery, all pictures again (the old ones show the coin,
+shield and padlock), plus guild bank and, later, bank. Every version number blurred.
+Next upload: `release.py --notes --since 0.11.3`.
 
-**0.11.3 (2026-12-11): the old mark pictures are gone. NOT on CurseForge; offline tests
-only (23 files, all pass).** The owner, with 0.11.2 in the game, asked whether to keep the
+**0.11.3 (2026-12-11): the old mark pictures are gone. On CurseForge since that evening;
+offline tests only (23 files, all pass).** The owner, with 0.11.2 in the game, asked whether to keep the
 pictures as a choice or drop them: "nah remove all old icons. i like it the way it is right
 now". So the look of 0.11.2 is settled and nothing of it changed here.
 - Gone: the game's coin icon, padlock and shield atlases as marks (0.7.5) and Keepbag's

@@ -42,7 +42,8 @@ TOC = ADDON / "Keepbag.toc"
 PARTS = ["Keepbag_JunkSeller", "Keepbag_QuestJunk"]   # (tests/run_tests.py has the same list)
 SITE = "https://wow.curseforge.com"
 FOREVER_TYPE = 88568          # CurseForge's "game version type" for the Forever client
-OPTIONAL = ["auctionator"]    # project slugs shown as optional dependencies (Keepbag reads its prices)
+OPTIONAL = ["auctionator", "questie"]  # project slugs shown as optional dependencies (Keepbag reads
+                                       # Auctionator's prices; the Quest Junk part needs Questie)
 NOT_SHIPPED = {".ogg", ".mp3", ".wav", ".zip", ".png", ".jpg"}
 
 

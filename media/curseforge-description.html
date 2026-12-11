@@ -8,16 +8,21 @@
 <li><b>Move every stack at once.</b> At the bank or guild bank, Alt + right-click an item to move all of it, however many stacks, into the bank or back to your bags. A plain right-click moves one stack.</li>
 <li><b>Pin items to their own cell.</b> A pinned item always shows in its cell, wherever it really is, and the cell is kept for it while you have none.</li>
 <li><b>Protect gear from being sold.</b> A protected item can't be sold by a right-click at a vendor. If it gets sold another way (another addon's junk seller, the game's own bags), Keepbag buys it straight back.</li>
-<li><b>Junk gets a coin.</b> Grey items that sell are marked with a coin, and so is anything you mark as junk yourself.</li>
+<li><b>Junk is marked.</b> Grey items that sell get an orange corner, and so does anything you mark as junk yourself.</li>
 <li><b>Gold per hour from loot.</b> Hover over your money: coins and items looted this session at vendor and auction price, split into loot and gathering, each per hour. There is a small window of its own too. What you fish up is left out; that is what Keepnet is for.</li>
 </ul>
 <p>New:</p>
 <ul>
-<li><b>Sort only the junk, by value.</b> A second sort button moves just your junk, within the slots it already sits in: cheapest stack first, and the most valuable first if you click again. Nothing else moves. Good for when the bags are full and something has to go.</li>
+<li><b>Coloured corners instead of little pictures.</b> A marked item wears a small coloured corner on its slot: orange for junk, green for protected, blue for pinned. The coin, shield and padlock are gone, and the buttons that put a mark on show the same corner.</li>
+<li><b>Sells your junk, carefully.</b> Switch it on in Options &gt; General &gt; Junk and everything with the junk mark is sold when you open a vendor: 12 stacks at a time, so it all fits on the Buyback tab, cheapest first. Quest items, items you can still hand back and items in an equipment set are never sold. Two more switches there mark soulbound gear you can't use, and gear you have outgrown, as junk.</li>
+<li><b>Finds quest leftovers.</b> With Questie installed, quest items that no quest of yours wants any more get a yellow corner, and their tooltip says why. A button in the bag window deletes them, one stack a click, and names the stack before you click. Items of a quest you are on, haven't done or can do again are kept, and so is anything you can use, anything rare or better and anything you protected. This one is brand new: if it marks something it shouldn't, please tell me.</li>
 <li><b>Look into your other characters' banks.</b> The list beside the Bank button shows the bank of any of your characters, as that character last saw it, so you can check who has what without switching characters. A character joins the list once it has logged in with Keepbag after a visit to a banker.</li>
 </ul>
 <p>And the rest:</p>
 <ul>
+<li><b>Sort only the junk, by value.</b> A second sort button moves just your junk, within the slots it already sits in: cheapest stack first, and the most valuable first if you click again. Nothing else moves. Good for when the bags are full and something has to go.</li>
+<li>Deposit and Withdraw buttons beside the guild bank's money.</li>
+<li>Keepbag's windows sit among the game's own: whichever window you clicked last is in front.</li>
 <li>Search: type part of a name and everything else dims.</li>
 <li>Sort with the game's own Clean Up Bags (and Clean Up Bank).</li>
 <li>Optional sections for quest items, gear, food and drink, and professions.</li>
@@ -34,15 +39,25 @@
 <p>Open your bags as usual. The buttons at the top of the window, in two rows:</p>
 <ul>
 <li><b>Sort</b> (bars): the game's own clean up.</li>
-<li><b>Sort junk</b> (bars with the junk coin, right of Sort): sorts only the junk, by what a vendor pays for each stack. The first click puts the cheapest first, the next the most valuable first.</li>
-<li><b>Pin</b> (padlock): while on, click an item, then the cell to pin it to. Click a pinned item twice to unpin it.</li>
-<li><b>Protect</b> (shield): while on, click items to protect them or take the protection off.</li>
-<li><b>Junk</b> (coin, after the shield): while on, click items to mark them as junk or take the mark off.</li>
+<li><b>Sort junk</b> (bars with a small orange corner, right of Sort): sorts only the junk, by what a vendor pays for each stack. The first click puts the cheapest first, the next the most valuable first.</li>
+<li><b>Pin</b> (blue corner): while on, click an item, then the cell to pin it to. Click a pinned item twice to unpin it.</li>
+<li><b>Protect</b> (green corner): while on, click items to protect them or take the protection off.</li>
+<li><b>Junk</b> (orange corner): while on, click items to mark them as junk or take the mark off.</li>
+<li><b>Quest leftovers</b> (yellow corner, only with the Quest Junk part and Questie): hover to see which stack is next, click to delete it, right-click to list them all in chat.</li>
 <li><b>Bank</b> and <b>Guild bank</b> (second row): open those windows, live at the bank, as last seen anywhere else.</li>
 <li><b>The list between them</b>: whose bank the Bank button shows, yours or another of your characters'. Another character's bank is for looking only.</li>
 </ul>
 <p>While Pin, Protect or Junk is on, clicks only mark: nothing is used or sold. Click the button again to go back to normal.</p>
+<p>The marks on an item: orange corner, top left, is junk. Green, top right, is protected. Blue, bottom left, is pinned. Yellow, top left, is a quest leftover; a dotted yellow corner is one I'd rather you check yourself.</p>
 <p>Marks (protected, junk) are for the whole account. Pins are each character's own.</p>
+
+<h2>Parts you can switch off</h2>
+<p>Keepbag comes as three addons in one download. In the game's AddOns list you'll find two more under Keepbag:</p>
+<ul>
+<li><b>Keepbag: Junk Seller</b> sells the junk at a vendor.</li>
+<li><b>Keepbag: Quest Junk</b> finds and deletes quest leftovers. It needs Questie.</li>
+</ul>
+<p>Untick one and nothing of it runs: no button, no options, no command. The bags themselves don't need either.</p>
 
 <h2>Slash commands</h2>
 <ul>
@@ -51,6 +66,7 @@
 <li><code>/kb forgetbank NAME</code>: takes a character you deleted off the list of banks</li>
 <li><code>/kb gold</code>: the gold per hour window (<code>/kb gold reset</code> starts a new session)</li>
 <li><code>/kb sort</code>, <code>/kb sortjunk</code>, <code>/kb options</code>, <code>/kb minimap</code></li>
+<li><code>/kb selljunk</code>: sells the junk now, at a vendor (the Junk Seller part)</li>
 </ul>
 
 <h2>Settings</h2>
@@ -58,7 +74,9 @@
 
 <h2>Good to know</h2>
 <ul>
+<li><b>Use one junk seller.</b> If you switch Keepbag's junk selling on, turn off every other one: junk-selling addons, and the "sell junk" option of any other addon. They don't know what Keepbag keeps back, and would sell it anyway.</li>
 <li>Use one bag addon at a time: turn other bag addons off while you use Keepbag.</li>
+<li>Quest leftovers need <a href="https://www.curseforge.com/wow/addons/questie">Questie</a>: it knows which quest wants which item. Without it nothing is marked and nothing is ever deleted.</li>
 <li>Made for World of Warcraft: Forever.</li>
 <li>Auction addons are optional. Without one, everything counts at vendor prices.</li>
 </ul>
