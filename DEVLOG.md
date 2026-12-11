@@ -118,8 +118,12 @@ family of glyphs, B folded corners, C pips, D treat the item; my pick B with jun
 in D). The owner on that first round: "too cartoony i think" (flat bright shapes, black
 outlines, as I read it). The page now holds a second, quiet round on real item pictures: E
 hairline corners, F a light in the corner, G fine line signs in one parchment colour, H the
-item shows it (junk and leftovers dimmed and greyed, one-pixel lines; my pick). Nothing
-built until they pick. Junk needs a colour of its own there: coin gold and
+item shows it (junk and leftovers dimmed and greyed, one-pixel lines; my pick). The owner:
+"I like the concept of E, but it is not visible enough". So the marks will be an L in a
+corner of the cell (protected top right, pinned bottom left, junk or quest top left). The
+page now shows E in four stronger forms, full colours, junk orange and leftover yellow: E1
+bolder, E2 bolder with a glow behind (my pick), E3 filled corner, E4 long arms. Nothing
+built until they pick one. Junk needs a colour of its own there: coin gold and
 quest yellow are too close to tell apart. The Quest Junk mark (top
 centre, struck-through exclamation mark) is a stand-in until then.
 
