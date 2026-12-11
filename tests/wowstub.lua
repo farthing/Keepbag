@@ -330,7 +330,7 @@ end
 -- What the looks ask of the game: colours, the player's class, the colour picker, a question
 -- with a Reload button (answered Yes at once: Stub.popup says which), the reload itself
 function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
-function UnitClass() return "Mage", "MAGE" end
+function UnitClass() return "Mage", "MAGE", 8 end
 RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 ColorPickerFrame = { picked = { 1, 1, 1 } }
 function ColorPickerFrame:SetupColorPickerAndShow(info) self.info = info end
@@ -627,6 +627,20 @@ function C_Item.GetItemInfoInstant(id)
     return id, nil, nil, info.equipLoc or "", 100 + id, info.class or 15, info.subclass or 0
 end
 local QUALITY_COLORS = { [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0 } }
+-- (Stub.items[id].use: the item has a Use effect)
+function C_Item.GetItemSpell(id)
+    local info = Stub.items[id] or {}
+    if info.use then return "Use it", 1000 + id end
+    return nil
+end
+function C_Item.GetItemQualityByID(id)
+    local info = Stub.items[id]
+    return info and (info.quality or 1) or nil
+end
+function C_Item.GetItemNameByID(id)
+    local info = Stub.items[id]
+    return info and (info.name or ("Item " .. id)) or nil
+end
 function C_Item.GetItemQualityColor(quality)
     local color = QUALITY_COLORS[quality] or { 1, 1, 1 }
     return color[1], color[2], color[3]
@@ -928,7 +942,78 @@ function DepositGuildBankMoney(amount) Stub.guildMoney = Stub.guildMoney + amoun
 function DropCursorMoney() Stub.cursorKind, Stub.cursorAmount = nil, nil end
 function CanWithdrawGuildBankMoney() return true end
 function GetGuildBankWithdrawMoney() return 10000 end
-function GetCursorInfo() return Stub.cursorKind, Stub.cursorAmount end
+function GetCursorInfo()
+    -- (an item in hand: its kind and its number, as the game says it)
+    local held = Stub.cursorItem
+    if Stub.cursorKind == "item" and type(held) == "table" and Stub.bags[held.bag] and Stub.bags[held.bag][held.slot] then
+        return "item", Stub.bags[held.bag][held.slot].id
+    end
+    return Stub.cursorKind, Stub.cursorAmount
+end
+-- Deleting what is in hand (needs Stub.realMoves, so that a stack can be in hand). The stack
+-- is gone at once; the bag events follow a moment later. Stub.refuseDelete: the game says no
+-- and the stack stays in hand. Every delete is noted in Stub.deleted ("bag:slot:id:count").
+Stub.deleted = {}
+function DeleteCursorItem()
+    local held = Stub.cursorItem
+    if type(held) ~= "table" or Stub.refuseDelete then return end
+    local list = Stub.bags[held.bag]
+    local gone = list and list[held.slot]
+    if not gone then return end
+    table.insert(Stub.deleted, held.bag .. ":" .. held.slot .. ":" .. gone.id .. ":" .. gone.count)
+    list[held.slot] = nil
+    Stub.cursorKind, Stub.cursorAmount, Stub.cursorItem = nil, nil, nil
+    C_Timer.After(0.1, function()
+        Stub.fire("BAG_UPDATE", held.bag)
+        Stub.fire("BAG_UPDATE_DELAYED")
+    end)
+end
+function SpellIsTargeting() return Stub.targeting == true end
+-- (the game's bit library: only what the addon uses)
+bit = {}
+function bit.band(a, b)
+    local result, place = 0, 1
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then result = result + place end
+        a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
+    end
+    return result
+end
+
+-- The quest log (for the Quest Junk part). Stub.quests: quest number -> { title, on = in the
+-- log, done = flagged completed, again = can be done again, items = { item numbers its
+-- objectives name } }.
+Stub.quests = {}
+C_QuestLog = {}
+local function LogList()
+    local list = {}
+    for id, quest in pairs(Stub.quests) do
+        if quest.on then list[#list + 1] = id end
+    end
+    table.sort(list)
+    return list
+end
+function C_QuestLog.GetNumQuestLogEntries()
+    if Stub.questLogBroken then error("no quest log") end
+    return #LogList()
+end
+function C_QuestLog.GetInfo(index)
+    local id = LogList()[index]
+    return id and { questID = id, title = Stub.quests[id].title, isHeader = false } or nil
+end
+function C_QuestLog.GetQuestIDForLogIndex(index) return LogList()[index] end
+function C_QuestLog.GetQuestObjectives(id)
+    local out = {}
+    for _, item in ipairs((Stub.quests[id] or {}).items or {}) do
+        out[#out + 1] = { type = "item", objectID = item, text = "0/1 thing" }
+    end
+    return out
+end
+function C_QuestLog.IsQuestFlaggedCompleted(id) return (Stub.quests[id] or {}).done == true end
+function C_QuestLog.IsOnQuest(id) return (Stub.quests[id] or {}).on == true end
+function C_QuestLog.IsRepeatableQuest(id) return (Stub.quests[id] or {}).again == true end
+function C_QuestLog.GetTitleForQuestID(id) return (Stub.quests[id] or {}).title end
+function UnitRace() return "Human", "Human", 1 end
 function ClearCursor()
     -- (a stack in hand goes back to its slot)
     local held = Stub.cursorItem

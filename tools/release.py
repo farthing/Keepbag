@@ -8,7 +8,10 @@
     .venv\\Scripts\\python tools\\release.py --notes --since 0.8.5
                                                         only print that changelog, for the site's form
 
-The version is the one in Keepbag.toc. The zip holds the Keepbag folder and nothing else.
+The version is the one in Keepbag.toc. The zip holds the Keepbag folder and the folders of its
+extra parts (Keepbag_JunkSeller, Keepbag_QuestJunk: addons of their own that need Keepbag,
+0.11.0), side by side as the game wants them, and nothing else. One CurseForge file, so the
+parts arrive with Keepbag and the game's AddOns list can switch each off.
 
 Copied from Keepnet's tools\\release.py (same author, MIT) with the names changed.
 
@@ -36,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ADDON = ROOT / "Keepbag"
 TOC = ADDON / "Keepbag.toc"
+PARTS = ["Keepbag_JunkSeller", "Keepbag_QuestJunk"]   # (tests/run_tests.py has the same list)
 SITE = "https://wow.curseforge.com"
 FOREVER_TYPE = 88568          # CurseForge's "game version type" for the Forever client
 OPTIONAL = ["auctionator"]    # project slugs shown as optional dependencies (Keepbag reads its prices)
@@ -56,17 +60,26 @@ def game_version():
 def build(version):
     out = ROOT / "dist" / ("Keepbag-%s.zip" % version)
     out.parent.mkdir(exist_ok=True)
-    files = sorted(p for p in ADDON.rglob("*") if p.is_file())
-    for path in files:
+    folders = [ADDON] + [ROOT / part for part in PARTS]
+    for folder in folders[1:]:
+        text = (folder / (folder.name + ".toc")).read_text(encoding="utf-8")
+        for field in ("Version", "Interface"):
+            if not re.search(r"^## %s:[ \t]*%s[ \t]*$" % (field, re.escape(toc_field(field))), text, re.M):
+                sys.exit("Not building: %s.toc does not carry Keepbag's %s." % (folder.name, field))
+    files = sorted((folder, p) for folder in folders for p in folder.rglob("*") if p.is_file())
+    for _, path in files:
         if path.suffix.lower() in NOT_SHIPPED:
             sys.exit("Not building: %s does not belong in the addon folder." % path.relative_to(ROOT))
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in files:
-            archive.write(path, "Keepbag/" + path.relative_to(ADDON).as_posix())
-        archive.write(ROOT / "LICENSE", "Keepbag/LICENSE.txt")
+        for folder, path in files:
+            archive.write(path, folder.name + "/" + path.relative_to(folder).as_posix())
+        for folder in folders:
+            archive.write(ROOT / "LICENSE", folder.name + "/LICENSE.txt")
     with zipfile.ZipFile(out) as archive:
         names = archive.namelist()
-    if "Keepbag/Keepbag.toc" not in names or any(not n.startswith("Keepbag/") or "\\" in n for n in names):
+    tops = {folder.name for folder in folders}
+    if any("%s/%s.toc" % (top, top) not in names for top in tops) \
+            or any(n.split("/")[0] not in tops or "\\" in n for n in names):
         sys.exit("The zip is not laid out as CurseForge wants it.")
     print("built %s  (%d files, %d KB)" % (out.relative_to(ROOT), len(names), out.stat().st_size // 1024))
     return out

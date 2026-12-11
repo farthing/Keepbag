@@ -631,6 +631,28 @@ local function ShowCover(cover, slot)
     local tint = W.KINDS[slot.kind or "normal"]
     if tint then cover.kindEdge:SetBackdropBorderColor(tint[1], tint[2], tint[3], 1) end
     cover.kindEdge:SetShown(tint ~= nil)
+    -- The marks of Keepbag's extra parts (Plugins.lua, 0.11.0): each is asked for this slot,
+    -- and its picture is made the first time it has one to show
+    for _, mark in ipairs(ns.Plugins.marks) do
+        local texture = cover.extra and cover.extra[mark.key]
+        local ok, picture, r, g, b = false, nil, nil, nil, nil
+        if item then ok, picture, r, g, b = ns.Plugins.Call(mark.test, slot, spec.where) end
+        if ok and type(picture) == "string" then
+            if not texture then
+                cover.extra = cover.extra or {}
+                texture = cover:CreateTexture(nil, "OVERLAY")
+                local size = tonumber(mark.size) or 14
+                texture:SetSize(size, size)
+                texture:SetPoint(mark.point or "TOP", mark.x or 0, mark.y or 0)
+                cover.extra[mark.key] = texture
+            end
+            texture:SetTexture(picture)
+            texture:SetVertexColor(r or 1, g or 1, b or 1)
+            texture:Show()
+        elseif texture then
+            texture:Hide()
+        end
+    end
     -- Clicks: every click while a mode is on; at a vendor, the clicks on a protected item
     local guard = ns.atMerchant and item and item.protected
     cover:EnableMouse((mode ~= nil or guard) and true or false)
@@ -913,6 +935,54 @@ function Window.GuildStatus()
     return name .. ": as last seen " .. Seen(seen.seen)
 end
 
+-- The buttons of Keepbag's extra parts (Plugins.lua, 0.11.0), in the bag window's first row
+-- after Junk: each is made the first time this runs with the window there, and asked every
+-- time whether it shows and whether it has anything to do (dimmed when not).
+Window.pluginButtons = {}
+function Window.PluginButtons()
+    if spec.where ~= "bags" or not frame or not Window.rowEnd then return end
+    for _, def in ipairs(ns.Plugins.buttons) do
+        local button = Window.pluginButtons[def.key]
+        if not button then
+            button = W.Button(header, "", 30, 22)
+            button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            local function Tip(self)
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                ns.Plugins.Call(def.tooltip, GameTooltip)
+                GameTooltip:Show()
+            end
+            -- (the click itself runs the part's function, at once: what the game allows only
+            -- on a click, deleting an item, has to happen inside it)
+            button:SetScript("OnClick", function(self, mouse)
+                ns.Plugins.Call(def.click, mouse)
+                if self.IsMouseOver and self:IsMouseOver() then Tip(self) end
+            end)
+            button:SetScript("OnEnter", function(self)
+                if not W.retro then self:SetBackdropColor(unpack(W.COLORS.buttonHover)) end
+                Tip(self)
+            end)
+            button:SetPoint("LEFT", Window.rowEnd, "RIGHT", 4, 0)
+            Window.rowEnd = button
+            button.glyph = button:CreateTexture(nil, "OVERLAY")
+            button.glyph:SetSize(16, 16)
+            button.glyph:SetPoint("CENTER")
+            button.glyph:SetTexture(def.texture)
+            if def.corner then
+                button.glyph:ClearAllPoints()
+                button.glyph:SetPoint("CENTER", -2, 1)
+                button.corner = button:CreateTexture(nil, "OVERLAY", nil, 1)
+                button.corner:SetSize(11, 11)
+                button.corner:SetPoint("BOTTOMRIGHT", button.glyph, "BOTTOMRIGHT", 4, -3)
+                button.corner:SetTexture(def.corner)
+            end
+            Window.pluginButtons[def.key] = button
+        end
+        local ok, shown, enabled = ns.Plugins.Call(def.state)
+        button:SetShown(ok and shown and true or false)
+        button:SetAlpha(ok and enabled and 1 or 0.45)
+    end
+end
+
 local function Footer()
     local free, count = Bags.Space(slots)
     footer.label:SetText(("%d/%d free"):format(free, count))
@@ -943,6 +1013,7 @@ local function Footer()
     end
     hint:SetText(mode and MODE_HINTS[mode] or status)
     for key, button in pairs(modeButtons) do button:SetOn(mode == key) end
+    Window.PluginButtons()
 end
 
 -- Reads the bags and works out which slot goes in which cell
@@ -1645,6 +1716,7 @@ local function Create()
         modeButtons[key] = button
         previous = button
     end
+    Window.rowEnd = previous -- (the buttons of Keepbag's extra parts go on from here)
     -- The bank, from the bags' window: the bank as last seen, anywhere (0.9.0). In a row of
     -- their own under the first since 0.10.12, with the list of whose bank between them.
     if spec.bankButton then
@@ -2030,6 +2102,8 @@ ns.On("CONTEXT", function()
 end)
 ns.On("LOCKS", Window.Soon)
 ns.On("MARKS", Window.Soon)
+-- (a mark or a button of one of Keepbag's extra parts changed: Plugins.lua)
+ns.On("PLUGIN", Window.Soon)
 ns.On("SETTINGS", function()
     Window.ApplyScale()
     Window.Soon()

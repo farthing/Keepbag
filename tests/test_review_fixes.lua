@@ -6,7 +6,8 @@
 --   the guild bank's copies survive a tab list that comes late; the first viewable tab is shown
 --   the reagent bag's key, the game's questions closed and its frame handed back after a visit
 --   a slow answer is not a full bank
-local T = {}
+-- (without the Quest Junk part: it reads the bags too, and this counts Keepbag's own reads)
+local T = { parts = { "Keepbag_JunkSeller" } }
 
 function T.before()
     Stub.item(8001, { name = "Linen Cloth", quality = 1, class = 7 })

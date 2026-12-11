@@ -29,7 +29,8 @@ written here.
 - **Logo:** `media\logo.png`, 400x400, the addon's own icon drawing (`tools\make_art.py
   --logo`; about 35 s). No game art.
 - **Zip:** `.venv\Scripts\python tools\release.py` builds `dist\Keepbag-<version>.zip` (the
-  `Keepbag` folder and `LICENSE.txt`, nothing else). Copied from Keepnet's script.
+  `Keepbag` folder and, since 0.11.0, its parts' folders `Keepbag_JunkSeller` and
+  `Keepbag_QuestJunk` side by side, each with `LICENSE.txt`, nothing else). Copied from Keepnet's script.
 - **Changelog:** `CHANGELOG.md`, a section per version uploaded; `release.py --notes`
   prints it for the site's form.
 - **Description:** `media\curseforge-description.html`, a feature list first.

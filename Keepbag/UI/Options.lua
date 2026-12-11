@@ -152,16 +152,18 @@ local function BuildGeneral(page, top)
     end
     Slider(page, "Thickness", LEFT, y - 208, 1, 4, 1, "borderSize", function(value) return value .. " px" end)
 
-    -- Junk (0.10.12, Sell.lua)
+    -- Junk. The rules are Keepbag's own; selling is a part of its own since 0.11.0
+    -- (Keepbag_JunkSeller), and its tick boxes are here only while it is loaded (Plugins.lua).
     Heading(page, "Junk", LEFT, y - 246)
-    Check(page, "Sell junk when a vendor opens", LEFT, y - 268, "sellJunk",
-        "Everything with Keepbag's junk coin is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like. Never sold: quest items, items you can still hand back to their vendor, items in an equipment set.")
-    Check(page, "Sell 12 stacks at a time", LEFT, y - 290, "sellLimit",
-        "A vendor's Buyback tab holds 12 things. With this on, one sale never takes more, so all of it can be bought back; /kb selljunk or the next visit sells the next 12. Off: all the junk goes at once. Either way the cheapest stacks go first.")
-    Check(page, "Gear I can't use is junk", LEFT, y - 312, "junkUnusable",
+    Check(page, "Gear I can't use is junk", LEFT, y - 268, "junkUnusable",
         "Soulbound weapons and armour this character can't use get the junk coin: the wrong kind of armour, a weapon you have no skill for, or another class's. It follows what the game shows in red on the item, so learning the skill takes the coin off. Keep one with the Junk button, or protect it.")
-    Check(page, "Gear I have outgrown is junk", LEFT, y - 334, "junkOutgrown",
+    Check(page, "Gear I have outgrown is junk", LEFT, y - 290, "junkOutgrown",
         "Soulbound weapons and armour far below what you wear in the same slot get the junk coin: an item level under three quarters of the worn item's. Left alone: trinkets, tabards, shirts, fishing poles, anything with a Use effect, and slots you wear nothing in. Gear kept for a purpose (resistance, a second role) can be caught: keep it with the Junk button, protect it, or put it in an equipment set, which is never sold.")
+    local row = y - 312
+    for _, option in ipairs(ns.Plugins.options) do
+        Check(page, option.label, LEFT, row, option.setting, option.tooltip)
+        row = row - 22
+    end
 
     -- Behaviour
     Heading(page, "Behaviour", RIGHT, y)

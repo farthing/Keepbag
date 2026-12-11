@@ -50,7 +50,7 @@ function T.run(ns)
     Stub.fire("PLAYER_LOGIN")
     Stub.fire("PLAYER_ENTERING_WORLD")
     Stub.advance(2)
-    local Sell = ns.Sell
+    local Sell = Stub.parts.Keepbag_JunkSeller.Sell
     check(Sell ~= nil, "the seller is there")
     eq(ns.settings.sellJunk, false, "selling by itself is off until switched on")
 

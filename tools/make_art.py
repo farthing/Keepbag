@@ -15,6 +15,9 @@
               (deposit) whose shaft breaks into three lines, each thinner than the last;
               the game draws it upside down for withdraw
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
+  Keepbag_QuestJunk\\Media\\Leftover.tga  the Quest Junk part's mark and button: a quest's
+              exclamation mark struck through, white with a black outline (tinted quest gold
+              for a leftover, grey for one to check by hand)
   Icon.tga    the addon (64x64): the addon list, the minimap button, the addon menu
 
     .venv\\Scripts\\python tools\\make_art.py --logo
@@ -220,6 +223,43 @@ def money_arrow():
     return shade
 
 
+def leftover():
+    """A quest's exclamation mark with a line struck through it: a quest item that no quest
+    wants any more. White with a black outline; the game colours it."""
+    unit = 1 / 32
+    outline = 1.5 * unit
+    # the line: from lower left to upper right, 3 squares thick
+    ax, ay, bx, by = 5 * unit, 26 * unit, 27 * unit, 8 * unit
+    length = math.hypot(bx - ax, by - ay)
+
+    def on_line(x, y, half):
+        t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (length * length)
+        if t < 0 or t > 1:
+            return False
+        return abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / length <= half
+
+    def mark(x, y):
+        # (the stem narrows downwards, as the game's does; then the dot)
+        if 3 * unit <= y <= 19 * unit:
+            half = (4.2 - 1.6 * (y / unit - 3) / 16) * unit
+            return abs(x - 0.5) <= half
+        return math.hypot(x - 0.5, y - 25.5 * unit) <= 3.3 * unit
+
+    def solid(x, y):
+        return mark(x, y) or on_line(x, y, 1.5 * unit)
+
+    def shade(x, y):
+        if solid(x, y):
+            return (1, 1, 1, 1)
+        for step in range(12):
+            angle = step * math.pi / 6
+            dx, dy = math.cos(angle) * outline, math.sin(angle) * outline
+            if solid(x + dx, y + dy) or solid(x + dx / 2, y + dy / 2):
+                return (0, 0, 0, 1)
+        return (0, 0, 0, 0)
+    return shade
+
+
 # Keepnet's icon colours (Keepnet\tools\make_art.py), so the two addons' icons are a pair
 WATER_TOP, WATER_BOTTOM = (0x1D, 0x38, 0x50), (0x0A, 0x11, 0x18)
 GLOW = (0x4F, 0xC3, 0xF7)
@@ -339,6 +379,10 @@ def main():
                         ("Arrow", arrow()), ("MoneyArrow", money_arrow())):
         write_tga(MEDIA / f"{name}.tga", render(shade))
         print("wrote", MEDIA / f"{name}.tga")
+    part = ROOT / "Keepbag_QuestJunk" / "Media"
+    part.mkdir(parents=True, exist_ok=True)
+    write_tga(part / "Leftover.tga", render(leftover()))
+    print("wrote", part / "Leftover.tga")
     SIZE = 64
     write_tga(MEDIA / "Glow.tga", render(glow()))
     print("wrote", MEDIA / "Glow.tga")

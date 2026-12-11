@@ -51,7 +51,7 @@ function T.run(ns)
     Stub.fire("PLAYER_LOGIN")
     Stub.fire("PLAYER_ENTERING_WORLD")
     Stub.advance(2)
-    local Sell, Window = ns.Sell, ns.Window
+    local Sell, Window = Stub.parts.Keepbag_JunkSeller.Sell, ns.Window
     eq(ns.settings.sellLimit, true, "12 at a time unless switched off")
     eq(ns.settings.junkUnusable, false, "the gear rule is off unless switched on")
     local function Item(bag, slot)

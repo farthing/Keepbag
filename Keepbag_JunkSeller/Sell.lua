@@ -1,6 +1,12 @@
--- Keepbag: selling the junk at a vendor (0.10.12; the owner: "i want us to incorporate junk
--- selling into the addon", in place of the junk-selling addon they ran beside Keepbag, which
--- knew nothing of Keepbag's own junk marks and so left marked items unsold).
+-- Keepbag: Junk Seller. Selling the junk at a vendor (0.10.12; the owner: "i want us to
+-- incorporate junk selling into the addon", in place of the junk-selling addon they ran beside
+-- Keepbag, which knew nothing of Keepbag's own junk marks and so left marked items unsold).
+--
+-- A part of its own since 0.11.0 (the owner: "I want the junk seller to also be a sub"): this
+-- folder is an addon beside Keepbag that the game's AddOns list can switch off, and with it
+-- off nothing of Keepbag's sells anything. It reaches Keepbag only through KeepbagAPI
+-- (Keepbag\Plugins.lua). Its two settings stay in Keepbag's saved settings under the names
+-- they always had, so what was chosen before the split still holds.
 --
 -- What is sold is what wears Keepbag's junk coin and has a price: grey items that sell, what
 -- the player marked as junk, what a rule of Keepbag's makes junk (JunkRules.lua), less the
@@ -26,6 +32,7 @@
 -- what is still there and free is sold then, until nothing is left, the vendor is closed, or
 -- the same stacks stay put (a vendor that won't take them).
 local _, ns = ...
+local API = KeepbagAPI
 
 local Sell = {}
 ns.Sell = Sell
@@ -69,9 +76,9 @@ end
 -- (quest items, refundable items, items in an equipment set).
 function Sell.List()
     local list, total, kept = {}, 0, 0
-    for _, slot in ipairs(ns.Bags.Read()) do
+    for _, slot in ipairs(API.Slots()) do
         local item = slot.item
-        if item and item.junk and not item.protected and not item.noValue and slot.bag ~= ns.Bags.KEYRING then
+        if item and item.junk and not item.protected and not item.noValue and slot.bag ~= API.KEYRING then
             local value = Price(item) * (item.count or 1)
             if value > 0 then
                 if item.quest or Refundable(slot.bag, slot.slot) or InSet(slot.bag, slot.slot) then
@@ -94,14 +101,12 @@ end
 
 local job -- the sale under way: { targets, more, kept, passes, stalls, left, auto }
 
-local function Money(copper)
-    return ns.Window and ns.Window.MoneyText and ns.Window.MoneyText(copper) or (copper .. "c")
-end
+local function Money(copper) return API.MoneyText(copper) end
 
 -- The stacks of the sale that are still in their slots: the same item, as many of it, junk
 local function Remaining(run)
     local now = {}
-    for _, slot in ipairs(ns.Bags.Read()) do
+    for _, slot in ipairs(API.Slots()) do
         if slot.item then now[slot.bag .. ":" .. slot.slot] = slot.item end
     end
     local left = {}
@@ -130,25 +135,25 @@ local function Finish()
         end
     end
     if sold > 0 then
-        ns.Print(("Sold %d junk %s for %s."):format(sold, sold == 1 and "stack" or "stacks", Money(earned)))
+        API.Print(("Sold %d junk %s for %s."):format(sold, sold == 1 and "stack" or "stacks", Money(earned)))
     end
-    if #left > 0 and ns.atMerchant then
-        ns.Print(("%d junk %s not sold: this vendor wouldn't take %s."):format(#left,
+    if #left > 0 and API.AtMerchant() then
+        API.Print(("%d junk %s not sold: this vendor wouldn't take %s."):format(#left,
             #left == 1 and "stack was" or "stacks were", #left == 1 and "it" or "them"))
     end
-    if run.more > 0 and ns.atMerchant then
-        ns.Print(("%d more junk %s left: Keepbag sells %d at a time, as many as the vendor's Buyback tab holds. /kb selljunk sells the next ones (the limit is in Options > General > Junk).")
+    if run.more > 0 and API.AtMerchant() then
+        API.Print(("%d more junk %s left: Keepbag sells %d at a time, as many as the vendor's Buyback tab holds. /kb selljunk sells the next ones (the limit is in Options > General > Junk).")
             :format(run.more, run.more == 1 and "stack is" or "stacks are", LIMIT))
     end
     if run.kept > 0 and not run.auto then
-        ns.Print(("%d junk %s kept: %s."):format(run.kept, run.kept == 1 and "stack was" or "stacks were", NEVER))
+        API.Print(("%d junk %s kept: %s."):format(run.kept, run.kept == 1 and "stack was" or "stacks were", NEVER))
     end
 end
 
 local function Step()
     local run = job
     if not run then return end
-    if not ns.atMerchant then return Finish() end
+    if not API.AtMerchant() then return Finish() end
     local left = Remaining(run)
     if #left == 0 then return Finish() end
     run.passes = run.passes + 1
@@ -168,8 +173,8 @@ end
 -- sell or no vendor).
 function Sell.Run(auto)
     if job then return true end
-    if not ns.atMerchant then
-        if not auto then ns.Print("Open a vendor first: junk is sold to a vendor.") end
+    if not API.AtMerchant() then
+        if not auto then API.Print("Open a vendor first: junk is sold to a vendor.") end
         return false
     end
     if not (C_Container and C_Container.UseContainerItem) then return false end
@@ -177,15 +182,15 @@ function Sell.Run(auto)
     if #list == 0 then
         if not auto then
             if kept > 0 then
-                ns.Print(("Nothing to sell: %d junk %s kept (%s)."):format(kept, kept == 1 and "stack is" or "stacks are", NEVER))
+                API.Print(("Nothing to sell: %d junk %s kept (%s)."):format(kept, kept == 1 and "stack is" or "stacks are", NEVER))
             else
-                ns.Print("There is no junk in your bags to sell.")
+                API.Print("There is no junk in your bags to sell.")
             end
         end
         return false
     end
     local targets, more = list, 0
-    if ns.settings.sellLimit ~= false and #list > LIMIT then
+    if API.Setting("sellLimit") ~= false and #list > LIMIT then
         targets = {}
         for index = 1, LIMIT do targets[index] = list[index] end
         more = #list - LIMIT
@@ -198,14 +203,21 @@ end
 -- (for the tests) whether a sale is under way
 function Sell.Running() return job ~= nil end
 
-ns.On("MERCHANT", function(open)
+API.On("MERCHANT", function(open)
     if not open then
         if job then Finish() end
         return
     end
-    if not (ns.settings and ns.settings.sellJunk) then return end
+    if not API.Setting("sellJunk") then return end
     -- (a moment later: the vendor's window and the bags are settled by then)
     C_Timer.After(STEP, function()
-        if ns.atMerchant and ns.settings.sellJunk then Sell.Run(true) end
+        if API.AtMerchant() and API.Setting("sellJunk") then Sell.Run(true) end
     end)
 end)
+
+API.AddCommand("selljunk", function() Sell.Run() end,
+    "/kb selljunk  sells your junk (at a vendor); Options > General has the switch to do it whenever a vendor opens")
+API.AddOption({ setting = "sellJunk", label = "Sell junk when a vendor opens",
+    tooltip = "Everything with Keepbag's junk coin is sold as soon as you open a vendor: grey items that sell, and what you marked as junk yourself. Protected items and greys you chose to keep are never sold. /kb selljunk does it at a vendor whenever you like. Never sold: quest items, items you can still hand back to their vendor, items in an equipment set." })
+API.AddOption({ setting = "sellLimit", label = "Sell 12 stacks at a time",
+    tooltip = "A vendor's Buyback tab holds 12 things. With this on, one sale never takes more, so all of it can be bought back; /kb selljunk or the next visit sells the next 12. Off: all the junk goes at once. Either way the cheapest stacks go first." })

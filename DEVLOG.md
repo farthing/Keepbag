@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.10.22** now (one layer per window, the game's own, below), Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.11.0** now (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -47,6 +47,74 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.11.0 (2026-12-11): Keepbag has parts. The junk seller moved out into one; Quest Junk is
+new. NOT on CurseForge; not seen in the game: offline tests only (23 files, all pass).**
+The owner, on the quest-junk feature: "build it as an entire sub section of the bag addon,
+separate and below the main keepbag addon. so it can fully be disabled instead of only
+relying on the settings", "in the way SilverDragon has the history and map overlays as sub
+sections"; then, mid-build: "I want the junk seller to also be a sub".
+- The repo holds three addon folders now: `Keepbag`, `Keepbag_JunkSeller`,
+  `Keepbag_QuestJunk`. A part's TOC has `## Dependencies: Keepbag`, `## Group: Keepbag`,
+  Keepbag's Version and Interface (run_tests.py and release.py refuse otherwise). The three
+  lists of parts are in `tests\run_tests.py`, `tools\release.py` and `tools\install.ps1`:
+  a new part goes into all three.
+- My rule for what becomes a part (the owner has not confirmed it as a rule): what takes
+  items out of the bags for good. The junk MARK, the junk rules and the junk sort stay in
+  Keepbag; only selling moved. Say so if the owner meant the whole of junk.
+- `Keepbag\Plugins.lua`: the one global `KeepbagAPI` the parts build on (its head lists
+  every call). Marks, a button in the bag window's first row, a `/kb` command, a tick box
+  under Options > General > Junk, and reads. A part's function that fails is said once in
+  chat and ignored (`Plugins.Call`). `ns.Fire("PLUGIN")` redraws the windows.
+- Junk Seller: `Sell.lua` moved (git mv) and now uses only KeepbagAPI. Its settings
+  (`sellJunk`, `sellLimit`) stay in KeepbagDB under their old names, so nobody's choice is
+  lost. With the part off: no tick boxes, nothing sells, `/kb selljunk` says which part to
+  tick. A folder new to a player's AddOns comes enabled unless they disabled it, so an
+  update should keep selling for those who had it on: NOT verified in the game.
+- Quest Junk: `Quests.lua` (Questie's data and the quest log), `Judge.lua` (verdicts, the
+  bag scan, the delete), `Core.lua` (events, mark, tooltip line, button). From Questbin,
+  changed:
+  - Questie is read through `GetLibQuestieDB(6, name)`, not the `ItemDB`/`QuestDB` globals.
+  - The quests of an item come from a list made of EVERY quest once (objectives' items, the
+    item a spell objective is cast with, requiredSourceItems, sourceItemId, startedBy), plus
+    Questie's relatedQuests/startQuest. Questbin only had relatedQuests, which few items
+    carry, so most items were "no quest data". The list is made 4 s after entering the
+    world, 3 ms a frame; until it is ready nothing is a leftover.
+  - A quest for another race or class, or shut out by a quest already done (exclusiveTo),
+    no longer holds an item back, as long as at least one of its quests is done.
+  - "Can be done again": the game's answer OR Questie's flags (specialFlags 1, questFlags
+    daily 4096 / weekly 32768).
+  - The keep list is Keepbag's shield; no list of its own. Saved: only the delete log
+    (`KeepbagQuestJunkDB.log`, 200 entries).
+  - No tooltip scan for "Quest Item" (Questbin did one per bag slot): only item class 12 or
+    the bag's own quest flag count. Fewer items considered, never more.
+  - It reads the bags itself (two calls a slot), half a second after a bag or quest-log
+    change, and redraws only when what is marked changed.
+  - No key binding and no "delete a grey-marked one by hand" yet: delete those from the
+    bags as usual.
+- To see in the game (full restart first: two new folders):
+  1. AddOns list: "Keepbag: Junk Seller" and "Keepbag: Quest Junk" under Keepbag, ticked.
+  2. Options > General > Junk: the two rules, then the seller's two tick boxes, with the
+     owner's earlier ticks still on. A vendor still sells the junk.
+  3. The struck-through exclamation mark in the bag window's first row. Its tooltip: a
+     count, or "Reading Questie's quests" for the first seconds. If it says "Not working",
+     write the reason here.
+  4. Marks on quest items: are the gold ones really leftovers? Right click the button for
+     the list with reasons BEFORE the first left click.
+  5. One left click deletes one stack and chat names it. The game may refuse an addon's
+     delete from this kind of button: chat says "refused" then, and nothing is lost.
+  6. Untick each part, /reload: its button, options and marks are gone.
+- Not checked on this client: whether QuestieDB's view has `Quest.GetAllIds` under
+  contract 6 (if not, the button says "gave no list of quests"); the cost of the first walk
+  through every quest; `TooltipDataProcessor` giving `data.id` for bag items.
+- Owed at the next upload, besides the list above: the description needs a "Parts"
+  paragraph and the Quest Junk feature; Questie as an optional dependency of the project
+  (`OPTIONAL` in release.py holds only auctionator).
+
+**Marks to be redesigned (2026-12-11).** The owner: "we need to rethink and redesign the tags
+for pin, protected, junk and now quest items ... a few ideas that are more clean and
+succinct". Ideas shown on a page; nothing built until they pick. The Quest Junk mark (top
+centre, struck-through exclamation mark) is a stand-in until then.
 
 **Upload waits (2026-12-11).** The owner, after 0.10.22: "that's good, let us leave
 publishing to curse until a bit later, when more people are on". My reading: the layering

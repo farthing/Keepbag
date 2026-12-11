@@ -3,6 +3,21 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.11.0
+
+- New: **Keepbag: Quest Junk**, a part of Keepbag that is an addon of its own (it comes in
+  the same download). It marks the quest items in your bags that no quest of yours wants any
+  more: gold for a leftover, grey for one that only looks like it. A button in the bag window
+  (an exclamation mark struck through) deletes the leftovers, one stack a click, and says
+  which stack is next before you click; a right click lists them in chat. The item's tooltip
+  says why it is marked. It needs Questie (its list of quests); without it nothing is ever
+  deleted. Never deleted: an item of a quest you are on, have not done, or can do again; an
+  item you can use; a rare or better item; an item you protected in Keepbag.
+- Changed: **selling junk is a part of its own too, Keepbag: Junk Seller**. It works as
+  before and your settings are kept. Both parts are in the game's AddOns list under Keepbag:
+  untick one and nothing of it runs. With the Junk Seller off, its two tick boxes leave
+  Options > General > Junk and `/kb selljunk` says where it went.
+
 ## 0.10.22
 
 - Changed: Keepbag's windows are in the same layer as the game's own bags and windows now.

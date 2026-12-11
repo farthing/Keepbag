@@ -12,6 +12,7 @@ prove the real client behaves like the model: frames, clicks and taint still
 need a run in the game.
 """
 import pathlib
+import re
 import sys
 
 import lupa.lua51 as lupa
@@ -20,6 +21,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ADDON = ROOT / "Keepbag"
 TESTS = ROOT / "tests"
 TOC = ADDON / "Keepbag.toc"
+# Keepbag's extra parts: addons of their own beside it (0.11.0). Each is loaded after Keepbag
+# with a table of its own, as the game does, unless a test names the ones it wants
+# (T.parts = { ... }, or {} for none). A test finds a part's table in Stub.parts[name].
+PARTS = ["Keepbag_JunkSeller", "Keepbag_QuestJunk"]
 
 # Globals the addon is meant to create
 ALLOWED_GLOBALS = {
@@ -32,15 +37,17 @@ ALLOWED_GLOBALS = {
     "KeepbagGameFontNormal", "KeepbagGameFontHighlight", "KeepbagGameFontNormalLarge", "KeepbagGameFontDisable",
     "KeepbagRetroFont",  # the Windows 95 look's font
     "KeepbagScanTooltip",  # JunkRules.lua's unseen tooltip, on a client without tooltip data
+    "KeepbagAPI",  # what Keepbag's extra parts build on (Plugins.lua)
+    "KeepbagQuestJunkDB",  # the Quest Junk part's saved data
 }
 
 # Globals the tests themselves create and remove (stand-ins for other addons)
 TEST_GLOBALS = set()
 
 
-def toc_files():
+def toc_files(toc=None):
     files = []
-    for line in TOC.read_text(encoding="utf-8").splitlines():
+    for line in (toc or TOC).read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             files.append(line.replace("\\", "/"))
@@ -66,22 +73,41 @@ def global_names(lua):
     return {str(key) for key in lua.globals()}
 
 
+def toc_field(toc, name):
+    match = re.search(r"^## %s:[ \t]*(.+?)[ \t]*$" % re.escape(name), toc.read_text(encoding="utf-8"), re.M)
+    return match.group(1) if match else None
+
+
 def check_files():
-    """The TOC lists exactly the Lua files on disk, and each one compiles."""
+    """Each TOC lists exactly the Lua files on disk, and each one compiles. A part carries
+    Keepbag's version and game version, and names Keepbag as what it needs."""
     problems = []
-    listed = set(toc_files())
-    on_disk = {p.relative_to(ADDON).as_posix() for p in ADDON.rglob("*.lua")}
-    for name in sorted(listed - on_disk):
-        problems.append(f"TOC lists {name}, which doesn't exist")
-    for name in sorted(on_disk - listed):
-        problems.append(f"{name} exists but the TOC doesn't load it")
+    count = 0
     lua, _ = new_lua()
     loadstring = lua.eval("loadstring")
-    for name in sorted(on_disk):
-        result = loadstring((ADDON / name).read_text(encoding="utf-8"), "@" + name)
-        if isinstance(result, tuple) and result[0] is None:
-            problems.append(f"syntax error: {result[1]}")
-    return len(on_disk), problems
+    for folder in [ADDON] + [ROOT / part for part in PARTS]:
+        toc = folder / (folder.name + ".toc")
+        if not toc.exists():
+            problems.append(f"{folder.name} has no {toc.name}")
+            continue
+        listed = set(toc_files(toc))
+        on_disk = {p.relative_to(folder).as_posix() for p in folder.rglob("*.lua")}
+        count += len(on_disk)
+        for name in sorted(listed - on_disk):
+            problems.append(f"{toc.name} lists {name}, which doesn't exist")
+        for name in sorted(on_disk - listed):
+            problems.append(f"{folder.name}/{name} exists but the TOC doesn't load it")
+        for name in sorted(on_disk):
+            result = loadstring((folder / name).read_text(encoding="utf-8"), "@" + name)
+            if isinstance(result, tuple) and result[0] is None:
+                problems.append(f"syntax error: {result[1]}")
+        if folder != ADDON:
+            for field in ("Version", "Interface"):
+                if toc_field(toc, field) != toc_field(TOC, field):
+                    problems.append(f"{toc.name}: {field} is not Keepbag's ({toc_field(TOC, field)})")
+            if toc_field(toc, "Dependencies") != "Keepbag":
+                problems.append(f"{toc.name}: Dependencies must be Keepbag")
+    return count, problems
 
 
 def run(test):
@@ -95,10 +121,23 @@ def run(test):
         scenario.before()
     before = global_names(lua)
 
+    wanted = list(scenario.parts.values()) if scenario.parts is not None else PARTS
+
     def load_addon():
         ns = lua.table()
         for name in toc_files():
             load(ADDON / name, "Keepbag", ns)
+        stub.fire("ADDON_LOADED", "Keepbag")
+        # (the parts: after Keepbag, each with its own table, each told it is loaded)
+        stub.parts = lua.table()
+        for part in PARTS:
+            if part in wanted:
+                part_ns = lua.table()
+                folder = ROOT / part
+                for name in toc_files(folder / (part + ".toc")):
+                    load(folder / name, part, part_ns)
+                stub.parts[part] = part_ns
+                stub.fire("ADDON_LOADED", part)
         return ns
 
     stub.loadAddon = load_addon  # for Stub.reload()

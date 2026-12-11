@@ -45,12 +45,20 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
 - **Junk** is marked with a coin by itself: every grey item that sells (the game's own idea
   of junk, what its "Sell junk" sells), plus anything you mark yourself. You can
   also keep a grey item off the junk list. A protected item is never junk.
-- **Sell junk**: Options > General > Junk > "Sell junk when a vendor opens" sells everything
+- **Sell junk** (the part "Keepbag: Junk Seller", see Parts below): Options > General > Junk >
+  "Sell junk when a vendor opens" sells everything
   with the junk coin when you open a vendor, and `/kb selljunk` does it at a vendor whenever
   you like. It is off until you switch it on. Protected items and greys you keep stay, and
   so do quest items, items you can still hand back to their vendor and items in an equipment
   set. It sells 12 stacks at a time (what the Buyback tab holds; "Sell 12 stacks at a time"
   turns that off), cheapest first.
+- **Quest leftovers** (the part "Keepbag: Quest Junk", see Parts below; needs Questie): quest
+  items that no quest of yours wants any more get a mark, gold for a leftover and grey for
+  one to check yourself, and the tooltip says why. The button with the struck-through
+  exclamation mark in the bag window deletes the leftovers, one stack a click (the game
+  allows no more), naming the next stack before you click. A right click lists them in chat.
+  Kept, always: an item of a quest you are on, have not done or can do again, an item with a
+  use, a rare or better item, and anything you protected.
 - **Gear I can't use is junk** (Options > General > Junk, off until you switch it on):
   soulbound weapons and armour your character can't use (the wrong kind of armour, a weapon
   you have no skill for, another class's) get the junk coin. Keep one with the Junk button.
@@ -104,6 +112,20 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   game's Options > AddOns > Keepbag) with General, Appearance and Banks pages, and a **minimap
   button**.
 
+## Parts
+
+Keepbag comes as three folders. `Keepbag` is the bag addon. The other two are parts of it
+that take items out of your bags for good, each an addon of its own that needs Keepbag:
+
+| Part | What it does |
+|---|---|
+| Keepbag: Junk Seller (`Keepbag_JunkSeller`) | Sells the junk at a vendor. |
+| Keepbag: Quest Junk (`Keepbag_QuestJunk`) | Marks and deletes leftover quest items. Needs Questie. |
+
+Both are listed under Keepbag in the game's AddOns list (the button on the character
+screen, or the game menu). Untick one and nothing of it runs: no button, no option, no
+selling or deleting.
+
 ## Problems and ideas
 
 Open an issue at https://github.com/farthing/Keepbag/issues ("Report a problem" or "Suggest a
@@ -118,6 +140,7 @@ feature"). That is the one place for them.
 | Pin (padlock) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
 | Protect (shield) | While on: click items to protect them or take the protection off. |
 | Junk (coin) | While on: click items to mark them as junk or take the mark off. |
+| Quest leftovers (exclamation mark struck through; only with the Quest Junk part) | Deletes one stack of leftover quest items per click. Its tooltip names the stack first. Right click: lists them in chat. Dim when there are none. |
 | Bank (second row) | Shows or hides your bank: the bank itself at a banker, as last seen anywhere else. |
 | Whose bank (the list beside it) | Shows another of your characters' banks, as that character last saw it. |
 | Guild bank | Shows or hides your guild bank. |
@@ -144,7 +167,9 @@ bags are each character's own.
 
 ## Development
 
-- `Keepbag\` is the addon. `tools\install.ps1` copies it into the game.
+- `Keepbag\` is the addon; `Keepbag_JunkSeller\` and `Keepbag_QuestJunk\` are its parts,
+  addons of their own that reach it only through `KeepbagAPI` (`Keepbag\Plugins.lua`).
+  `tools\install.ps1` copies all three into the game.
 - Tests: `.venv\Scripts\python tests\run_tests.py` (Lua 5.1 through `lupa`; `tests\wowstub.lua`
   stands in for the game). They prove Keepbag's own logic, not the real client.
 - `tools\make_art.py` draws the marks in `Keepbag\Media`.

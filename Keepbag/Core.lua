@@ -34,7 +34,6 @@ local HELP = {
     "/kb  opens or closes the bag window",
     "/kb sort  cleans up the bags (the game's own sort)",
     "/kb sortjunk  sorts only the junk, by what a vendor pays (cheapest first, then most valuable first)",
-    "/kb selljunk  sells your junk (at a vendor); Options > General has the switch to do it whenever a vendor opens",
     "/kb gold  shows or hides the gold-per-hour window (/kb gold reset starts it again)",
     "/kb bank  shows or hides your bank (anywhere: as you last saw it)",
     "/kb forgetbank NAME  takes another character's bank off the list beside the Bank button (one you deleted)",
@@ -498,8 +497,6 @@ SlashCmdList.KEEPBAG = function(message)
     elseif command == "sort" then
         ns.Window.Sort()
         ns.Window.Show()
-    elseif command == "selljunk" then
-        ns.Sell.Run()
     elseif command == "sortjunk" then
         ns.JunkSort.Click()
         ns.Window.Show()
@@ -544,7 +541,13 @@ SlashCmdList.KEEPBAG = function(message)
         Hitch.Toggle()
     elseif command == "columns" and tonumber(rest) then
         ns.Window.SetColumns(tonumber(rest))
+    elseif ns.Plugins.commands[command] then
+        -- (a command of one of Keepbag's extra parts: Plugins.lua)
+        ns.Plugins.Call(ns.Plugins.commands[command], rest)
+    elseif command == "selljunk" then
+        ns.Print("Selling junk is a part of its own now: tick \"Keepbag: Junk Seller\" in the game's AddOns list to have it back.")
     else
         for _, line in ipairs(HELP) do ns.Print(line) end
+        for _, line in ipairs(ns.Plugins.help) do ns.Print(line) end
     end
 end
