@@ -41,6 +41,9 @@
 --   KeepbagAPI.AddButton(spec)     a button in the bag window's first row, after Junk:
 --                                    key      a name for it
 --                                    texture  its picture
+--                                    mark     the name of one of Keepbag's corner marks
+--                                             ("quest"): shown in place of texture while the
+--                                             corners are the marks
 --                                    corner   a small second picture at its lower right, or nil
 --                                    state    function() -> shown, enabled
 --                                    tooltip  function(tooltip): adds its lines

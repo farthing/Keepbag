@@ -3,7 +3,7 @@
 ## Notes: A part of Keepbag you can switch off here. Sells everything with Keepbag's junk coin at a vendor: when one opens (Options > General > Junk) or on /kb selljunk.
 ## Author: farthing
 ## X-License: MIT
-## Version: 0.11.1
+## Version: 0.11.2
 ## IconTexture: Interface\AddOns\Keepbag\Media\Icon
 ## Dependencies: Keepbag
 ## Group: Keepbag

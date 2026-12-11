@@ -136,18 +136,20 @@ feature"). That is the one place for them.
 | Button | What it does |
 |---|---|
 | Sort (bars) | Cleans up the bags (the game's own sort). |
-| Sort junk (bars with the junk coin) | Sorts only the junk, by what a vendor pays for each stack, within the slots junk already holds. First click: cheapest first. Next click: most valuable first. |
-| Pin (padlock) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
-| Protect (shield) | While on: click items to protect them or take the protection off. |
-| Junk (coin) | While on: click items to mark them as junk or take the mark off. |
-| Quest leftovers (exclamation mark struck through; only with the Quest Junk part) | Deletes one stack of leftover quest items per click. Its tooltip names the stack first. Right click: lists them in chat. Dim when there are none. |
+| Sort junk (bars with the junk mark) | Sorts only the junk, by what a vendor pays for each stack, within the slots junk already holds. First click: cheapest first. Next click: most valuable first. |
+| Pin (the blue corner) | While on: click an item, then the cell to pin it to. Click a pinned item twice to unpin it; right-click a pinned cell to unpin it. |
+| Protect (the green corner) | While on: click items to protect them or take the protection off. |
+| Junk (the orange corner) | While on: click items to mark them as junk or take the mark off. |
+| Quest leftovers (the yellow corner; only with the Quest Junk part) | Deletes one stack of leftover quest items per click. Its tooltip names the stack first. Right click: lists them in chat. Dim when there are none. |
 | Bank (second row) | Shows or hides your bank: the bank itself at a banker, as last seen anywhere else. |
 | Whose bank (the list beside it) | Shows another of your characters' banks, as that character last saw it. |
 | Guild bank | Shows or hides your guild bank. |
 | Options (cog) | Opens the options window. |
 | Arrow, left of the search box | Down: folds the bag bar away. Up: brings it back. |
 
-The buttons are pictures; each names itself when the mouse is on it.
+The buttons are pictures; each names itself when the mouse is on it. A button that puts a
+mark on shows that mark (with `/kb marks` on the pictures: padlock, shield, coins, and an
+exclamation mark struck through).
 
 While Pin, Protect or Junk is on, clicks in the window only mark: nothing is used or sold.
 Click the button again to go back to normal.

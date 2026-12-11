@@ -101,6 +101,7 @@ end
 API.AddButton({
     key = "questjunk",
     texture = PICTURE,
+    mark = "quest",
     state = function()
         return true, Counts() > 0
     end,

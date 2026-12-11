@@ -157,6 +157,39 @@ local function DressMark(texture, mark)
     MarkPicture(texture, mark)
     Tint(texture, mark)
 end
+-- A mark's picture on a button (the Pin, Protect and Junk buttons, the junk sort's small one,
+-- a part's button): the mark itself, as items wear it, in its own corner's turn and colour
+-- (0.11.2; the owner, on seeing the corners in the game: "make buttons follow"), or the
+-- picture of 0.7.5. Its place and size on the button are the caller's.
+local function DressGlyph(texture, mark)
+    if W.CornerMarks() and W.CORNERS[mark] then
+        local corner = W.CORNERS[mark]
+        texture:SetTexture(corner.file)
+        texture:SetTexCoord(unpack(W.CORNER_TURN[corner.point]))
+        texture:SetVertexColor(corner.color[1], corner.color[2], corner.color[3])
+        texture.keepbagGame, texture.keepbagCorner = nil, true
+        return
+    end
+    texture:SetTexCoord(0, 1, 0, 1)
+    if texture.keepbagCorner then
+        texture:SetVertexColor(1, 1, 1)
+        texture.keepbagCorner = nil
+    end
+    MarkPicture(texture, mark)
+    Tint(texture, mark)
+end
+-- A part's button (Plugins.lua): its mark's corner while the corners are the marks, else its
+-- own picture
+local function DressPluginGlyph(texture, def)
+    if def.mark and W.CornerMarks() and W.CORNERS[def.mark] then
+        DressGlyph(texture, def.mark)
+        return
+    end
+    texture:SetTexCoord(0, 1, 0, 1)
+    texture:SetVertexColor(1, 1, 1)
+    texture:SetTexture(def.texture)
+    texture.keepbagCorner = nil
+end
 local QUEST_COLOR = { 1, 0.82, 0 }
 
 local MODE_HINTS = {
@@ -983,7 +1016,6 @@ function Window.PluginButtons()
             button.glyph = button:CreateTexture(nil, "OVERLAY")
             button.glyph:SetSize(16, 16)
             button.glyph:SetPoint("CENTER")
-            button.glyph:SetTexture(def.texture)
             if def.corner then
                 button.glyph:ClearAllPoints()
                 button.glyph:SetPoint("CENTER", -2, 1)
@@ -994,6 +1026,7 @@ function Window.PluginButtons()
             end
             Window.pluginButtons[def.key] = button
         end
+        DressPluginGlyph(button.glyph, def)
         local ok, shown, enabled = ns.Plugins.Call(def.state)
         button:SetShown(ok and shown and true or false)
         button:SetAlpha(ok and enabled and 1 or 0.45)
@@ -1669,8 +1702,7 @@ local function Create()
         button.glyph:SetSize(GLYPH, GLYPH)
         button.glyph:SetPoint("CENTER")
         if mark then
-            MarkPicture(button.glyph, mark)
-            Tint(button.glyph, mark)
+            DressGlyph(button.glyph, mark)
         else
             button.glyph:SetTexture(texture)
         end
@@ -1691,7 +1723,8 @@ local function Create()
     -- (Media\SortJunk, drawn with room at the lower right) and, small in that corner, the junk
     -- mark's own picture, the coin on junk items and on the Junk button (0.10.11; the owner
     -- wanted "the icon we use for junk" in the button's picture, not in place of it: 0.10.10
-    -- showed the coin alone and the two buttons looked the same).
+    -- showed the coin alone and the two buttons looked the same). Since 0.11.2 that picture is
+    -- the junk corner while the corners are the marks.
     if spec.where ~= "bank" and spec.where ~= "guild" and ns.JunkSort then
         local junkSort
         local function Tip()
@@ -1714,7 +1747,7 @@ local function Create()
         junkSort.coin = junkSort:CreateTexture(nil, "OVERLAY", nil, 1)
         junkSort.coin:SetSize(JUNK_SORT_COIN, JUNK_SORT_COIN)
         junkSort.coin:SetPoint("BOTTOMRIGHT", junkSort.glyph, "BOTTOMRIGHT", 4, -3)
-        MarkPicture(junkSort.coin, "junk")
+        DressGlyph(junkSort.coin, "junk")
         Tip()
         Window.junkSortButton = junkSort -- (for the tests)
         previous = junkSort
@@ -2132,6 +2165,9 @@ ns.On("SETTINGS", function()
             DressMark(cover.pin, "pinned")
         end
         for _, ghost in pairs(ghosts) do DressMark(ghost.pin, "pinned") end
+        -- (and the buttons that show a mark)
+        for _, button in pairs(modeButtons or {}) do DressGlyph(button.glyph, button.mark) end
+        if Window.junkSortButton then DressGlyph(Window.junkSortButton.coin, "junk") end
     end
     Window.ApplyScale()
     Window.Soon()
@@ -2155,7 +2191,7 @@ function Window.Repaint()
         cover.edge:SetBackdropBorderColor(accent[1], accent[2], accent[3], 1)
     end
     for _, ghost in pairs(ghosts) do Tint(ghost.pin, "pinned") end
-    for _, button in pairs(modeButtons) do Tint(button.glyph, button.mark) end
+    for _, button in pairs(modeButtons) do DressGlyph(button.glyph, button.mark) end
     Window.RefreshBagBar()
 end
 

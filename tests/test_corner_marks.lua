@@ -50,8 +50,18 @@ function T.run(ns)
     eq(junk.junk.vertex[2], 0.57, "junk in orange")
     eq(sword.protected.vertex[2], W.MARKS.protected[2], "protected in green")
     eq(sword.pin.vertex[1], W.MARKS.pinned[1], "pinned in the look's accent")
-    -- The buttons that put the marks on keep their pictures
-    eq(Window.ModeButton("junk").glyph.texture, "Interface\\Icons\\inv_misc_coin_01", "the Junk button keeps its coin")
+    -- The buttons that put the marks on show the marks (0.11.2)
+    local pinButton, protectButton, junkButton = Window.ModeButton("pin"), Window.ModeButton("protect"), Window.ModeButton("junk")
+    eq(junkButton.glyph.texture, MEDIA .. "CornerJunk", "the Junk button shows the junk corner")
+    eq(junkButton.glyph.vertex[2], 0.57, "in orange")
+    eq(protectButton.glyph.texture, MEDIA .. "CornerProtect", "the Protect button the protected corner")
+    eq(table.concat(protectButton.glyph.texCoord, ","), "1,0,0,1", "turned as on an item")
+    eq(pinButton.glyph.texture, MEDIA .. "CornerPin", "the Pin button the pinned corner")
+    eq(pinButton.glyph.vertex[1], W.MARKS.pinned[1], "in the accent")
+    eq(junkButton.glyph.width, 16, "at the size the button's picture always had")
+    local sortCoin = Window.junkSortButton.coin
+    eq(sortCoin.texture, MEDIA .. "CornerJunk", "the junk sort's small picture is the junk corner")
+    eq(sortCoin.width, 11, "small, in the corner of the bars")
 
     -- /kb marks: the pictures, on the marks already made
     Stub.chat = {}
@@ -63,6 +73,10 @@ function T.run(ns)
     eq(sword.protected.atlas, "ui-achievement-shield-1", "protected: the game's shield again")
     eq(junk.junk.points[1][1] .. junk.junk.points[1][2] .. junk.junk.width, "TOPLEFT115", "in its old place and size")
     eq(junk.junk.vertex[1], 1, "and no longer orange")
+    eq(junkButton.glyph.texture, "Interface\\Icons\\inv_misc_coin_01", "the Junk button: the coin again")
+    eq(pinButton.glyph.atlas, "Legionfall_Padlock", "the Pin button: the padlock again")
+    eq(table.concat(protectButton.glyph.texCoord, ","), "0,1,0,1", "no longer turned")
+    eq(sortCoin.texture, "Interface\\Icons\\inv_misc_coin_01", "the junk sort's: the coin again")
     check(junk.junk:IsShown() and sword.protected:IsShown(), "still shown on the same items")
 
     -- and back
@@ -71,6 +85,8 @@ function T.run(ns)
     eq(ns.settings.marks, "corners", "/kb marks again: the corners")
     eq(junk.junk.texture, MEDIA .. "CornerJunk", "junk: its corner picture again")
     eq(junk.junk.vertex[2], 0.57, "in orange")
+    eq(junkButton.glyph.texture, MEDIA .. "CornerJunk", "and the buttons theirs")
+    eq(sortCoin.vertex[2], 0.57, "the junk sort's in orange again")
 
     -- A look with another accent recolours the pinned corner
     Window.Repaint()

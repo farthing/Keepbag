@@ -163,6 +163,8 @@ function T.run(ns)
     SlashCmdList.KEEPBAG("marks")
     Stub.advance(1)
     eq(Mark("0:1").texture, "Interface\\AddOns\\Keepbag_QuestJunk\\Media\\Leftover", "the part's own picture")
+    eq(ns.Window.pluginButtons.questjunk.glyph.texture, "Interface\\AddOns\\Keepbag_QuestJunk\\Media\\Leftover", "on its button too")
+    eq(ns.Window.pluginButtons.questjunk.glyph.vertex[2], 1, "white, as drawn")
     eq(Mark("0:1").points[1][1], "TOP", "top centre")
     eq(Mark("0:1").vertex[2], 0.82, "in the quest colour")
     check(Mark("0:5"):IsShown() and Mark("0:5").vertex[1] == 0.72, "one to check wears it in grey")
@@ -173,6 +175,8 @@ function T.run(ns)
     check(not (Mark("0:7") and Mark("0:7"):IsShown()), "nor does cloth")
     local button = ns.Window.pluginButtons.questjunk
     check(button ~= nil and button:IsShown(), "the button is in the bag window")
+    eq(button.glyph.texture, "Interface\\AddOns\\Keepbag\\Media\\CornerQuest", "showing the quest corner (0.11.2)")
+    eq(button.glyph.vertex[2], 0.88, "in yellow")
     eq(button:GetAlpha(), 1, "lit: there are leftovers")
     local tip = { lines = {} }
     function tip:AddLine(text) table.insert(self.lines, text) end

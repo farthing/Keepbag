@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.11.1** now (the corner marks, entry below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.11.2** now (the corner marks and their buttons, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -48,6 +48,26 @@ Owed at the next upload (only on the owner's word):
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
 
+**0.11.2 (2026-12-11): the buttons show the corner marks. NOT on CurseForge; offline tests
+only (24 files, all pass).** The owner, with 0.11.1 in the game: "new marks are pretty
+visible, bags open in game. go ahead and make buttons follow if you agree". I agreed: a
+button should show the mark it puts on.
+- Seen by me in the game (a capture of the game's window alone, deleted after): the corners
+  on protected and pinned items, their cuts (chevron, round hole) plain to see on a 4K
+  screen; the Quest Junk part's button in the first row; a "Sold 1 junk stack" line from the
+  Junk Seller part in chat. So 0.11.0's parts load and the seller sells. Not seen: a junk
+  or quest corner on an item, a delete.
+- `DressGlyph` (UI\Window.lua): the Pin, Protect and Junk buttons and the junk sort's small
+  picture are the corner marks, turned and coloured as on items, at the sizes the pictures
+  had (16, and 11 on the junk sort). A part's button may name a mark (`mark = "quest"`);
+  Quest Junk's does. All follow `/kb marks` at once and the look's accent (Repaint).
+- The owner's earlier choice "the icon we use for junk" inside the junk sort's bars
+  (0.10.11) holds: that icon is the orange corner now.
+- To see in the game (/reload is enough, no new files): the five buttons; whether the small
+  corner on the junk sort's bars reads at 11 pixels.
+- Still open: a tick box for the marks' style in the options, or the pictures dropped
+  altogether, once the owner has lived with the corners.
+
 **0.11.1 (2026-12-11): the corner marks. NOT on CurseForge; not seen in the game: offline
 tests only (24 files, all pass).** The owner chose from four pages of drawings (the whole
 path is in "Marks to be redesigned" below): "u3 i think. lets test that ingame".
@@ -68,9 +88,7 @@ path is in "Marks to be redesigned" below): "u3 i think. lets test that ingame".
   Quest Junk does while the corners are chosen (`KeepbagAPI.CornerMarks()`).
 - Mine, not the owner's: the cuts are a little bigger than on the page (they were two
   pixels at real size there), and the quest mark's dot was moved clear of the wedge's edge.
-- Left as they were, to be asked once the owner has seen the corners: the pictures on the
-  Pin, Protect and Junk buttons (padlock, shield, coin) and the coin on the junk sort's
-  button no longer match the marks they put on.
+- (The buttons followed in 0.11.2, above.)
 - To see in the game (full restart: new picture files): the corners on junk, a protected
   item, a pinned item; whether the cuts can be told apart at the owner's cell size; the
   green corner beside a green item border; `/kb marks` there and back.

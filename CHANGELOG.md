@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.11.2
+
+- Changed: the buttons that put a mark on show that mark. Pin is the blue corner, Protect
+  the green one, Junk the orange one; the junk sort's bars carry a small orange corner in
+  place of the coin, and the Quest Junk part's button is the yellow quest corner. With
+  `/kb marks` on the pictures, the buttons show the padlock, shield and coin as before.
+
 ## 0.11.1
 
 - Changed: **the marks on items are new**. In place of the coin, the shield and the padlock,
