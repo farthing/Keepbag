@@ -113,7 +113,10 @@ sections"; then, mid-build: "I want the junk seller to also be a sub".
 
 **Marks to be redesigned (2026-12-11).** The owner: "we need to rethink and redesign the tags
 for pin, protected, junk and now quest items ... a few ideas that are more clean and
-succinct". Ideas shown on a page; nothing built until they pick. The Quest Junk mark (top
+succinct". Ideas shown on a page (`D:/Profile/Desktop/Keepbag - mark ideas.html`: A one
+family of glyphs, B folded corners, C pips, D treat the item; my pick B with junk greyed as
+in D); nothing built until they pick. Junk needs a colour of its own there: coin gold and
+quest yellow are too close to tell apart. The Quest Junk mark (top
 centre, struck-through exclamation mark) is a stand-in until then.
 
 **Upload waits (2026-12-11).** The owner, after 0.10.22: "that's good, let us leave
