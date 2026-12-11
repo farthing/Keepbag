@@ -122,8 +122,12 @@ item shows it (junk and leftovers dimmed and greyed, one-pixel lines; my pick). 
 "I like the concept of E, but it is not visible enough". So the marks will be an L in a
 corner of the cell (protected top right, pinned bottom left, junk or quest top left). The
 page now shows E in four stronger forms, full colours, junk orange and leftover yellow: E1
-bolder, E2 bolder with a glow behind (my pick), E3 filled corner, E4 long arms. Nothing
-built until they pick one. Junk needs a colour of its own there: coin gold and
+bolder, E2 bolder with a glow behind (my pick), E3 filled corner, E4 long arms. The owner:
+"e3 looks good, can we make them more unique?" E3 it is (an L with the angle filled in). I
+read "more unique" as "easier to tell one mark from another" and said so; the page now
+shows three ways: U1 each its own fill (junk wedge, protected clipped square, pinned
+quarter disc, leftover two stripes; my pick), U2 each its own line (double line, studs,
+gap and dot), U3 each its own cut-out in one bigger wedge. Nothing built until they pick. Junk needs a colour of its own there: coin gold and
 quest yellow are too close to tell apart. The Quest Junk mark (top
 centre, struck-through exclamation mark) is a stand-in until then.
 
