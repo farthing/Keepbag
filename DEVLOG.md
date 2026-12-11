@@ -41,8 +41,8 @@ Open with the owner:
 
 **CurseForge has 0.11.3 since 2026-12-11** (the owner: "push to curse"; PUBLISHING.md has
 the whole of it): the file, its changelog, the new description, Questie as an optional
-dependency. Still owed there: the gallery, all pictures again (the old ones show the coin,
-shield and padlock), plus guild bank and, later, bank. Every version number blurred.
+dependency, and the gallery taken again (seven pictures with the corner marks, bank and
+guild bank among them; the four old ones deleted). 0.11.3 read "Approved" that evening.
 Next upload: `release.py --notes --since 0.11.3`.
 
 **0.11.3 (2026-12-11): the old mark pictures are gone. On CurseForge since that evening;

@@ -225,12 +225,43 @@ The owner, with the corner marks settled in the game ("i like it the way it is r
   `editor.commands.setContent(html, true)`, then an ordinary click on Save; the file with
   `HTMLInputElement.prototype.click` replaced, a real click on "Choose File", the zip and
   the changelog to a temporary file-input, the zip across with a DataTransfer.
-- **Gallery: still the pictures of 0.10.2**, with the coin, shield and padlock, and two
-  titles that name them. The owner: "we can do all media, except bank right now if needs
-  be". To be taken again from the game's own window, every version number blurred.
+- **Gallery taken again the same evening** (the owner set each scene: "three windows open",
+  "search open", "banks open, mouse away from everything"; and "remove old media"). Seven
+  pictures now, all featured, in this order, with these titles (the description field
+  holds the same words):
+  1. `01-three-windows`: "Keepbag in the game: the bags, Options and gold per hour"
+  2. `02-bags`: "The bag window: pinned items (blue corner), protected gear (green corner),
+     quest items"
+  3. `05-search`: "Search: type part of a name and everything else dims"
+  4. `06-bank` (new): "Your bank, anywhere: the Bank window as you last saw it"
+  5. `07-guild-bank` (new): "The guild bank, with the same tools, also from anywhere"
+  6. `03-options`: "Options"
+  7. `04-gold-window`: the picture of 2026-12-07, kept (it shows no marks; the new session
+     read all zeros).
+  The four old pictures with the coin, shield and padlock were deleted from the site.
+- The captures and boxes (all 3840x2160, in `media/raw`, git-ignored):
+  `three2_0.png`: blur 1708,526,1792,566 and 2798,510,2882,552 and 2540,1716,2622,1754;
+  cuts 01-three-windows=1416,482,3396,1786, 02-bags=2634,486,3390,1540,
+  03-options=1420,502,2620,1434. `search2_0.png`: blur 2798,510,2882,552; cut
+  05-search=2634,486,3390,1540. `banks_0.png`: blur 1476,296,1558,334 and
+  1560,1094,1642,1133; cuts 06-bank=1371,211,2535,966, 07-guild-bank=1371,1011,2535,1846
+  (the bank's right edge cut close: a unit frame of the game shows just beyond it).
+- A first capture of the banks was thrown away unused: the mouse was on an item and another
+  addon's tooltip lay over both windows, with a character's and a guild's name in it. The
+  mouse has to be on empty ground. The guild bank window itself shows nothing of the guild
+  ("Tab 1", the money).
+- How the site took it, new this time: the picture editor's Apply by a script `.click()` as
+  before (titles through the value setters, the star by a real click). Deleting: tick the
+  pictures (the tick box shows on hover), "Delete (4)", confirm. The site answered "There
+  was an error when deleting the image" and had deleted all four: reload before believing
+  it. "Reorder gallery" is drag and drop by the handle, then Done; real drags worked.
+- 0.11.3 read "Approved" within the hour.
+- Not in any picture yet: a junk mark and a quest leftover on an item (none in the bags that
+  evening), the junk sort before and after, the game's AddOns list with the two parts.
 
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
-2. Pictures owed: the bank and the guild bank (its tab names are the guild's: the owner
-   decides), captured from the game's own window only, never the desktop.
+2. (Done 2026-12-11: the bank and the guild bank are in the gallery.) Pictures that could
+   still be added: a junk mark and a quest leftover on an item, the junk sort before and
+   after.
