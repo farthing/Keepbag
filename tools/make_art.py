@@ -14,6 +14,10 @@
   MoneyArrow.tga  the guild bank's Deposit and Withdraw buttons: an arrow pointing up
               (deposit) whose shaft breaks into three lines, each thinner than the last;
               the game draws it upside down for withdraw
+  CornerJunk.tga, CornerProtect.tga, CornerPin.tga, CornerQuest.tga, CornerCheck.tga
+              the marks on items (0.11.1): an L in the cell's corner with a wedge in its
+              angle, and a piece cut out of the wedge that tells the marks apart; drawn for
+              the top left corner, white with a black edge (the game turns and colours them)
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
   Keepbag_QuestJunk\\Media\\Leftover.tga  the Quest Junk part's mark and button: a quest's
               exclamation mark struck through, white with a black outline (tinted quest gold
@@ -223,6 +227,63 @@ def money_arrow():
     return shade
 
 
+def corner(kind):
+    """A mark for the corner of a cell, drawn for the top left one: the picture is the corner's
+    16 x 16 of a cell 37 across. An L two wide, a wedge in its angle, and cut out of the wedge
+    what tells the marks apart: nothing ("junk"), a chevron ("protect"), a round hole ("pin"),
+    a bar and a dot ("quest"). "check" is the L alone, in dashes. The L and the wedge are those
+    of the drawing the owner chose (U3 on the page of 2026-12-11); the cuts are a little bigger
+    than drawn there, where they were two pixels at real size, and the quest mark's dot sits
+    clear of the wedge's edge. White, a black edge round it; the cuts are clear, so the item
+    shows through."""
+    edge = 0.9
+
+    def near_segment(x, y, ax, ay, bx, by, half):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(x - ax - t * dx, y - ay - t * dy) <= half
+
+    arm = 12.2 if kind == "check" else 15.5
+
+    def in_l(x, y, grow_by=0.0):
+        low, wide, far = 1 - grow_by, 3 + grow_by, arm + grow_by
+        return (low <= x <= wide and low <= y <= far) or (low <= y <= wide and low <= x <= far)
+
+    def dash_on(x, y):
+        # (dashes 2.4 long, 2 apart, one of them on the corner itself)
+        along = max(x, y) - 2
+        phase = along % 4.4
+        return along <= 1.2 or phase <= 1.2 or phase >= 3.2
+
+    def in_wedge(x, y, grow_by=0.0):
+        if kind == "check":
+            return False
+        return x >= 2 - grow_by and y >= 2 - grow_by and x + y <= 14.5 + grow_by * 1.41
+
+    def cut(x, y):
+        if kind == "protect":
+            return near_segment(x, y, 3.6, 7.4, 5.9, 5.9, 0.9) or near_segment(x, y, 5.9, 5.9, 7.4, 3.6, 0.9)
+        if kind == "pin":
+            return math.hypot(x - 5.5, y - 5.5) <= 2.0
+        if kind == "quest":
+            return near_segment(x, y, 3.5, 3.5, 4.7, 4.7, 0.9) or math.hypot(x - 6.5, y - 6.5) <= 0.95
+        return False
+
+    def shade(px, py):
+        x, y = px * 16, py * 16
+        line = in_l(x, y) and (kind != "check" or dash_on(x, y))
+        if line:
+            return (1, 1, 1, 1)
+        if in_wedge(x, y) and not in_l(x, y):
+            if cut(x, y):
+                return (0, 0, 0, 0)
+            return (1, 1, 1, 1)
+        if in_l(x, y, edge) or in_wedge(x, y, 0.4):
+            return (0, 0, 0, 0.85)
+        return (0, 0, 0, 0)
+    return shade
+
+
 def leftover():
     """A quest's exclamation mark with a line struck through it: a quest item that no quest
     wants any more. White with a black outline; the game colours it."""
@@ -376,7 +437,10 @@ def main():
     MEDIA.mkdir(parents=True, exist_ok=True)
     for name, shade in (("Shield", shield()), ("Pin", pin()), ("Coin", coin()), ("Sort", sort()),
                         ("SortJunk", sort_junk()),
-                        ("Arrow", arrow()), ("MoneyArrow", money_arrow())):
+                        ("Arrow", arrow()), ("MoneyArrow", money_arrow()),
+                        ("CornerJunk", corner("junk")), ("CornerProtect", corner("protect")),
+                        ("CornerPin", corner("pin")), ("CornerQuest", corner("quest")),
+                        ("CornerCheck", corner("check"))):
         write_tga(MEDIA / f"{name}.tga", render(shade))
         print("wrote", MEDIA / f"{name}.tga")
     part = ROOT / "Keepbag_QuestJunk" / "Media"

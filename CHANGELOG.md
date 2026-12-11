@@ -3,6 +3,17 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.11.1
+
+- Changed: **the marks on items are new**. In place of the coin, the shield and the padlock,
+  an item wears a small coloured corner: an L in a corner of its cell with the angle filled
+  in. Orange in the top left is junk, green in the top right is protected, blue in the
+  bottom left is pinned, and yellow in the top left is a quest leftover (the Quest Junk
+  part; a dotted yellow corner is one to check yourself). A small cut in the fill tells them
+  apart as well: none for junk, a chevron for protected, a round hole for pinned, a bar and
+  a dot for a quest leftover. `/kb marks` brings the old pictures back, and the corners
+  again.
+
 ## 0.11.0
 
 - New: **Keepbag: Quest Junk**, a part of Keepbag that is an addon of its own (it comes in

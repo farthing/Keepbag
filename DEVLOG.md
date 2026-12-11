@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-11: the dev copy in the game is **0.11.0** now (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
+(2026-12-11: the dev copy in the game is **0.11.1** now (the corner marks, entry below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
 Seen in the game by the owner:
@@ -47,6 +47,33 @@ Owed at the next upload (only on the owner's word):
   with 0.10.12's "one of the two is enough" reworded.
 - Then the gallery pictures: junk sort before and after, bank, guild bank. Every version
   number blurred, in every picture.
+
+**0.11.1 (2026-12-11): the corner marks. NOT on CurseForge; not seen in the game: offline
+tests only (24 files, all pass).** The owner chose from four pages of drawings (the whole
+path is in "Marks to be redesigned" below): "u3 i think. lets test that ingame".
+- The marks on items are an L in a corner of the cell with a wedge in its angle, 16 of the
+  cell's 37 across: junk orange top left, protected green top right, pinned in the look's
+  accent bottom left, quest leftover yellow top left (dotted L, no wedge: to check). What
+  tells them apart besides colour and corner is a cut in the wedge: none, a chevron, a round
+  hole, a bar and a dot.
+- `W.CORNERS`, `W.DressCorner`, `W.CornerMarks()` in UI\Look.lua; `DressMark` in
+  UI\Window.lua dresses a cover's or ghost's mark in either style. Five pictures,
+  `Media\Corner*.tga`, drawn for the top left by `tools\make_art.py` (`corner(kind)`) and
+  turned over with SetTexCoord for the other corners.
+- The setting `marks` ("corners", the default now; "pictures" = the coin, shield and padlock
+  the owner picked in 0.7.5). `/kb marks` changes between them on the spot, so the two can
+  be compared in the game. No tick box in the options yet: decide after the owner has seen
+  them (keep both, or drop the pictures).
+- A part's mark may name a corner mark ("quest", "check") in place of a picture's path;
+  Quest Junk does while the corners are chosen (`KeepbagAPI.CornerMarks()`).
+- Mine, not the owner's: the cuts are a little bigger than on the page (they were two
+  pixels at real size there), and the quest mark's dot was moved clear of the wedge's edge.
+- Left as they were, to be asked once the owner has seen the corners: the pictures on the
+  Pin, Protect and Junk buttons (padlock, shield, coin) and the coin on the junk sort's
+  button no longer match the marks they put on.
+- To see in the game (full restart: new picture files): the corners on junk, a protected
+  item, a pinned item; whether the cuts can be told apart at the owner's cell size; the
+  green corner beside a green item border; `/kb marks` there and back.
 
 **0.11.0 (2026-12-11): Keepbag has parts. The junk seller moved out into one; Quest Junk is
 new. NOT on CurseForge; not seen in the game: offline tests only (23 files, all pass).**
@@ -127,7 +154,9 @@ bolder, E2 bolder with a glow behind (my pick), E3 filled corner, E4 long arms. 
 read "more unique" as "easier to tell one mark from another" and said so; the page now
 shows three ways: U1 each its own fill (junk wedge, protected clipped square, pinned
 quarter disc, leftover two stripes; my pick), U2 each its own line (double line, studs,
-gap and dot), U3 each its own cut-out in one bigger wedge. Nothing built until they pick. Junk needs a colour of its own there: coin gold and
+gap and dot), U3 each its own cut-out in one bigger wedge. The owner: "u3 i think. lets
+test that ingame". Built as 0.11.1 (above). I had warned that U3's cuts are the faintest of
+the three at real size; if they don't read in the game, U1's fills are the fallback. Junk needs a colour of its own there: coin gold and
 quest yellow are too close to tell apart. The Quest Junk mark (top
 centre, struck-through exclamation mark) is a stand-in until then.
 

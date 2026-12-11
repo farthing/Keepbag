@@ -193,6 +193,43 @@ W.MARKS = {
     pinned = W.COLORS.accent,
 }
 
+-- The corner marks (0.11.1). The owner asked for the marks to be redesigned, "more clean and
+-- succinct", and chose from pages of drawings: not signs ("too cartoony"), but an L in a
+-- corner of the cell ("I like the concept of E"), stronger ("not visible enough"), with the
+-- angle filled in ("e3 looks good"), and each mark told from the others by a small piece cut
+-- out of that fill ("u3"). So: one shape for all, a thin L with a wedge in its angle, in the
+-- mark's own corner and colour, and in the wedge nothing (junk), a chevron (protected), a
+-- round hole (pinned) or a bar and a dot (a quest leftover); a quest item to check is the L
+-- alone, dotted. The pictures are drawn for the top left corner (tools\make_art.py) and
+-- turned over for the others. size: of a cell 37 across.
+W.CORNER_SIZE = 16
+W.CORNERS = {
+    junk = { file = "Interface\\AddOns\\Keepbag\\Media\\CornerJunk", point = "TOPLEFT", color = { 1, 0.57, 0.2 } },
+    protected = { file = "Interface\\AddOns\\Keepbag\\Media\\CornerProtect", point = "TOPRIGHT", color = W.MARKS.protected },
+    pinned = { file = "Interface\\AddOns\\Keepbag\\Media\\CornerPin", point = "BOTTOMLEFT", color = W.MARKS.pinned },
+    quest = { file = "Interface\\AddOns\\Keepbag\\Media\\CornerQuest", point = "TOPLEFT", color = { 1, 0.88, 0.29 } },
+    check = { file = "Interface\\AddOns\\Keepbag\\Media\\CornerCheck", point = "TOPLEFT", color = { 1, 0.88, 0.29 } },
+}
+-- (how a picture drawn for the top left is shown in each corner: SetTexCoord's four numbers)
+W.CORNER_TURN = {
+    TOPLEFT = { 0, 1, 0, 1 }, TOPRIGHT = { 1, 0, 0, 1 }, BOTTOMLEFT = { 0, 1, 1, 0 }, BOTTOMRIGHT = { 1, 0, 1, 0 },
+}
+-- Whether the marks are the corners (the setting "marks"; "pictures" brings back the game's
+-- coin, shield and padlock of 0.7.5; /kb marks changes between them)
+function W.CornerMarks()
+    return not (ns.settings and ns.settings.marks == "pictures")
+end
+-- Makes a texture the corner mark of a kind, in its corner of the frame it is on
+function W.DressCorner(texture, kind)
+    local corner = W.CORNERS[kind]
+    texture:ClearAllPoints()
+    texture:SetTexture(corner.file)
+    texture:SetTexCoord(unpack(W.CORNER_TURN[corner.point]))
+    texture:SetSize(W.CORNER_SIZE, W.CORNER_SIZE)
+    texture:SetPoint(corner.point, 0, 0)
+    texture:SetVertexColor(corner.color[1], corner.color[2], corner.color[3])
+end
+
 -- Keepbag's own: the colour of each kind of special bag. Its button on the bag bar is edged
 -- with it, and the free count's tooltip names it in it. Normal bags have none.
 W.KINDS = {

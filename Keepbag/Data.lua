@@ -37,6 +37,7 @@ local DEFAULTS = {
     junkOutgrown = false, -- soulbound gear far under what is worn in its slot is junk (0.10.14)
     rows = 12,            -- rows shown before the grid scrolls
     search = true,        -- the search box at the top right
+    marks = "corners",    -- the marks on items: "corners" (0.11.1, UI\Look.lua) or "pictures" (the game's, 0.7.5)
     itemBorders = "game", -- item borders: "game" (the game's thin one), "thick", "glow" (thick and a glow)
     borderSize = 2,       -- how thick a thick border is, in pixels (2 to 4)
     bagBar = true,        -- the row of bags above the title

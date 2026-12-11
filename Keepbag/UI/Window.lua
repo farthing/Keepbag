@@ -136,6 +136,27 @@ local function Tint(texture, mark)
     if texture.keepbagGame or mark == "junk" then return end
     texture:SetVertexColor(unpack(W.MARKS[mark]))
 end
+-- A mark on an item (a cover's or a ghost's texture), in the style chosen: the corner mark
+-- (0.11.1, UI\Look.lua W.CORNERS), or the picture of 0.7.5 in its old place and size
+local PICTURE_PLACE = { junk = { "TOPLEFT", 1, -1, 15 }, protected = { "TOPRIGHT", -1, -1, 14 }, pinned = { "BOTTOMLEFT", 1, 1, 14 } }
+local function DressMark(texture, mark)
+    if W.CornerMarks() then
+        W.DressCorner(texture, mark)
+        texture.keepbagGame, texture.keepbagCorner = nil, true
+        return
+    end
+    local place = PICTURE_PLACE[mark]
+    texture:ClearAllPoints()
+    texture:SetSize(place[4], place[4])
+    texture:SetPoint(place[1], place[2], place[3])
+    texture:SetTexCoord(0, 1, 0, 1)
+    if texture.keepbagCorner then
+        texture:SetVertexColor(1, 1, 1)
+        texture.keepbagCorner = nil
+    end
+    MarkPicture(texture, mark)
+    Tint(texture, mark)
+end
 local QUEST_COLOR = { 1, 0.82, 0 }
 
 local MODE_HINTS = {
@@ -408,10 +429,7 @@ local function Ghost(cell)
         ghost.icon:SetDesaturated(true)
         ghost.icon:SetAlpha(0.35)
         ghost.pin = ghost:CreateTexture(nil, "OVERLAY")
-        ghost.pin:SetSize(14, 14)
-        ghost.pin:SetPoint("BOTTOMLEFT", 1, 1)
-        MarkPicture(ghost.pin, "pinned")
-        Tint(ghost.pin, "pinned")
+        DressMark(ghost.pin, "pinned")
         ghost:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         ghost:SetScript("OnClick", function(self, mouse) Window.ClickCell(self.cell, nil, mouse) end)
         ghost:SetScript("OnEnter", function(self)
@@ -453,19 +471,11 @@ function Cover(slotKey)
     cover.glow:Hide()
 
     cover.junk = cover:CreateTexture(nil, "OVERLAY")
-    cover.junk:SetSize(15, 15)
-    cover.junk:SetPoint("TOPLEFT", 1, -1)
-    MarkPicture(cover.junk, "junk")
+    DressMark(cover.junk, "junk")
     cover.protected = cover:CreateTexture(nil, "OVERLAY")
-    cover.protected:SetSize(14, 14)
-    cover.protected:SetPoint("TOPRIGHT", -1, -1)
-    MarkPicture(cover.protected, "protected")
-    Tint(cover.protected, "protected")
+    DressMark(cover.protected, "protected")
     cover.pin = cover:CreateTexture(nil, "OVERLAY")
-    cover.pin:SetSize(14, 14)
-    cover.pin:SetPoint("BOTTOMLEFT", 1, 1)
-    MarkPicture(cover.pin, "pinned")
-    Tint(cover.pin, "pinned")
+    DressMark(cover.pin, "pinned")
     -- The edge of the item picked to be pinned
     cover.edge = CreateFrame("Frame", nil, cover, "BackdropTemplate")
     cover.edge:SetAllPoints()
@@ -641,13 +651,20 @@ local function ShowCover(cover, slot)
             if not texture then
                 cover.extra = cover.extra or {}
                 texture = cover:CreateTexture(nil, "OVERLAY")
-                local size = tonumber(mark.size) or 14
-                texture:SetSize(size, size)
-                texture:SetPoint(mark.point or "TOP", mark.x or 0, mark.y or 0)
                 cover.extra[mark.key] = texture
             end
-            texture:SetTexture(picture)
-            texture:SetVertexColor(r or 1, g or 1, b or 1)
+            if W.CORNERS[picture] then
+                -- (one of Keepbag's corner marks, by name: "quest", "check")
+                W.DressCorner(texture, picture)
+            else
+                local size = tonumber(mark.size) or 14
+                texture:ClearAllPoints()
+                texture:SetSize(size, size)
+                texture:SetPoint(mark.point or "TOP", mark.x or 0, mark.y or 0)
+                texture:SetTexCoord(0, 1, 0, 1)
+                texture:SetTexture(picture)
+                texture:SetVertexColor(r or 1, g or 1, b or 1)
+            end
             texture:Show()
         elseif texture then
             texture:Hide()
@@ -2104,7 +2121,18 @@ ns.On("LOCKS", Window.Soon)
 ns.On("MARKS", Window.Soon)
 -- (a mark or a button of one of Keepbag's extra parts changed: Plugins.lua)
 ns.On("PLUGIN", Window.Soon)
+local cornerMarks = W.CornerMarks()
 ns.On("SETTINGS", function()
+    -- (the marks' style changed, /kb marks: every mark made so far is dressed again)
+    if cornerMarks ~= W.CornerMarks() then
+        cornerMarks = W.CornerMarks()
+        for _, cover in pairs(covers) do
+            DressMark(cover.junk, "junk")
+            DressMark(cover.protected, "protected")
+            DressMark(cover.pin, "pinned")
+        end
+        for _, ghost in pairs(ghosts) do DressMark(ghost.pin, "pinned") end
+    end
     Window.ApplyScale()
     Window.Soon()
 end)

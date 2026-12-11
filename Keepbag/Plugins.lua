@@ -34,7 +34,10 @@
 --                                    size   in the cell's units (14)
 --                                    test   function(slot, where) -> a picture's path to show
 --                                           it on this slot (and r, g, b to colour it), nil
---                                           to show none; where is "bags", "bank" or "guild"
+--                                           to show none; where is "bags", "bank" or "guild".
+--                                           Or the name of one of Keepbag's corner marks,
+--                                           "quest" or "check": drawn as its own are
+--   KeepbagAPI.CornerMarks()       whether the marks are the corners (not the pictures)
 --   KeepbagAPI.AddButton(spec)     a button in the bag window's first row, after Junk:
 --                                    key      a name for it
 --                                    texture  its picture
@@ -74,6 +77,7 @@ function API.ItemKey(link, id) return ns.Util.ItemKey(link, id) end
 function API.IsProtected(itemKey)
     return ns.db ~= nil and itemKey ~= nil and ns.Data.IsProtected(itemKey) and true or false
 end
+function API.CornerMarks() return ns.Look.CornerMarks() end
 function API.AtMerchant() return ns.atMerchant and true or false end
 function API.Setting(name)
     return ns.settings and ns.settings[name]

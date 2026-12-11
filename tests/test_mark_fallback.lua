@@ -5,6 +5,7 @@ local T = {}
 
 function T.before()
     Stub.atlases = {} -- a client that has none of the marks' pictures
+    KeepbagDB = { settings = { marks = "pictures" } } -- (0.11.1: the corners are the marks unless this is chosen)
     Stub.item(3001, { name = "Sword of Testing", quality = 3, class = 2 })
     Stub.bags[0] = { size = 4 }
     Stub.put(0, 1, 3001)

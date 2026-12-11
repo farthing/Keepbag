@@ -152,12 +152,15 @@ The buttons are pictures; each names itself when the mouse is on it.
 While Pin, Protect or Junk is on, clicks in the window only mark: nothing is used or sold.
 Click the button again to go back to normal.
 
-Marks (the game's own pictures): shield = protected, coins = junk, padlock = pinned.
+Marks: a small coloured corner on the item's cell. Orange, top left = junk. Green, top
+right = protected. Blue, bottom left = pinned. Yellow, top left = a quest leftover (with the
+Quest Junk part; dotted = check it yourself). `/kb marks` changes to the game's own pictures
+(coins, shield, padlock) and back.
 
 Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb selljunk` (at a vendor), `/kb options`,
 `/kb gold` (the gold-per-hour window; `/kb gold reset` starts the session again), `/kb bank` (your
 bank, anywhere: as last seen away from a banker), `/kb forgetbank NAME` (takes a deleted character's bank off the list), `/kb guild` (your guild bank, likewise), `/kb minimap`,
-`/kb columns N`. For tracking down stalls when bags open: `/kb hitch` (records
+`/kb columns N`, `/kb marks` (the marks as corners or as pictures). For tracking down stalls when bags open: `/kb hitch` (records
 a minute of openings), `/kb hitch test`, `/kb hitch parts`, `/kb hitch backpack`,
 `/kb hitch gamepad`; results go to chat and to the saved file.
 

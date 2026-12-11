@@ -41,6 +41,7 @@ local HELP = {
     "/kb options  opens the options",
     "/kb minimap  shows or hides the minimap button",
     "/kb columns N  sets how many cells across (6 to 24)",
+    "/kb marks  changes the marks on items between the corners and the pictures (coin, shield, padlock)",
     "/kb hitch  records a minute of bag openings, for reporting a stall when bags open",
 }
 -- (/kb hitch test, parts, backpack and gamepad still work: they were made to find one stall,
@@ -539,6 +540,12 @@ SlashCmdList.KEEPBAG = function(message)
         Hitch.Gamepad()
     elseif command == "hitch" then
         Hitch.Toggle()
+    elseif command == "marks" then
+        ns.settings.marks = ns.settings.marks == "pictures" and "corners" or "pictures"
+        ns.Fire("SETTINGS")
+        ns.Print(ns.settings.marks == "corners"
+            and "Marks: the corners. Orange is junk, green protected, blue pinned, yellow a quest leftover. /kb marks brings the pictures back."
+            or "Marks: the pictures (coin, shield, padlock). /kb marks brings the corners back.")
     elseif command == "columns" and tonumber(rest) then
         ns.Window.SetColumns(tonumber(rest))
     elseif ns.Plugins.commands[command] then

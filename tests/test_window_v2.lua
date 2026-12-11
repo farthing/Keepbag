@@ -3,6 +3,7 @@
 local T = {}
 
 function T.before()
+    KeepbagDB = { settings = { marks = "pictures" } } -- (0.11.1: the corners are the marks unless this is chosen)
     NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
     NUM_REAGENTBAG_SLOTS = 1
     Stub.keyring = true

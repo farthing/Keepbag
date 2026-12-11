@@ -81,6 +81,9 @@ API.AddMark({
         if where ~= "bags" or not slot.item then return nil end
         local verdict = J.At(slot.bag, slot.slot, slot.item.id)
         if not verdict then return nil end
+        -- (Keepbag's corner marks, 0.11.1: a wedge with a bar and a dot for a leftover, a
+        -- dotted L for one to check. With the pictures chosen, /kb marks: this part's own.)
+        if API.CornerMarks() then return verdict.state == "leftover" and "quest" or "check" end
         local colour = verdict.state == "leftover" and GOLD or GREY
         return PICTURE, colour[1], colour[2], colour[3]
     end,
