@@ -115,7 +115,11 @@ sections"; then, mid-build: "I want the junk seller to also be a sub".
 for pin, protected, junk and now quest items ... a few ideas that are more clean and
 succinct". Ideas shown on a page (`D:/Profile/Desktop/Keepbag - mark ideas.html`: A one
 family of glyphs, B folded corners, C pips, D treat the item; my pick B with junk greyed as
-in D); nothing built until they pick. Junk needs a colour of its own there: coin gold and
+in D). The owner on that first round: "too cartoony i think" (flat bright shapes, black
+outlines, as I read it). The page now holds a second, quiet round on real item pictures: E
+hairline corners, F a light in the corner, G fine line signs in one parchment colour, H the
+item shows it (junk and leftovers dimmed and greyed, one-pixel lines; my pick). Nothing
+built until they pick. Junk needs a colour of its own there: coin gold and
 quest yellow are too close to tell apart. The Quest Junk mark (top
 centre, struck-through exclamation mark) is a stand-in until then.
 
