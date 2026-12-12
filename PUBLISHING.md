@@ -291,6 +291,24 @@ and update descriptions and features".
 - Gallery not touched. `04-gold-window` is still the picture of 2026-12-07 and shows no
   Quests row; its title ("... loot and gathering ...") was left to match the picture.
 
+## 0.12.1 (2026-12-13)
+
+The owner, right after 0.12.1 (the gold window opens upward) went into the development copy:
+"push to curse". Not seen in the game by the owner before it went up; offline tests only.
+
+- **Keepbag 0.12.1 uploaded** as the eighth file (`dist/Keepbag-0.12.1.zip`, 49 files, 378
+  KB, the files of tag v0.12.1): release, 1.60.1, Auctionator and Questie optional (copied
+  from 0.12.0), published automatically once approved, display name "Keepbag 0.12.1".
+  "Under Review, just now", one copy in the list; 0.12.0 read "Approved".
+  **Next: `release.py --notes --since 0.12.1`.**
+- Its changelog is written for the site (`dist/changelog-0.12.1-site.html`, not tracked):
+  one section, "The gold window opens upward", two points. The wording is mine, not read by
+  the owner before it went up.
+- Description and gallery not touched: the description only says the gold window exists
+  ("There is a small window of its own too"), nothing about which way it opens.
+- The form as for 0.12.0, nothing new. No API token is kept for `release.py --upload`
+  (no `keys` folder), so the site's form it is.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

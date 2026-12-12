@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-13: the dev copy is **0.12.1**, the gold window opens upward, entry below; CurseForge has 0.12.0.)
+(2026-12-13: the dev copy is **0.12.1**, the gold window opens upward, entry below; on CurseForge too since that day.)
 (2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge has 0.12.0 too.)
 (2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
@@ -44,7 +44,7 @@ Open with the owner:
   CurseForge app; I never install or remove other people's addons).
 
 **0.12.1 (2026-12-13): the gold window opens upward. Dev copy installed (/reload takes it);
-NOT on CurseForge (it has 0.12.0); offline tests only.** The owner: "can we change the way
+UPLOADED to CurseForge the same day ("push to curse"; PUBLISHING.md); offline tests only.** The owner: "can we change the way
 the gold tracking window in keepbag expands and collapses? if possible I would like it to
 expand upward, instead of downward as it does now". The whole window and the collapsed one
 shared their top left corner (0.8.2), so the + grew it down. Now they share the BOTTOM left
