@@ -187,9 +187,10 @@ function Frame:GetValue() return self.sliderValue end
 function Frame:SetScrollChild(child) self.scrollChild = child end
 function Frame:SetVerticalScroll(offset) self.verticalScroll = offset end
 function Frame:GetVerticalScroll() return self.verticalScroll or 0 end
--- Where a frame is: as given by its last TOPLEFT point, or the middle of the screen
+-- Where a frame is: as the test sets it, or the middle of the screen
 function Frame:GetLeft() return self.left or 500 end
 function Frame:GetTop() return self.top or 600 end
+function Frame:GetBottom() return self.bottom or (self:GetTop() - (self.height or 0)) end
 function Frame:GetCenter() return 700, 500 end
 function Frame:SetBlendMode() end
 -- Allowed out of combat only, as in the game (where it is "blocked" even inside pcall)

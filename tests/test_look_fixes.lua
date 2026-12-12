@@ -129,7 +129,7 @@ function T.run(ns)
     settings.scale = 1
     ns.Fire("SETTINGS")
     check(Close(ns.char.position[3], 625), "(and back: the stand-in still says 500, now in the larger scale)")
-    ns.char.goldPosition = { "TOPLEFT", "BOTTOMLEFT", 300, 600 }
+    ns.char.goldPosition = { "BOTTOMLEFT", "BOTTOMLEFT", 300, 600 }
     settings.goldScale = 1.5
     ns.Fire("SETTINGS")
     check(Close(ns.char.goldPosition[3], 200) and Close(ns.char.goldPosition[4], 400),
@@ -139,6 +139,19 @@ function T.run(ns)
     settings.goldScale = 1
     ns.Fire("SETTINGS")
     check(Close(ns.char.goldPosition[3], 300), "and back")
+    -- A place saved before 0.12.1 is the top left corner: kept on screen, as the window's foot
+    settings.goldWindow = false
+    ns.Fire("SETTINGS")
+    ns.char.goldCollapsed = nil
+    ns.char.goldPosition = { "TOPLEFT", "BOTTOMLEFT", 300, 600 }
+    settings.goldWindow = true
+    ns.Fire("SETTINGS")
+    local height = GW.Frame():GetHeight()
+    check(ns.char.goldPosition[1] == "BOTTOMLEFT" and Close(ns.char.goldPosition[4], 600 - height),
+        "an old top left place becomes the window's foot, its height lower")
+    point = GW.Frame().points[#GW.Frame().points]
+    check(point[1] == "BOTTOMLEFT" and Close(point[4], 300) and Close(point[5], 600 - height),
+        "and it is placed there: the window where it was")
 
     -- ------------------------------------------------------------------ Windows 95: a title bar of its own
     settings.theme = "win95"

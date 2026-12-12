@@ -326,7 +326,7 @@ function T.run(ns)
 
     -- Collapsed to two lines (0.8.2): the time and the total, in the same place; and back
     local GW = ns.GoldWindow
-    gold.left, gold.top = 100, 500 -- (where the stand-in game says its corner is)
+    gold.left, gold.bottom = 100, 300 -- (where the stand-in game says its foot is)
     gold.collapse:Click("LeftButton")
     local mini = GW.Mini()
     check(mini and mini.frame:IsShown() and not gold:IsShown(), "collapsed: the small window instead")
@@ -334,12 +334,17 @@ function T.run(ns)
     eq(mini.time:GetText(), L.time:GetText(), "the time on its first line")
     check(mini.total:GetText():find("/") ~= nil, "the total per hour, vendor / auction, on its second")
     local p = mini.frame.points[#mini.frame.points]
-    check(p[1] == "TOPLEFT" and p[4] == 100 and p[5] == 500, "in the whole window's place")
+    check(p[1] == "BOTTOMLEFT" and p[4] == 100 and p[5] == 300,
+        "at the whole window's foot (0.12.1: it collapses down, not up)")
     Stub.advance(1)
     eq(mini.time:GetText(), Gold.Duration(Gold.Seconds()), "its clock ticks too")
+    mini.frame.left, mini.frame.bottom = 120, 250 -- (the small one dragged somewhere else)
     mini.expand:Click("LeftButton")
     check(gold:IsShown() and not mini.frame:IsShown(), "expanded again")
     check(not ns.char.goldCollapsed, "and kept so")
+    p = gold.points[#gold.points]
+    check(p[1] == "BOTTOMLEFT" and p[4] == 120 and p[5] == 250,
+        "the whole window stands on the small one's foot: it opens upward (0.12.1)")
     -- Its own size, apart from the bags'
     ns.settings.goldScale = 1.3
     ns.Fire("SETTINGS")

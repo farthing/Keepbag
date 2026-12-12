@@ -7,6 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
+(2026-12-13: the dev copy is **0.12.1**, the gold window opens upward, entry below; CurseForge has 0.12.0.)
 (2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge has 0.12.0 too.)
 (2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
@@ -41,6 +42,18 @@ Open with the owner:
 - A page for the owner with this list: `D:\Profile\Desktop\Keepbag - tomorrow.html`.
 - The owner is removing their old junk-selling addon themselves (addons go through the
   CurseForge app; I never install or remove other people's addons).
+
+**0.12.1 (2026-12-13): the gold window opens upward. Dev copy installed (/reload takes it);
+NOT on CurseForge (it has 0.12.0); offline tests only.** The owner: "can we change the way
+the gold tracking window in keepbag expands and collapses? if possible I would like it to
+expand upward, instead of downward as it does now". The whole window and the collapsed one
+shared their top left corner (0.8.2), so the + grew it down. Now they share the BOTTOM left
+corner (`goldPosition` = `{ "BOTTOMLEFT", "BOTTOMLEFT", left, bottom }`): the + grows it up
+from the small one's foot, the - folds it down onto it. A save from before (`TOPLEFT`) is
+turned into the foot once, on first placing, by the height of the window being placed, so
+nothing jumps. The width still grows to the right. Near the top of the screen the game's
+clamp keeps the whole window on screen (it is pushed down then). To see in the game: collapse,
+expand, collapse: the bottom edge stays put; the window is where it was after the update.
 
 **0.12.0 (2026-12-12): quests have a line of their own in the gold tracking. In the game as
 the dev copy (installed that day; /reload takes it, no new file in the addon). On CurseForge

@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.12.1
+
+- Changed: the gold-per-hour window **opens upward**. Collapsed to its two lines, it keeps
+  its bottom edge where it is; the + grows the whole window up from there, and the - folds
+  it back down onto the same spot. A place saved by an earlier version is kept on screen.
+
 ## 0.12.0
 
 - New: **quests have a line of their own in the gold tracking.** A quest you hand in counts

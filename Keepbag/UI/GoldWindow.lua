@@ -18,7 +18,8 @@
 --
 -- Collapsed (0.8.2, the owner: "allow the tracking window to be collapse to two lines that only
 -- shows the timer and the total"): the - by the x swaps it for a small window in the same place
--- (its top left corner), the + on that one swaps back; kept per character (goldCollapsed).
+-- (its bottom left corner since 0.12.1, so the whole window opens upward; the top left before),
+-- the + on that one swaps back; kept per character (goldCollapsed).
 --
 --   1:05:09                    [+]
 --   Total  48g 3s  /  116g 1s
@@ -44,14 +45,21 @@ local function Close()
     ns.Fire("SETTINGS") -- (the options window shows it too: it listens)
 end
 
--- Both windows keep one place: their top left corner (saved in the window's own scale)
+-- Both windows keep one place: their BOTTOM left corner (saved in the window's own scale).
+-- 0.12.1, the owner: "if possible I would like it to expand upward, instead of downward": the
+-- whole window grows up from the small one's foot, and collapses down onto it. (Until 0.12.0
+-- it was the top left corner, so expanding grew downward.)
 local function Saved(self)
-    local left, top = self:GetLeft(), self:GetTop()
-    if left and top then ns.char.goldPosition = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+    local left, bottom = self:GetLeft(), self:GetBottom()
+    if left and bottom then ns.char.goldPosition = { "BOTTOMLEFT", "BOTTOMLEFT", left, bottom } end
 end
 
 local function Place(window)
     local position = ns.char.goldPosition
+    -- A place saved before 0.12.1 is a top left corner: the same spot, as the foot of this window
+    if type(position) == "table" and position[1] == "TOPLEFT" and tonumber(position[4]) then
+        position[1], position[4] = "BOTTOMLEFT", position[4] - (window:GetHeight() or 0)
+    end
     window:ClearAllPoints()
     if type(position) == "table" and position[1] then
         window:SetPoint(position[1], UIParent, position[2], position[3], position[4])
@@ -89,7 +97,6 @@ local function Create()
     frame:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(frame)
     W.Movable(frame, Saved)
-    Place(frame)
     local _, spot = W.TitleBar(frame, "Gold per hour", Close, nil, true)
     -- Collapse to two lines (left of the x)
     local collapse = W.Button(frame, "-", 22, 20, function() GoldWindow.SetCollapsed(true) end)
@@ -106,6 +113,7 @@ local function Create()
     collapse.tooltip = "Collapse to the time and the total"
     frame.collapse = collapse -- (for the tests)
     frame:SetHeight(HEIGHT + chrome)
+    Place(frame) -- (once its height is known: an old top left place becomes its foot)
     local top = -42 - chrome
     -- A line between the title and the values, three quarters of the window wide, centred, in
     -- the look's faint shade (the owner, 0.6.2)
@@ -154,7 +162,7 @@ end
 local function CreateMini()
     -- (in the Forever look a "window" is the game's framed window, with a title bar and an x
     -- of its own: two lines have no room for those, so there it is a plain panel, 0.10.3)
-    local window = W.Panel(nil, UIParent, 160, 44, W.native and "panel" or "window")
+    local window = W.Panel(nil, UIParent, 160, 2 * MINI_PAD + 30, W.native and "panel" or "window")
     window:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(window)
     W.Movable(window, Saved)
@@ -275,7 +283,7 @@ function GoldWindow.Apply()
         for _, window in ipairs({ frame, mini.frame }) do window:SetScale(scale) end
         local window = collapsed and mini.frame or frame
         local other = collapsed and frame or mini.frame
-        -- A new size leaves the top left corner where it is on screen (0.10.3: the place is
+        -- A new size leaves the bottom left corner where it is on screen (0.10.3: the place is
         -- kept in the window's own scale, so a new size moved the window as well)
         local position = ns.char.goldPosition
         local resized = placedScale and placedScale ~= scale
