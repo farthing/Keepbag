@@ -259,6 +259,38 @@ The owner, with the corner marks settled in the game ("i like it the way it is r
 - Not in any picture yet: a junk mark and a quest leftover on an item (none in the bags that
   evening), the junk sort before and after, the game's AddOns list with the two parts.
 
+## 0.12.0 (2026-12-12)
+
+The owner, an hour and a half after 0.12.0 went into the development copy: "push to curse
+and update descriptions and features".
+
+- **Keepbag 0.12.0 uploaded** as the seventh file (`dist/Keepbag-0.12.0.zip`, 49 files, 378
+  KB, the files of tag v0.12.0): release, 1.60.1, Auctionator and Questie optional (copied
+  from 0.11.3), published automatically once approved, display name "Keepbag 0.12.0". "File
+  uploaded successfully"; "Uploading, just now", one copy in the list; 0.11.3 read
+  "Approved" (8 downloads). **Next: `release.py --notes --since 0.12.0`.**
+- Its changelog is written for the site (`dist/changelog-0.12.0-site.html`, not tracked):
+  one section, "Quests in your gold per hour", four points, the last one "This is brand
+  new ... please tell me on GitHub". The wording is mine, not read by the owner before it
+  went up.
+- **Description changed** (`media/curseforge-description.html` is what is on the site).
+  Before: the site held the text of 0.11.3 (6719 characters without tags and spaces). After
+  Save ("Changes saved successfully") and a reload the editor held the new text (6946). What
+  changed: the gold point under "What it does" is "Gold per hour from loot and quests",
+  split into "loot, gathering and quests"; and a first point in the "New:" list, "Quests
+  count in your gold per hour", ending "This one is brand new: if a quest counts wrong,
+  please tell me." The wording is mine, not read by the owner before it went up.
+- What had been seen of it in the game when this went up, said to the owner: the saved
+  quest log (written 13:02) held two hand-ins, both with the reward window and the choice
+  seen (`window`, `asked`), both with 0 coins and 0 items. Both quests look like ones that
+  pay experience only below the level cap, so that agrees, but it also means **a quest's
+  coins or a reward item counted in the game had not been seen by me**. The owner did not
+  say what they had tried.
+- The forms as for 0.11.3, nothing new. Chrome was not running; the extension connected
+  about a minute after it was started.
+- Gallery not touched. `04-gold-window` is still the picture of 2026-12-07 and shows no
+  Quests row; its title ("... loot and gathering ...") was left to match the picture.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

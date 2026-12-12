@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge still has 0.11.3.)
+(2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge has 0.12.0 too.)
 (2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
@@ -43,8 +43,12 @@ Open with the owner:
   CurseForge app; I never install or remove other people's addons).
 
 **0.12.0 (2026-12-12): quests have a line of their own in the gold tracking. In the game as
-the dev copy (installed that day; /reload takes it, no new file in the addon). NOT on
-CurseForge; offline tests only (24 files, all pass), nothing of it seen in the game yet.**
+the dev copy (installed that day; /reload takes it, no new file in the addon). On CurseForge
+since that afternoon (the owner: "push to curse and update descriptions and features";
+PUBLISHING.md has it). Offline tests (24 files, all pass); in the game the saved quest log
+of 13:02 showed two hand-ins with `window` and `asked` true, so the events and the
+`GetQuestReward` hook work on this client, but both gave 0 coins and 0 items (quests that
+seem to pay experience only), so a counted coin or reward item is still unseen by me.**
 The owner: "i want to add a separate line for tracking gold in keepbag, tracking quest
 rewards gold value as well". My reading, not asked back: a **Quests** line beside Loot and
 Gathering, with the coins a quest pays and its reward items at vendor / auction price, and
@@ -81,7 +85,9 @@ inside the Total (as Gathering is). If the owner meant it apart from the Total, 
   variables after a /reload: `window = true` and, for a chosen reward, `asked = true`; if
   either is missing the fallback did the counting and this entry needs a line saying so.
 
-**CurseForge has 0.11.3 since 2026-12-11** (the owner: "push to curse"; PUBLISHING.md has
+**CurseForge has 0.12.0 since 2026-12-12** (file seven, the description's gold point and a
+"New:" point for the quests; next upload: `release.py --notes --since 0.12.0`). Before it:
+**0.11.3 since 2026-12-11** (the owner: "push to curse"; PUBLISHING.md has
 the whole of it): the file, its changelog, the new description, Questie as an optional
 dependency, and the gallery taken again (seven pictures with the corner marks, bank and
 guild bank among them; the four old ones deleted). 0.11.3 read "Approved" that evening.
