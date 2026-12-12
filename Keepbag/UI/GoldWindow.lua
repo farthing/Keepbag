@@ -9,10 +9,12 @@
 --   Per hour          Vendor   Auction
 --   Loot              40g 2s    95g 7s
 --   Gathering          8g 1s    21g 4s
---   Total             48g 3s   116g 1s
+--   Quests             6g 0s     6g 5s
+--   Total             54g 3s   122g 6s
 --             [New Session] v0.9.1
 -- (Loot / Gathering / Total since 0.7.0: gathering is veins mined, herbs picked, corpses
--- skinned; loot is everything else, coins included.)
+-- skinned; loot is everything else, coins included. Quests since 0.12.0: the coins and the
+-- reward items of quests handed in.)
 --
 -- Collapsed (0.8.2, the owner: "allow the tracking window to be collapse to two lines that only
 -- shows the timer and the total"): the - by the x swaps it for a small window in the same place
@@ -28,7 +30,7 @@ local W = ns.Look
 local GoldWindow = {}
 ns.GoldWindow = GoldWindow
 
-local WIDTH, HEIGHT = 280, 172 -- the width it is made at; Fit sizes it to what it shows
+local WIDTH, HEIGHT = 280, 188 -- the width it is made at; Fit sizes it to what it shows
 local MIN_WIDTH = 190 -- room for the title and the x
 local GAP = 14        -- between a label and its value, and between the two columns
 local COLUMN = 92 -- where the vendor column starts out, until Fit places it
@@ -133,7 +135,8 @@ local function Create()
         coins = Line("Coins", top - 16),
         loot = Row("Loot", top - 52),
         gather = Row("Gathering", top - 68),
-        total = Row("Total", top - 84),
+        quest = Row("Quests", top - 84),
+        total = Row("Total", top - 100),
     }
     local reset = W.Button(frame, "New Session", 96, 20, function() ns.Gold.Reset() end)
     reset:SetPoint("BOTTOM", frame, "BOTTOM", 0, 8)
@@ -182,7 +185,7 @@ end
 -- the space between the side label and the values is a little too big"): the widest label,
 -- the widest value of each column, GAP between them, never narrower than MIN_WIDTH
 local function Fit()
-    local rows = { frame.heading, lines.loot, lines.gather, lines.total }
+    local rows = { frame.heading, lines.loot, lines.gather, lines.quest, lines.total }
     local label, vendor, auction = 0, 0, 0
     for _, row in ipairs(rows) do
         label = math.max(label, Width(row.name))
@@ -256,6 +259,7 @@ function GoldWindow.Update()
     end
     Show(lines.loot, s.loot.vendorPerHour, s.loot.auctionPerHour)
     Show(lines.gather, s.gather.vendorPerHour, s.gather.auctionPerHour)
+    Show(lines.quest, s.quest.vendorPerHour, s.quest.auctionPerHour)
     Show(lines.total, s.vendorPerHour, s.auctionPerHour)
     Fit()
 end

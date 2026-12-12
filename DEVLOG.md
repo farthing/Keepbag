@@ -7,6 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
+(2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge still has 0.11.3.)
 (2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
 
@@ -31,6 +32,8 @@ NOT yet seen in the game, in the order worth testing:
    exclusions are my numbers; the owner has not judged them.
 5. **Other characters' banks (0.10.12).** Each character has to log in once before the list
    beside the Bank button shows it.
+6. **The Quests line in the gold tracking (0.12.0).** Hand in a quest with coins and one with
+   a reward to choose; the entry below says what to read in `questLog` afterwards.
 
 Open with the owner:
 - (Closed: the owner asked about being on 0.10.14, then: "forget about my calling out
@@ -38,6 +41,45 @@ Open with the owner:
 - A page for the owner with this list: `D:\Profile\Desktop\Keepbag - tomorrow.html`.
 - The owner is removing their old junk-selling addon themselves (addons go through the
   CurseForge app; I never install or remove other people's addons).
+
+**0.12.0 (2026-12-12): quests have a line of their own in the gold tracking. In the game as
+the dev copy (installed that day; /reload takes it, no new file in the addon). NOT on
+CurseForge; offline tests only (24 files, all pass), nothing of it seen in the game yet.**
+The owner: "i want to add a separate line for tracking gold in keepbag, tracking quest
+rewards gold value as well". My reading, not asked back: a **Quests** line beside Loot and
+Gathering, with the coins a quest pays and its reward items at vendor / auction price, and
+inside the Total (as Gathering is). If the owner meant it apart from the Total, that is
+`out.vendor`/`out.auction` in `Gold.Summary`.
+- How (Gold.lua, section "Quests"): the coins from `QUEST_TURNED_IN` (quest, experience,
+  copper). The items from the quest window when it shows the rewards (`QUEST_COMPLETE`, again
+  on `QUEST_ITEM_UPDATE`): `GetNumQuestRewards`/`GetNumQuestChoices`, `GetQuestItemLink`,
+  `GetQuestItemInfo` (sixth value the item ID). The choice from a `hooksecurefunc` on
+  `GetQuestReward` (the game's own window calls it, QuestFrame.lua, and so does anything
+  that hands in for the player). They count at `QUEST_TURNED_IN`, so a refused hand-in
+  counts nothing.
+- Their chat lines ("You receive item") count nothing more for 5 s around the hand-in,
+  before or after (`QuestLine`). Fallbacks when something wasn't seen: the choice unknown:
+  the first choice whose line comes; no window: any line in the 5 s (never at a vendor).
+- "Count items handed to you" no longer decides quest rewards: they always count, on the
+  Quests line. It still decides other handed items and openings of things not looted.
+- A quest paying while a loot window is open: the window's `paid` and what it is "owed"
+  (0.10.5) leave the quest's coins out (`w.quest`).
+- Saved with the character: `session.questMoney`, `entry.quest` on a session item, and
+  **`KeepbagCharDB.questLog`**, the last 20 hand-ins: `{ at, quest, money, items, lines,
+  window, asked, choices }`. `window` nil = the reward window was not seen; `asked` nil =
+  `GetQuestReward` was not seen; `lines` = chat lines matched.
+- The window is 16 px taller for the row (HEIGHT 188); the tooltip's heading is "Gold this
+  session"; "Coins" includes quest coins.
+- Checked against the Forever branch of the interface source: `QUEST_TURNED_IN`'s payload
+  (QuestLogDocumentation.lua), and that Mainline's QuestFrame.lua / QuestInfo.lua (the ones
+  this client loads) use the calls above as plain globals. NOT checked: none of the calls
+  is in the generated documentation, so their existence on this client rests on the game's
+  own window using them; each is guarded and the fallbacks take over if one is missing.
+- **To see in the game** (after /reload): hand in a quest that pays coins: the Quests line
+  goes up by exactly that. One with a reward to choose: the chosen item's vendor price is
+  added once, with "Count items handed to you" off and on. Then read `questLog` in the saved
+  variables after a /reload: `window = true` and, for a chosen reward, `asked = true`; if
+  either is missing the fallback did the counting and this entry needs a line saying so.
 
 **CurseForge has 0.11.3 since 2026-12-11** (the owner: "push to curse"; PUBLISHING.md has
 the whole of it): the file, its changelog, the new description, Questie as an optional

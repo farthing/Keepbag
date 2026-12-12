@@ -91,17 +91,18 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   windows are (or how dense the Glass tint), thin borders, and the font (Overpass, the game's,
   or any font another addon shares). Colours change at once; another look reloads the
   interface (it asks first).
-- **Gold per hour from loot**: hover over the money at the bottom of the window. Coins and
+- **Gold per hour from loot and quests**: hover over the money at the bottom of the window. Coins and
   items looted this session, the items at vendor price and at auction price side by side, each
   per hour, split into **Loot** (kills, chests, things opened, coins), **Gathering** (veins you
-  mine, herbs you pick, corpses you skin: told by your own cast just before the loot) and the
+  mine, herbs you pick, corpses you skin: told by your own cast just before the loot),
+  **Quests** (the coins and the reward items of quests you hand in) and the
   **Total**, and the items worth the most. Counts corpses, herbs and ore, chests, rolls won, and
   whatever comes out of things you looted and open (clams, lockboxes; the things themselves
-  count nothing, so opening one only ever adds). Quest rewards and other items handed to you, and
+  count nothing, so opening one only ever adds). Other items handed to you, and
   what comes out of things you bought or were sent, count only with Options > "Count items
   handed to you" (off by default; purchases at a vendor never count). Leaves out fishing, anything that
   comes out of something you fished up, and things you take apart (disenchanting and the
-  like). Quest rewards, purchases and mail aren't loot. The session starts at login, carries
+  like). Purchases and mail aren't loot. The session starts at login, carries
   on through /reload, and its clock stops while you are AFK; right-click the money for a new
   session. The same in a small window of its own: left-click the money, Options > "Show the
   gold-per-hour window", or `/kb gold`; its - button collapses it to two lines (the time and the total per hour), + opens

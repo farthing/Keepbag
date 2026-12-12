@@ -194,9 +194,9 @@ local function BuildGeneral(page, top)
     -- Keepnet (its Prices.Choices: Automatic, each addon it knows, vendor prices only).
     Heading(page, "Gold per hour", RIGHT, y - 182)
     Check(page, "Show the gold-per-hour window", RIGHT, y - 204, "goldWindow",
-        "A small window with what you have looted this session and what it comes to per hour. The same shows when you hover over the money at the bottom of the bag window.")
+        "A small window with what you have looted and what quests have given you this session, and what it comes to per hour. The same shows when you hover over the money at the bottom of the bag window.")
     Check(page, "Count items handed to you", RIGHT, y - 226, "handedItems",
-        "Off: only what you loot counts, and only what comes out of things you looted. On: also quest rewards and other items the game hands you, and what comes out of things you bought or were sent. Items bought at a vendor never count.")
+        "Off: only what you loot counts, and only what comes out of things you looted. On: also other items the game hands you, and what comes out of things you bought or were sent. Items bought at a vendor never count. Quest rewards count either way, on the Quests line.")
     local sourceLabel = W.Text(page, "GameFontHighlightSmall", "Prices from")
     sourceLabel:SetPoint("TOPLEFT", RIGHT, y - 256)
     local source = W.Dropdown(page, 190, function() return ns.Prices.Choices() end, function(value)

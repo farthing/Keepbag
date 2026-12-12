@@ -1,4 +1,4 @@
--- Keepbag: gold per hour from loot (0.6.0). The owner: "track gold income per hour. everything
+-- Keepbag: gold per hour from loot (0.6.0), and from quests handed in (0.12.0). The owner: "track gold income per hour. everything
 -- looted, based on actual vendor value, auctioneer value, anything opened that was looted and
 -- was not fished up". Shown in the tooltip of the money on the bag window's bottom line, and in
 -- a small window of its own when the options turn it on (UI\GoldWindow.lua).
@@ -19,6 +19,8 @@
 --     only what comes out of them counts, so opening one never lowers the figure.
 --   * Taking an item apart (disenchanting, prospecting, milling) also shows as loot from an
 --     item; only items the game calls openable ("<Right Click to Open>") count, so those don't.
+--   * Quests handed in (0.12.0), on a line of their own: the coins the game pays and the items
+--     it gives, the items at their prices as loot is. See "Quests" below.
 --
 -- Time: the session starts at login, carries on through /reload, and its clock stops while the
 -- character is AFK. Right-click the money (or the window's New Session button) to start again.
@@ -149,11 +151,13 @@ local function Valid()
     char.goldUnread = type(char.goldUnread) == "table" and char.goldUnread or {}
     char.lootUnread = type(char.lootUnread) == "table" and char.lootUnread or {}
     char.goldLooseLog = type(char.goldLooseLog) == "table" and char.goldLooseLog or {}
+    char.questLog = type(char.questLog) == "table" and char.questLog or {}
     ns.db.openables = type(ns.db.openables) == "table" and ns.db.openables or {}
 end
 
 -- gather: true when it came from gathering (a vein mined, a herb picked, a corpse skinned)
-local function AddItem(link, count, id, gather)
+-- quest: true when it is a quest's reward (0.12.0)
+local function AddItem(link, count, id, gather, quest)
     local session = Session()
     if not session then return end
     local key = ns.Util.ItemKey(link, id)
@@ -165,6 +169,7 @@ local function AddItem(link, count, id, gather)
     end
     entry.count = entry.count + (count or 1)
     if gather then entry.gathered = (entry.gathered or 0) + (count or 1) end
+    if quest then entry.quest = (entry.quest or 0) + (count or 1) end
     -- Noted by item ID (kept between sessions): opening one later counts only if it was looted
     -- (0.7.1, the owner: "only from loot"). Never more than the bags hold: Held.
     local looted = ns.char.looted
@@ -172,11 +177,12 @@ local function AddItem(link, count, id, gather)
     ns.Fire("GOLD")
 end
 
-local function AddMoney(copper, gather)
+local function AddMoney(copper, gather, quest)
     local session = Session()
     if not session or not copper or copper <= 0 then return end
     session.money = session.money + copper
     if gather then session.gatherMoney = (session.gatherMoney or 0) + copper end
+    if quest then session.questMoney = (session.questMoney or 0) + copper end
     ns.Fire("GOLD")
 end
 
@@ -535,7 +541,7 @@ local function Settle(w)
     local log = ns.char.goldLog
     log[#log + 1] = { at = time and time() or 0, source = w.sourceKind, item = w.sourceItem,
         fishing = w.kind == "fishing" or nil, kind = w.kind, lines = w.lines or 0, unread = w.unread,
-        coins = w.coins, paid = w.wallet and last and last - w.wallet or nil,
+        coins = w.coins, paid = w.wallet and last and last - w.wallet - (w.quest or 0) or nil,
         hidden = w.hidden, other = w.other, late = w.late, wait = w.wait,
         gather = w.gather, spell = w.spell and w.spell.id, spellName = w.spell and w.spell.name }
     w.entry = log[#log]
@@ -559,7 +565,8 @@ local owed = {} -- oldest first: { w = the window, copper = still to come, at = 
 function Gold.Owe(w)
     if w.owing or not w.wallet then return end
     local last = w.walletEnd or Wallet()
-    local copper = last and last - w.wallet - (w.coins or 0) or 0
+    -- (w.quest: what a quest handed in paid while the window was open, 0.12.0)
+    local copper = last and last - w.wallet - (w.coins or 0) - (w.quest or 0) or 0
     if copper <= 0 then return end
     w.owing = true
     owed[#owed + 1] = { w = w, copper = copper, at = Now() }
@@ -615,6 +622,188 @@ local function Unseen()
     if ns.char then ns.char.goldHidden = (ns.char.goldHidden or 0) + 1 end
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Quests (0.12.0). The owner: "i want to add a separate line for tracking gold in keepbag,
+-- tracking quest rewards gold value as well". A quest handed in counts on a line of its own:
+-- the coins it pays, and the items it gives at their prices.
+--   * The coins: QUEST_TURNED_IN carries them (quest, experience, copper). Whatever chat line
+--     the game writes for them is not one of the two loot wordings ("You loot ...", "Your
+--     share of the loot is ..."), so it counts nothing and nothing is counted twice.
+--   * The items: read from the quest window when it shows the rewards (QUEST_COMPLETE): the
+--     ones every player gets, and of the ones to choose from the one handed in for
+--     (GetQuestReward is watched for the choice; the game's own window and any addon that hands
+--     in for the player both call it). They count when the game says the quest is handed in,
+--     so a hand-in refused (bags full) counts nothing.
+--   * Their chat lines ("You receive item") come as well, before or after: for QUEST_SECONDS
+--     around the hand-in a line for a reward item is that reward's line and counts nothing
+--     more. When the choice or the window was not seen, the lines are what is counted: of the
+--     choices the first one that comes, with no window seen anything handed over.
+-- The last 20 quests handed in are kept with the character (KeepbagCharDB.questLog: the coins,
+-- how many items, whether the window and the choice were seen, how many chat lines were
+-- matched), for looking into a count that seems wrong. Not yet seen in the game.
+-- Written from the game's own quest window (Blizzard_UIPanels_Game QuestFrame.lua and
+-- QuestInfo.lua: which calls give the rewards and the choice).
+-- ---------------------------------------------------------------------------------------------
+local QUEST_SECONDS = 5
+local offer    -- the quest window's rewards: { quest, rewards, choices, choice, asked, seen, closedAt }
+local handedIn -- the newest quest handed in: { at, expect = { [item ID] = true }, choices, any, entry }
+
+local function Number(fn)
+    if not fn then return 0 end
+    local ok, value = pcall(fn)
+    if ok and not Hidden(value) and type(value) == "number" then return value end
+    return 0
+end
+
+-- One reward of the quest window: kind "reward" (everyone's) or "choice" (one to pick)
+local function RewardItem(kind, index)
+    local link, id, count
+    if GetQuestItemLink then
+        local ok, value = pcall(GetQuestItemLink, kind, index)
+        if ok and not Hidden(value) and type(value) == "string" and value:find("|Hitem:") then link = value end
+    end
+    if GetQuestItemInfo then
+        -- (name, picture, how many, quality, usable, item ID)
+        local ok, _, _, amount, _, _, itemID = pcall(GetQuestItemInfo, kind, index)
+        if ok then
+            if not Hidden(amount) and type(amount) == "number" and amount > 0 then count = amount end
+            if not Hidden(itemID) and type(itemID) == "number" and itemID > 0 then id = itemID end
+        end
+    end
+    id = id or ns.Util.LinkID(link)
+    if not id then return nil end
+    return { id = id, link = link, count = count or 1 }
+end
+
+-- The offer still in force: the window open, or closed a moment ago
+local function Offer()
+    if offer and offer.closedAt and Now() - offer.closedAt > QUEST_SECONDS then offer = nil end
+    return offer
+end
+
+-- The quest window shows its rewards (again when an item's details arrive: QUEST_ITEM_UPDATE)
+local function OnQuestOffer()
+    local quest = Number(GetQuestID)
+    local new = { quest = quest > 0 and quest or nil, rewards = {}, choices = {}, seen = {} }
+    for index = 1, Number(GetNumQuestRewards) do
+        new.rewards[#new.rewards + 1] = RewardItem("reward", index)
+    end
+    for index = 1, Number(GetNumQuestChoices) do
+        new.choices[index] = RewardItem("choice", index) or false
+    end
+    local old = Offer()
+    if old and not old.closedAt and old.quest == new.quest then
+        new.choice, new.asked, new.seen = old.choice, old.asked, old.seen
+    end
+    offer = new
+end
+
+-- GetQuestReward was called: the reward chosen (0 or nothing when there is none to choose)
+local function OnHandIn(choice)
+    local o = Offer()
+    if not o or Hidden(choice) then return end
+    o.asked = true
+    o.choice = type(choice) == "number" and choice > 0 and choice or nil
+end
+
+local function OnQuestClosed()
+    if offer and not offer.closedAt then offer.closedAt = Now() end
+end
+
+-- The game says a quest is handed in
+local function OnQuestTurnedIn(questID, money)
+    if not Session() then return end
+    if Hidden(questID) or type(questID) ~= "number" then questID = nil end
+    local copper = not Hidden(money) and type(money) == "number" and money > 0 and money or 0
+    if copper > 0 then
+        AddMoney(copper, nil, true)
+        -- (a loot window open just now: this money is not its own)
+        if window then window.quest = (window.quest or 0) + copper end
+    end
+    local o = Offer()
+    if o and o.quest and questID and o.quest ~= questID then o = nil end
+    local done = { at = Now(), expect = {} }
+    local items = 0
+    local function Count(item, link, count)
+        AddItem(link or item.link, count or item.count, item.id, nil, true)
+        done.expect[item.id] = true
+        items = items + 1
+    end
+    if o then
+        for _, item in ipairs(o.rewards) do Count(item) end
+        local chosen = o.choice and o.choices[o.choice]
+        -- (one to choose from is no choice: the game's window hands in for it unasked)
+        if not chosen and #o.choices == 1 then chosen = o.choices[1] end
+        if chosen then
+            Count(chosen)
+        elseif #o.choices > 0 then
+            -- Not known which: the one whose chat line came already, else the first that comes
+            done.choices = {}
+            for _, item in ipairs(o.choices) do
+                if item then done.choices[item.id] = item end
+            end
+            for id, item in pairs(done.choices) do
+                local seen = o.seen[id]
+                if seen then
+                    Count(item, seen.link, seen.count)
+                    done.choices = nil
+                    break
+                end
+            end
+        end
+        offer = nil
+    else
+        done.any = true
+    end
+    local log = ns.char.questLog
+    done.entry = { at = time and time() or 0, quest = questID, money = copper, items = items,
+        window = o and true or nil, asked = o and o.asked or nil, choices = o and #o.choices > 0 and #o.choices or nil }
+    log[#log + 1] = done.entry
+    while #log > 20 do table.remove(log, 1) end
+    handedIn = done
+end
+
+-- Whether a "You receive item" line belongs to a quest (then it is dealt with here)
+local function QuestLine(link, count)
+    local id = ns.Util.LinkID(link)
+    if not id then return false end
+    local done = handedIn
+    if done and Now() - done.at <= QUEST_SECONDS then
+        local entry = done.entry
+        if done.expect[id] then
+            entry.lines = (entry.lines or 0) + 1 -- (counted already, from the quest window)
+            return true
+        elseif done.choices and done.choices[id] then
+            done.choices = nil
+            done.expect[id] = true
+            AddItem(link, count, id, nil, true)
+            entry.items, entry.lines = entry.items + 1, (entry.lines or 0) + 1
+            return true
+        elseif done.any and not ns.atMerchant then
+            AddItem(link, count, id, nil, true)
+            entry.items, entry.lines = entry.items + 1, (entry.lines or 0) + 1
+            return true
+        end
+    end
+    -- Before the game says so: a reward of the quest window's, kept until it does
+    local o = Offer()
+    if o then
+        local known = false
+        for _, list in ipairs({ o.rewards, o.choices }) do
+            for _, item in ipairs(list) do
+                if item and item.id == id then known = true end
+            end
+        end
+        if known then
+            local seen = o.seen[id] or { link = link, count = 0 }
+            seen.count = seen.count + (count or 1)
+            o.seen[id] = seen
+            return true
+        end
+    end
+    return false
+end
+
 local function OnLoot(text)
     if Hidden(text) then Unseen() return end
     local link, count = Gold.ReadLoot(text)
@@ -622,6 +811,8 @@ local function OnLoot(text)
         -- Handed over: counts as loot only with the switch on, and never at a vendor (bought)
         link, count = Gold.ReadHanded(text)
         if link then
+            -- (a quest's reward has a line of its own, with the switch on or off: 0.12.0)
+            if QuestLine(link, count) then return end
             if Handed() and not ns.atMerchant then AddItem(link, count) end
             return
         end
@@ -773,26 +964,31 @@ local function ItemFacts(entry)
     return item
 end
 
--- { seconds, coins, vendor, auction, vendorPerHour, auctionPerHour, loot, gather, unpriced,
---   toOpen, rows, source }
--- vendor and auction are the totals, coins included. loot and gather split them (0.7.0):
--- each { vendor, auction, vendorPerHour, auctionPerHour }; gather is what came from mining,
--- herbalism and skinning, loot everything else (coins too). rows: one per item still held (not
+-- { seconds, coins, vendor, auction, vendorPerHour, auctionPerHour, loot, gather, quest,
+--   unpriced, toOpen, rows, source }
+-- vendor and auction are the totals, coins included. loot, gather and quest split them (0.7.0,
+-- quest 0.12.0): each { vendor, auction, vendorPerHour, auctionPerHour }; gather is what came
+-- from mining, herbalism and skinning, quest what quests handed in gave (their coins too),
+-- loot everything else (coins too). rows: one per item still held (not
 -- opened), with { link, name, count, vendor, auction } in copper, highest auction value first.
 function Gold.Summary()
     local session = Session()
     local out = {
         seconds = 0, coins = 0, vendor = 0, auction = 0, unpriced = 0, toOpen = 0, rows = {},
         loot = { vendor = 0, auction = 0 }, gather = { vendor = 0, auction = 0 },
+        quest = { vendor = 0, auction = 0 },
     }
     if not session then return out end
     local settings = ns.settings or {}
     out.seconds = session.active
     out.coins = session.money
     local gatherCoins = math.min(session.gatherMoney or 0, session.money)
-    local loot, gather = out.loot, out.gather
-    loot.vendor, loot.auction = session.money - gatherCoins, session.money - gatherCoins
+    local questCoins = math.min(session.questMoney or 0, session.money - gatherCoins)
+    local loot, gather, quest = out.loot, out.gather, out.quest
+    local lootCoins = session.money - gatherCoins - questCoins
+    loot.vendor, loot.auction = lootCoins, lootCoins
     gather.vendor, gather.auction = gatherCoins, gatherCoins
+    quest.vendor, quest.auction = questCoins, questCoins
     for _, entry in pairs(session.items) do
         local left = entry.count - (entry.opened or 0)
         -- Things to open (a clam, a lockbox) count nothing themselves: what comes out does, once
@@ -806,12 +1002,15 @@ function Gold.Summary()
             local auctionUnit = ns.Prices.Unit(item, settings)
             if not vendorUnit and not auctionUnit then out.unpriced = out.unpriced + 1 end
             local gathered = math.min(entry.gathered or 0, left)
-            local looted = left - gathered
+            local quested = math.min(entry.quest or 0, left - gathered)
+            local looted = left - gathered - quested
             local function Value(unit, count) return unit and math.floor(unit * count + 0.5) or 0 end
             loot.vendor = loot.vendor + Value(vendorUnit, looted)
             loot.auction = loot.auction + Value(auctionUnit, looted)
             gather.vendor = gather.vendor + Value(vendorUnit, gathered)
             gather.auction = gather.auction + Value(auctionUnit, gathered)
+            quest.vendor = quest.vendor + Value(vendorUnit, quested)
+            quest.auction = quest.auction + Value(auctionUnit, quested)
             out.rows[#out.rows + 1] = {
                 link = entry.link, name = item.name, count = left,
                 vendor = Value(vendorUnit, left), auction = Value(auctionUnit, left),
@@ -822,11 +1021,11 @@ function Gold.Summary()
         if a.auction ~= b.auction then return a.auction > b.auction end
         return tostring(a.name or a.link) < tostring(b.name or b.link)
     end)
-    out.vendor = loot.vendor + gather.vendor
-    out.auction = loot.auction + gather.auction
+    out.vendor = loot.vendor + gather.vendor + quest.vendor
+    out.auction = loot.auction + gather.auction + quest.auction
     out.vendorPerHour = Gold.PerHour(out.vendor, out.seconds)
     out.auctionPerHour = Gold.PerHour(out.auction, out.seconds)
-    for _, part in ipairs({ loot, gather }) do
+    for _, part in ipairs({ loot, gather, quest }) do
         part.vendorPerHour = Gold.PerHour(part.vendor, out.seconds)
         part.auctionPerHour = Gold.PerHour(part.auction, out.seconds)
     end
@@ -854,10 +1053,10 @@ end
 function Gold.FillTooltip(tooltip, noReset)
     local s = Gold.Summary()
     local grey = 0.6
-    tooltip:AddLine("Loot this session")
+    tooltip:AddLine("Gold this session")
     tooltip:AddDoubleLine("Time" .. (Gold.Paused() and " (paused: AFK)" or ""), Gold.Duration(s.seconds), 1, 1, 1, 1, 1, 1)
     tooltip:AddDoubleLine("Coins", Money(s.coins), 1, 1, 1, 1, 1, 1)
-    -- Loot, gathering and their total, each at vendor / auction price (0.7.0)
+    -- Loot, gathering, quests and their total, each at vendor / auction price (0.7.0; quests 0.12.0)
     local SLASH = "  |cff808080/|r  "
     local function Pair(vendor, auction)
         return (vendor and Money(vendor) or "-") .. SLASH .. (auction and Money(auction) or "-")
@@ -866,11 +1065,13 @@ function Gold.FillTooltip(tooltip, noReset)
     tooltip:AddDoubleLine(" ", "vendor" .. SLASH .. "auction", 1, 1, 1, grey, grey, grey)
     tooltip:AddDoubleLine("Loot (coins included)", Pair(s.loot.vendor, s.loot.auction), 1, 1, 1, 1, 1, 1)
     tooltip:AddDoubleLine("Gathering", Pair(s.gather.vendor, s.gather.auction), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Quests (coins included)", Pair(s.quest.vendor, s.quest.auction), 1, 1, 1, 1, 1, 1)
     tooltip:AddDoubleLine("Total", Pair(s.vendor, s.auction), 1, 1, 1, 1, 1, 1)
     tooltip:AddLine(" ")
     tooltip:AddDoubleLine("Per hour", "vendor" .. SLASH .. "auction", 1, 0.82, 0, grey, grey, grey)
     tooltip:AddDoubleLine("Loot", Pair(s.loot.vendorPerHour, s.loot.auctionPerHour), 1, 1, 1, 1, 1, 1)
     tooltip:AddDoubleLine("Gathering", Pair(s.gather.vendorPerHour, s.gather.auctionPerHour), 1, 1, 1, 1, 1, 1)
+    tooltip:AddDoubleLine("Quests", Pair(s.quest.vendorPerHour, s.quest.auctionPerHour), 1, 1, 1, 1, 1, 1)
     tooltip:AddDoubleLine("Total", Pair(s.vendorPerHour, s.auctionPerHour), 1, 0.82, 0, 1, 1, 1)
     if #s.rows > 0 then
         tooltip:AddLine(" ")
@@ -890,9 +1091,10 @@ function Gold.FillTooltip(tooltip, noReset)
     tooltip:AddLine(" ")
     tooltip:AddLine("Prices: " .. tostring(s.source), grey, grey, grey)
     tooltip:AddLine("Gathering: veins mined, herbs picked, corpses skinned.", grey, grey, grey, true)
+    tooltip:AddLine("Quests: the coins and the reward items of quests handed in.", grey, grey, grey, true)
     tooltip:AddLine("Fishing is left out, and anything opened that was fished up.", grey, grey, grey, true)
-    tooltip:AddLine(Handed() and "Items handed to you count too (Options)."
-        or "Only loot counts: items handed to you don't (Options).", grey, grey, grey, true)
+    tooltip:AddLine(Handed() and "Other items handed to you count as loot (Options)."
+        or "Other items handed to you don't count (Options).", grey, grey, grey, true)
     if not noReset then
         -- (the money on the bag window: its two clicks)
         tooltip:AddLine("Left-click: show or hide the gold window", grey, grey, grey)
@@ -910,6 +1112,12 @@ events:RegisterEvent("LOOT_OPENED")
 events:RegisterEvent("LOOT_CLOSED")
 events:RegisterEvent("CHAT_MSG_LOOT")
 events:RegisterEvent("CHAT_MSG_MONEY")
+events:RegisterEvent("QUEST_COMPLETE")
+events:RegisterEvent("QUEST_ITEM_UPDATE")
+events:RegisterEvent("QUEST_FINISHED")
+events:RegisterEvent("QUEST_TURNED_IN")
+-- (after the game's own: it only notes the choice, and changes nothing for the game)
+if hooksecurefunc and GetQuestReward then hooksecurefunc("GetQuestReward", OnHandIn) end
 -- (the player's own casts only: registered plainly it comes for every unit in sight, 0.10.3)
 if events.RegisterUnitEvent then
     events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
@@ -933,6 +1141,14 @@ events:SetScript("OnEvent", function(_, event, a, b, c)
         OnCast(a, c) -- (unit, cast GUID, spell ID)
     elseif event == "CHAT_MSG_MONEY" then
         OnMoney(a)
+    elseif event == "QUEST_COMPLETE" then
+        OnQuestOffer()
+    elseif event == "QUEST_ITEM_UPDATE" then
+        if offer and not offer.closedAt then OnQuestOffer() end
+    elseif event == "QUEST_FINISHED" then
+        OnQuestClosed()
+    elseif event == "QUEST_TURNED_IN" then
+        OnQuestTurnedIn(a, c) -- (quest, experience, copper)
     end
 end)
 

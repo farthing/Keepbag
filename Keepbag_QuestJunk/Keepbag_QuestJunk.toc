@@ -3,7 +3,7 @@
 ## Notes: A part of Keepbag you can switch off here. Marks the quest items in your bags that you no longer need and deletes them, one stack per click. Needs Questie for its list of quests.
 ## Author: farthing
 ## X-License: MIT
-## Version: 0.11.3
+## Version: 0.12.0
 ## IconTexture: Interface\AddOns\Keepbag\Media\Icon
 ## Dependencies: Keepbag
 ## OptionalDeps: QuestieDB, Questie

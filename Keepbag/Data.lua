@@ -46,7 +46,7 @@ local DEFAULTS = {
     -- Gold per hour (Gold.lua, Prices.lua: Keepnet's names)
     goldWindow = false,   -- the small gold-per-hour window is shown
     sections = false,     -- quest items, gear, food and drink, professions in sections of their own
-    handedItems = false,  -- items handed over count too: quest rewards, and opening what wasn't looted
+    handedItems = false,  -- items handed over count too, and opening what wasn't looted (quest rewards: their own line, 0.12.0)
     priceSource = "auto", -- the auction addon prices come from: "auto", a Prices.SOURCES key, or "vendor"
     auctionCut = false,   -- take the auction house's 5 % off auction prices
     -- The look (UI\Look.lua): Keepnet's settings, under Keepnet's names and with its defaults

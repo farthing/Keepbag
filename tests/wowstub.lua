@@ -703,6 +703,69 @@ function Stub.lootLine(id, count)
     end
 end
 
+-- A quest's reward window (Blizzard_UIPanels_Game QuestInfo.lua: the calls it reads the rewards
+-- with), and the handing in. Stub.quest({ id = 11, money = 500, rewards = { { ITEM, 2 } },
+-- choices = { { A, 1 }, { B, 1 } }, choice = 2 }) plays one through:
+--   the window shows (QUEST_COMPLETE), the reward is asked for (GetQuestReward, unless
+--   noAsk), the game says it is handed in (QUEST_TURNED_IN, unless refused), the window closes
+--   (QUEST_FINISHED), the chat lines come ("You receive item", unless noLines; before
+--   QUEST_TURNED_IN with linesFirst).
+local function QuestList(kind)
+    local q = Stub.questOffer
+    if not q then return {} end
+    if kind == "choice" then return q.choices or {} end
+    return q.rewards or {}
+end
+local function ItemLink(id)
+    local info = Stub.items[id] or {}
+    return "|cffffffff|Hitem:" .. id .. "::::::::60:::::|h[" .. (info.name or id) .. "]|h|r"
+end
+function GetQuestID() return Stub.questOffer and Stub.questOffer.id or 0 end
+function GetNumQuestRewards() return #QuestList("reward") end
+function GetNumQuestChoices() return #QuestList("choice") end
+function GetQuestItemLink(kind, index)
+    local entry = QuestList(kind)[index]
+    if not entry or Stub.questNoLinks then return nil end
+    return ItemLink(entry[1])
+end
+function GetQuestItemInfo(kind, index)
+    local entry = QuestList(kind)[index]
+    if not entry then return nil end
+    local info = Stub.items[entry[1]] or {}
+    return info.name or tostring(entry[1]), 134400, entry[2] or 1, info.quality or 1, true, entry[1]
+end
+function GetQuestReward(choice) Stub.questAsked = choice end
+
+function Stub.handedLine(id, count)
+    if count and count > 1 then
+        Stub.fire("CHAT_MSG_LOOT", "You receive item: " .. ItemLink(id) .. "x" .. count .. ".")
+    else
+        Stub.fire("CHAT_MSG_LOOT", "You receive item: " .. ItemLink(id) .. ".")
+    end
+end
+
+function Stub.quest(q)
+    Stub.questOffer = q
+    Stub.fire("QUEST_COMPLETE")
+    if not q.noAsk then GetQuestReward(q.choice or 0) end
+    local given = {}
+    for _, entry in ipairs(q.rewards or {}) do given[#given + 1] = entry end
+    local chosen = q.choices and (q.choices[q.choice or 0] or (#q.choices == 1 and q.choices[1]))
+    if chosen then given[#given + 1] = chosen end
+    local function Lines()
+        if q.noLines or q.refused then return end
+        for _, entry in ipairs(given) do Stub.handedLine(entry[1], entry[2]) end
+    end
+    if q.linesFirst then Lines() end
+    if not q.refused then
+        Stub.money = (Stub.money or 0) + (q.money or 0)
+        Stub.fire("QUEST_TURNED_IN", q.id, 100, q.money or 0)
+    end
+    Stub.questOffer = nil
+    Stub.fire("QUEST_FINISHED")
+    if not q.linesFirst then Lines() end
+end
+
 function Stub.moneyLine(copper)
     local parts = {}
     local gold, silver, cop = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100

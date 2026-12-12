@@ -3,6 +3,16 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.12.0
+
+- New: **quests have a line of their own in the gold tracking.** A quest you hand in counts
+  its coins and its reward items (at vendor price and at auction price, as loot does) on a
+  **Quests** line, beside Loot and Gathering and inside the Total: in the tooltip of the money
+  and in the gold-per-hour window. Quest rewards count there whether or not "Count items
+  handed to you" is ticked; that option is now only for other things the game hands you.
+- Changed: the tooltip's heading reads "Gold this session", and "Coins" includes the coins
+  quests paid.
+
 ## 0.11.3
 
 - Removed: the old mark pictures (coin, shield, padlock, and the Quest Junk part's

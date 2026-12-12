@@ -251,9 +251,9 @@ function T.run(ns)
     Stub.advance(0)
     local tip = Tip()
     Gold.FillTooltip(tip)
-    check(tip:Has("^Loot this session"), "tooltip heading")
-    check(tip:Has("^Per hour = vendor") and tip:Has("^Loot = ") and tip:Has("^Gathering = ") and tip:Has("^Total = "),
-        "per hour: loot, gathering and total, vendor and auction")
+    check(tip:Has("^Gold this session"), "tooltip heading")
+    check(tip:Has("^Per hour = vendor") and tip:Has("^Loot = ") and tip:Has("^Gathering = ") and tip:Has("^Quests = ") and tip:Has("^Total = "),
+        "per hour: loot, gathering, quests and total, vendor and auction")
     check(tip:Has("^Prices: Auctionator"), "says where prices come from")
     local hover = ns.Window.moneyHover
     check(hover and hover.scripts.OnEnter ~= nil, "the money has a hover")
@@ -305,7 +305,7 @@ function T.run(ns)
     -- The window fits what it shows (0.7.2): the vendor column 14 px left of the widest auction value
     local L = ns.GoldWindow.Lines()
     local widest = 0
-    for _, row in ipairs({ gold.heading, L.loot, L.gather, L.total }) do
+    for _, row in ipairs({ gold.heading, L.loot, L.gather, L.quest, L.total }) do
         widest = math.max(widest, math.ceil(row.auction:GetStringWidth()))
     end
     local point = L.loot.vendor.points[#L.loot.vendor.points]
