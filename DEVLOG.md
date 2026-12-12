@@ -44,7 +44,7 @@ Open with the owner:
   CurseForge app; I never install or remove other people's addons).
 
 **0.12.1 (2026-12-13): the gold window opens upward. Dev copy installed (/reload takes it);
-UPLOADED to CurseForge the same day ("push to curse"; PUBLISHING.md); offline tests only.** The owner: "can we change the way
+UPLOADED to CurseForge the same day ("push to curse"; PUBLISHING.md). SEEN WORKING in the game by the owner the same day: "I have tested it in game. it works well".** The owner: "can we change the way
 the gold tracking window in keepbag expands and collapses? if possible I would like it to
 expand upward, instead of downward as it does now". The whole window and the collapsed one
 shared their top left corner (0.8.2), so the + grew it down. Now they share the BOTTOM left
