@@ -32,8 +32,8 @@ NOT yet seen in the game, in the order worth testing:
    exclusions are my numbers; the owner has not judged them.
 5. **Other characters' banks (0.10.12).** Each character has to log in once before the list
    beside the Bank button shows it.
-6. **The Quests line in the gold tracking (0.12.0).** Hand in a quest with coins and one with
-   a reward to choose; the entry below says what to read in `questLog` afterwards.
+6. (Done 2026-12-12: the Quests line counted coins, a fixed reward and a chosen one in the
+   game; the 0.12.0 entry below has the figures.)
 
 Open with the owner:
 - (Closed: the owner asked about being on 0.10.14, then: "forget about my calling out
@@ -49,6 +49,13 @@ PUBLISHING.md has it). Offline tests (24 files, all pass); in the game the saved
 of 13:02 showed two hand-ins with `window` and `asked` true, so the events and the
 `GetQuestReward` hook work on this client, but both gave 0 coins and 0 items (quests that
 seem to pay experience only), so a counted coin or reward item is still unseen by me.**
+**Seen in the game since (saved quest log of 14:50, the owner reloaded for it):** seven
+hand-ins, every one with `window` and `asked` true. Four paid coins (1g 1s, 1g 18s 50c, 70s,
+1g 1s) and `questMoney` was their sum to the copper; one gave a fixed reward item (`items`
+1), one a choice of three (`choices` 3, `items` 1, `lines` 1: the chosen item counted once,
+its chat line matched). No fallback was needed. The owner had thought one hand-in's coins
+were missing, then: "i must be mistaken, it's ok". Not checked: the coins against what the
+reward window showed (the log has only what `QUEST_TURNED_IN` carried).
 The owner: "i want to add a separate line for tracking gold in keepbag, tracking quest
 rewards gold value as well". My reading, not asked back: a **Quests** line beside Loot and
 Gathering, with the coins a quest pays and its reward items at vendor / auction price, and
