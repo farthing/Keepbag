@@ -3,6 +3,11 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.12.3
+
+- Changed: **buying a guild bank tab** from Keepbag's guild bank window goes through the
+  game's own Purchase button too, as buying a bank bag slot does since 0.12.2.
+
 ## 0.12.2
 
 - Fixed: **buying a bank bag slot** from Keepbag's bank window. A click on a red slot asked

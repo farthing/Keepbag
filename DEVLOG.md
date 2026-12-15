@@ -7,7 +7,7 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-15: the dev copy is **0.12.2**, buying a bank bag slot fixed, entry below; CurseForge has 0.12.1; the purchase is unseen in the game.)
+(2026-12-15: the dev copy is **0.12.3**: buying a bank bag slot fixed (0.12.2) and the guild bank's tab bought the same careful way (0.12.3), entries below; CurseForge has 0.12.1; both purchases are unseen in the game.)
 (2026-12-13: the dev copy was **0.12.1**, the gold window opens upward, entry below; on CurseForge too since that day.)
 (2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge has 0.12.0 too.)
 (2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
@@ -44,6 +44,31 @@ Open with the owner:
 - The owner is removing their old junk-selling addon themselves (addons go through the
   CurseForge app; I never install or remove other people's addons).
 
+**0.12.3 (2026-12-15): the guild bank's tab is bought through the game's own button too. Dev
+copy installed (/reload takes it, no new file). NOT on CurseForge (it has 0.12.1); offline
+tests only: UNSEEN in the game, and the guild has too little gold to buy a tab yet.** The
+owner, after 0.12.2: "do the same fix for guild bank as I assume that would have the same
+issue, unless you can test it". It could not be tested (see 0.12.2 below: the signs are that
+`BuyGuildBankTab` was never refused, but that is not proof), so it was done.
+- The game has no template for addons here. Borrowed instead (UI/Window.lua, `LendGuildBuy` /
+  `ReturnGuildBuy`): the game's own `GuildBankFrame.BuyInfo.PurchaseButton`
+  (Blizzard_GuildBankUI.xml; its OnClick is the game's inline script, which puts
+  CONFIRM_BUY_GUILDBANK_TAB). While the guild window shows the red tab, that button is
+  re-parented onto the slot, the slot's size, alpha 0, enabled; hooks on its OnEnter/OnLeave
+  hand the mouse to the slot's tooltip. It goes back (parent, points, size, alpha as saved)
+  when no tab is for sale, the bag bar is switched off, or the window hides.
+- Kept enabled while lent: the game greys it by the guild's money only when its own buying
+  page shows (`UpdateTabBuyingInfo`, on `BuyInfo` OnShow), which never happens under the
+  takeover. With too little money the question still comes and the game refuses after the Yes,
+  as before.
+- To see in the game (guild leader, at the vault): the red tab shows its tooltip; a click asks
+  the game's question; with enough gold, Yes buys the tab and no error is saved. Then switch
+  "take over the guild bank" off in Options > Banks, visit again, choose the game's buying tab:
+  its Purchase button is where the game puts it. With too little gold now: click, Yes: the
+  game's "not enough" line and no "protected function" error is already a pass.
+- If the click does nothing in the game: the borrowed button may not take clicks at alpha 0
+  on this client, or is hidden; `/fstack` over the slot shows what lies there.
+
 **0.12.2 (2026-12-15): buying a bank bag slot works through the game's own button. Dev copy
 installed (/reload takes it, no new file). NOT on CurseForge (it has 0.12.1); offline tests
 only: the purchase itself is UNSEEN in the game.** The owner: "i just tried to buy an extra
@@ -71,8 +96,8 @@ bank, but that cannot be tested yet, not enough gold".
   of sight) with no error saved. So it should not have this fault. A free check: as guild
   leader click the red tab and Yes with too little gold: the game's "not enough money" line
   means the call went through; a "protected function" error means it has the same fault. (The
-  game has no addon template for that purchase: the way round would be its own
-  `GuildBankFrame.BuyInfo.PurchaseButton` laid over the slot.)
+  game has no addon template for that purchase: the way round is its own
+  `GuildBankFrame.BuyInfo.PurchaseButton` laid over the slot, done in 0.12.3 above.)
 - Tests: the stub has the game's template and refuses a purchase asked by addon code
   (`Stub.popupByGame`); test_bank.lua clicks the game's button, not the slot.
 

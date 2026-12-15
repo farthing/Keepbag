@@ -1373,6 +1373,61 @@ local function BuyButton(button)
     return buy
 end
 
+-- Buying a guild bank tab (0.12.3), with the same care, on the owner's word ("do the same fix
+-- for guild bank"): whether BuyGuildBankTab is protected on Forever could not be seen without
+-- buying a tab. The game has no button for addons here, so its own is borrowed: the Purchase
+-- button of its guild bank frame (Blizzard_GuildBankUI.xml, BuyInfo.PurchaseButton), whose click
+-- is the game's code and puts the question CONFIRM_BUY_GUILDBANK_TAB itself. While Keepbag's
+-- guild window shows a tab for sale it lies unseen over that slot and takes the click; it goes
+-- back to its own frame, as it was, when the slot goes or the window closes. Its OnClick is
+-- never written to. (The game greys it when the guild's money is short, but only while its own
+-- buying page shows: here it is kept enabled, and the game says so itself after the Yes.)
+local lent            -- the borrowed button, and how to put it back
+local lentHooked = {}
+local function ReturnGuildBuy()
+    if not lent then return end
+    local buy, was = lent.button, lent
+    lent = nil
+    buy:SetParent(was.parent)
+    buy:ClearAllPoints()
+    for _, point in ipairs(was.points) do buy:SetPoint(unpack(point, 1, 5)) end
+    if was.width and was.height then buy:SetSize(was.width, was.height) end
+    buy:SetAlpha(was.alpha or 1)
+end
+
+local function LendGuildBuy(slot)
+    local frame = GuildBankFrame
+    local info = type(frame) == "table" and frame.BuyInfo
+    local buy = type(info) == "table" and info.PurchaseButton
+    if type(buy) ~= "table" or not buy.SetParent or not buy.GetPoint then return false end
+    if lent and lent.button ~= buy then ReturnGuildBuy() end
+    if not lent then
+        lent = { button = buy, parent = buy:GetParent(), points = {}, alpha = buy:GetAlpha() }
+        lent.width, lent.height = buy:GetSize()
+        for index = 1, buy:GetNumPoints() or 0 do lent.points[index] = { buy:GetPoint(index) } end
+    end
+    lent.slot = slot
+    if not lentHooked[buy] then
+        lentHooked[buy] = true
+        -- (the slot's own tooltip while it lies there; nothing otherwise)
+        buy:HookScript("OnEnter", function()
+            local enter = lent and lent.button == buy and lent.slot:GetScript("OnEnter")
+            if enter then enter(lent.slot) end
+        end)
+        buy:HookScript("OnLeave", function()
+            local leave = lent and lent.button == buy and lent.slot:GetScript("OnLeave")
+            if leave then leave(lent.slot) end
+        end)
+    end
+    buy:SetParent(slot)
+    buy:ClearAllPoints()
+    buy:SetAllPoints(slot)
+    buy:SetAlpha(0)
+    buy:Enable()
+    buy:Show()
+    return true
+end
+
 local function BagButton(index)
     local button = bagButtons[index]
     if button then return button end
@@ -1509,6 +1564,9 @@ local function RefreshTabBar()
     end
     for index = #list + 1, #bagButtons do bagButtons[index]:Hide() end
     bagBar:SetWidth(math.max(1, #list) * (BAG_SIZE + 4))
+    -- (the game's own Purchase button over the tab for sale, or back in the game's frame)
+    local sale = Bags.AtGuild() and bagButtons[#list]
+    if sale and sale.forSale then LendGuildBuy(sale) else ReturnGuildBuy() end
 end
 
 GuildTabTooltip = function(self)
@@ -1549,6 +1607,7 @@ end
 
 GuildTabClick = function(self)
     if self.forSale then
+        -- (reached only where the game's own button could not be borrowed: LendGuildBuy)
         if Bags.AtGuild() and StaticPopup_Show then StaticPopup_Show("CONFIRM_BUY_GUILDBANK_TAB") end
     elseif self.guildInfo and self.guildInfo.viewable and self.guildTab ~= Bags.GuildTab() then
         Bags.SetGuildTab(self.guildTab)
@@ -1558,7 +1617,7 @@ end
 function Window.RefreshBagBar()
     if not bagBar then return end
     bagBar:SetShown(ns.settings[spec.bar] and true or false)
-    if not ns.settings[spec.bar] then return end
+    if not ns.settings[spec.bar] then return ReturnGuildBuy() end
     if spec.where == "guild" then return RefreshTabBar() end
     local list = Bags.List(spec.where)
     for index, bag in ipairs(list) do
@@ -1996,6 +2055,7 @@ local function Create()
         if spec.where == "bank" then
             if ns.Takeover and ns.Takeover.BankClosed then ns.Takeover.BankClosed() end
         elseif spec.where == "guild" then
+            ReturnGuildBuy() -- (the game's Purchase button, back in the game's frame)
             if ns.Takeover and ns.Takeover.GuildClosed then ns.Takeover.GuildClosed() end
         elseif ns.Takeover then
             ns.Takeover.Closed()

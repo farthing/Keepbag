@@ -974,6 +974,26 @@ Stub.atGuild = false
 GuildBankFrame = CreateFrame("Frame", "GuildBankFrame", UIParent)
 GuildBankFrame:Hide()
 GuildBankFrame:SetScript("OnHide", function() Stub.calls.GuildOnHide = (Stub.calls.GuildOnHide or 0) + 1 end)
+-- Its page for buying a tab, hidden unless the buying tab is chosen, and the Purchase button on
+-- it (Blizzard_GuildBankUI.xml): the click is the game's own code, which puts the question
+GuildBankFrame.BuyInfo = CreateFrame("Frame", nil, GuildBankFrame)
+GuildBankFrame.BuyInfo:Hide()
+do
+    local purchase = CreateFrame("Button", nil, GuildBankFrame.BuyInfo)
+    GuildBankFrame.BuyInfo.PurchaseButton = purchase
+    purchase:SetSize(124, 21)
+    purchase:SetPoint("LEFT", GuildBankFrame.BuyInfo, "RIGHT", 12, 0)
+    function purchase:GetNumPoints() return #self.points end
+    function purchase:GetPoint(index) return unpack(self.points[index or 1] or {}) end
+    function purchase:GetSize() return self.width, self.height end
+    function purchase:Enable() self.disabled = nil end
+    function purchase:Disable() self.disabled = true end
+    purchase:SetScript("OnClick", function()
+        Stub.gameAsks = true
+        StaticPopup_Show("CONFIRM_BUY_GUILDBANK_TAB")
+        Stub.gameAsks = nil
+    end)
+end
 function GetGuildInfo() return Stub.guildName end
 function IsInGuild() return Stub.guildName ~= nil end
 function GetRealmName() return "Testrealm" end

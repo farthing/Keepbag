@@ -19,7 +19,14 @@ function T.before()
             items = { [2] = { id = 7003, count = 5 } } },
         { name = "Officers", icon = 134402, viewable = false, items = {} },
     }
-    StaticPopupDialogs.CONFIRM_BUY_GUILDBANK_TAB = { OnAccept = function() Stub.calls.BuyGuildTab = true end }
+    -- (taken as protected, like the bank's: refused when an addon put the question)
+    StaticPopupDialogs.CONFIRM_BUY_GUILDBANK_TAB = { OnAccept = function()
+        if Stub.popupByGame then
+            Stub.calls.BuyGuildTab = true
+        else
+            Stub.calls.BuyGuildRefused = (Stub.calls.BuyGuildRefused or 0) + 1
+        end
+    end }
     StaticPopupDialogs.GUILDBANK_DEPOSIT = { OnAccept = function() Stub.calls.GuildDeposit = true end }
     StaticPopupDialogs.GUILDBANK_WITHDRAW = { OnAccept = function() Stub.calls.GuildWithdraw = true end }
 end
@@ -213,15 +220,46 @@ function T.run(ns)
     Stub.advance(1)
     local buy = Guild.TabButton(4)
     check(buy and buy.forSale, "the next tab for sale to the guild leader")
-    buy:Click("LeftButton")
+    -- (0.12.3) the click goes to the game's own Purchase button, borrowed from its frame and
+    -- lying unseen over the slot: the question then comes from the game's code, not Keepbag's
+    local page = GuildBankFrame.BuyInfo
+    local game = page.PurchaseButton
+    check(game:GetParent() == buy and game:GetAlpha() == 0 and game:IsVisible(), "the game's Purchase button lies unseen over the slot")
+    game.disabled = true
+    ns.Fire("GUILD")
+    Stub.advance(1)
+    check(not game.disabled, "kept enabled there (the game greys it only on its own page)")
+    game:Click("LeftButton")
     eq(Stub.popup, "CONFIRM_BUY_GUILDBANK_TAB", "the game's question to buy it")
+    check(Stub.popupByGame and Stub.calls.BuyGuildTab, "asked by the game's code, and so bought")
+    eq(Stub.calls.BuyGuildRefused, nil, "nothing refused")
+    local said = {}
+    function GameTooltip:AddLine(text) said[#said + 1] = tostring(text) end
+    game:GetScript("OnEnter")(game)
+    GameTooltip.AddLine = nil
+    check(table.concat(said, " "):find("Buy a new guild bank tab", 1, true) ~= nil, "the slot's own tooltip under the mouse")
+    -- No tab for sale any more: the button is back in the game's frame as it was
     Stub.guildLeader = false
+    ns.Fire("GUILD")
+    Stub.advance(1)
+    check(game:GetParent() == page and game:GetAlpha() == 1, "the game's button handed back when the slot goes")
+    eq(game:GetNumPoints(), 1, "at its one place")
+    local point, relative, _, x = game:GetPoint(1)
+    check(point == "LEFT" and relative == page and x == 12, "where it was")
+    eq(table.concat({ game:GetSize() }, "x"), "124x21", "at its own size")
+    -- ... and when the window closes with the slot still there
+    Stub.guildLeader = true
+    ns.Fire("GUILD")
+    Stub.advance(1)
+    check(game:GetParent() == Guild.TabButton(4), "(lent again)")
 
     -- Closing the window ends the visit; the bags it opened close too
     Guild.Hide()
     Stub.advance(1)
     eq(Stub.calls.CloseGuildBankFrame, 1, "the visit ended the game's way")
     check(not ns.Bags.AtGuild(), "away from the guild bank")
+    check(GuildBankFrame.BuyInfo.PurchaseButton:GetParent() == GuildBankFrame.BuyInfo, "the game's Purchase button handed back with the window closed")
+    Stub.guildLeader = false
     check(not Bags.IsShown(), "the bags it opened are closed")
     check(Stub.calls.GuildOnHide == nil, "the game's OnHide never ran")
 
