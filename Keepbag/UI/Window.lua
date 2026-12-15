@@ -366,6 +366,16 @@ local function Button(slot)
     button = made
     -- Right-click at the bank: into the bank or back into the bags (Bags.UseAtBank, Bagnon's way)
     button:HookScript("PreClick", BankRightClick)
+    if Bags.OLD_BANK and slot.bag == Bags.BANK then
+        -- The Classic clients' item button asks the tooltip for a bag's slot, which their bank's
+        -- own slots are not: after it, the tooltip is filled the way their bank frame does it
+        button:HookScript("OnEnter", function(self)
+            if not (BankButtonIDToInvSlotID and GameTooltip.SetInventoryItem) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetInventoryItem("player", BankButtonIDToInvSlotID(self:GetID()))
+            GameTooltip:Show()
+        end)
+    end
     button:SetID(slot.slot)
     button:SetSize(BASE, BASE)
     -- Above the cell's background, under Keepbag's cover with the marks
@@ -491,6 +501,9 @@ function Window.ItemTooltip(slot)
         if item.link and GameTooltip.SetHyperlink then GameTooltip:SetHyperlink(item.link) end
     elseif slot.guild then
         if GameTooltip.SetGuildBankItem then GameTooltip:SetGuildBankItem(slot.tab, slot.slot) end
+    elseif Bags.OLD_BANK and slot.bag == Bags.BANK and BankButtonIDToInvSlotID and GameTooltip.SetInventoryItem then
+        -- (the Classic clients' bank: its own slots are read as the game's bank reads them)
+        GameTooltip:SetInventoryItem("player", BankButtonIDToInvSlotID(slot.slot))
     elseif GameTooltip.SetBagItem then
         GameTooltip:SetBagItem(slot.bag, slot.slot)
     end
@@ -508,6 +521,27 @@ end
 -- Draws a slot's item on its button. The same steps, in the same order, as the game's own bags
 -- (ContainerFrameMixin:UpdateItems in the client's ContainerFrame.lua), less the game's junk
 -- coin and search dimming: Keepbag draws its own marks and dims its own way.
+-- An item's cooldown, on the Classic clients, whose item button has no method for it. (Their
+-- ContainerFrame_UpdateCooldown finds the cooldown by the button's name, and Keepbag's buttons
+-- have none: so it is found among the button's children once, and set the same way.)
+local function OldCooldown(button, slot)
+    if button.UpdateCooldown or not slot then return end
+    if not (C_Container and C_Container.GetContainerItemCooldown and CooldownFrame_Set) then return end
+    if button.keepbagCooldown == nil then
+        button.keepbagCooldown = false
+        for _, child in ipairs({ button:GetChildren() }) do
+            if child.GetObjectType and child:GetObjectType() == "Cooldown" then
+                button.keepbagCooldown = child
+                break
+            end
+        end
+    end
+    local cooldown = button.keepbagCooldown
+    if not cooldown then return end
+    local ok, start, duration, enable = pcall(C_Container.GetContainerItemCooldown, slot.bag, slot.slot)
+    if ok then pcall(CooldownFrame_Set, cooldown, start or 0, duration or 0, enable) end
+end
+
 local function ShowCopy(button, slot)
     button.slot = slot
     local item = slot.item
@@ -546,6 +580,7 @@ local function ShowItem(button, slot)
     -- a slot whose item had left it and was missing on the slot the item went to.
     Call(button, "UpdateItemContextMatching")
     Call(button, "UpdateCooldown", texture)
+    OldCooldown(button, slot)
     Call(button, "SetReadable", item and item.readable or nil)
     Call(button, "CheckUpdateTooltip", GameTooltip.GetOwner and GameTooltip:GetOwner())
     Call(button, "SetMatchesSearch", true)
@@ -1109,6 +1144,13 @@ end
 -- The game's own Clean Up Bags (C_Container.SortBags, what the game's bag menu calls): it
 -- really moves the items, and the window, in bag order, shows them where they land as the
 -- bags change. Pinned items keep their cells.
+-- Whether this client has a clean up for this window (the Classic clients have none)
+function Window.CanSort()
+    if spec.where == "guild" or not C_Container then return false end
+    if spec.where == "bank" then return (C_Container.SortBank or C_Container.SortBankBags) ~= nil end
+    return C_Container.SortBags ~= nil
+end
+
 function Window.Sort()
     if spec.where == "guild" then
         ns.Print("The game has no clean up for the guild bank.")
@@ -1350,15 +1392,26 @@ local GuildTabClick, GuildTabTooltip -- (the guild bank's tabs: further down)
 -- click is the game's own code, which reads the bank from the attribute and puts the question
 -- itself. One lies unseen over each slot for sale while the bank is open, and takes the click.
 -- Nothing may be written to its OnClick, and nothing of Keepbag's kept on it.
-local BUY_TEMPLATE = "BankPanelPurchaseButtonScriptTemplate"
+--
+-- The Classic clients (0.13.0) have no such template, but their bank frame's own Purchase
+-- button is written as one (BankFrame.xml: BankFramePurchaseButton, virtual), and its click is
+-- the game's code too (it puts CONFIRM_BUY_BANK_SLOT). A button made from it is used the same
+-- way. Where neither can be made, the click falls to Keepbag's own (BagButton's OnClick).
+local BUY_TEMPLATE = Bags.OLD_BANK and "BankFramePurchaseButton" or "BankPanelPurchaseButtonScriptTemplate"
 local function BuyButton(button)
     if button.buy ~= nil then return button.buy end
     button.buy = false
     if DoesTemplateExist and not DoesTemplateExist(BUY_TEMPLATE) then return false end
     local ok, buy = pcall(CreateFrame, "Button", nil, button, BUY_TEMPLATE)
     if not ok or not buy then return false end
+    buy:ClearAllPoints()
     buy:SetAllPoints(button)
-    buy:SetAttribute("overrideBankType", Bags.BANK_TYPE)
+    if Bags.OLD_BANK then
+        -- (a panel button with words on it: unseen, the slot under it is what shows)
+        buy:SetAlpha(0)
+    else
+        buy:SetAttribute("overrideBankType", Bags.BANK_TYPE)
+    end
     -- (the slot's own tooltip, and its light)
     buy:SetScript("OnEnter", function()
         local enter = button:GetScript("OnEnter")
@@ -1451,7 +1504,7 @@ local function BagButton(index)
     local function Drop(self)
         if not (CursorHasItem and CursorHasItem()) then return false end
         if self.bankTab then
-            C_Container.PickupContainerItem(Bags.BANK_BAGS, self.bankTab)
+            Bags.BankBagPickup(self.bag, true)
         elseif self.bag == 0 then
             if PutItemInBackpack then pcall(PutItemInBackpack) end
         elseif self.inventorySlot and PutItemInBag then
@@ -1462,7 +1515,7 @@ local function BagButton(index)
     button:SetScript("OnReceiveDrag", Drop)
     button:SetScript("OnDragStart", function(self)
         if self.bankTab then
-            C_Container.PickupContainerItem(Bags.BANK_BAGS, self.bankTab)
+            Bags.BankBagPickup(self.bag, false)
         elseif self.inventorySlot and PickupBagFromSlot then
             pcall(PickupBagFromSlot, self.inventorySlot)
         end
@@ -1475,7 +1528,14 @@ local function BagButton(index)
             -- which lies over this slot and takes the click): on Forever the game refuses the
             -- purchase when the question comes from here.
             if Bags.BankLive() and StaticPopup_Show then
-                StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Bags.BANK_TYPE })
+                if Bags.OLD_BANK then
+                    -- (the Classic clients' question shows the price it reads from the game's
+                    -- bank frame, which sets it itself while it is "shown": only if it is missing)
+                    if BankFrame and BankFrame.nextSlotCost == nil then BankFrame.nextSlotCost = Bags.BankSlotCost() end
+                    StaticPopup_Show("CONFIRM_BUY_BANK_SLOT")
+                else
+                    StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Bags.BANK_TYPE })
+                end
             end
             return
         end
@@ -1497,8 +1557,7 @@ local function BagButton(index)
             if Bags.Viewing() then
                 -- (another character's bank: nothing to buy from here)
             elseif Bags.AtBank() then
-                local ok, next = pcall(function() return C_Bank.FetchNextPurchasableBankTabData(Bags.BANK_TYPE) end)
-                local cost = ok and next and tonumber(next.tabCost)
+                local cost = Bags.BankSlotCost()
                 GameTooltip:AddLine("Click to buy it" .. (cost and (" for " .. Window.MoneyText(cost)) or "") .. ".",
                     accent[1], accent[2], accent[3], true)
             else
@@ -1763,6 +1822,8 @@ local function Create()
     Glyph(sort, MEDIA .. "Sort")
     if spec.where == "guild" then
         sort:Hide() -- (the game has no clean up for the guild bank)
+    elseif not Window.CanSort() then
+        sort:Hide() -- (0.13.0: the Classic clients have no clean up of their own)
     elseif spec.where == "bank" then
         sort.tooltip = "Clean up the bank\nThe game's own sort: moves the items in your bank (at a banker only). Pinned items stay in their cells."
     else
@@ -1791,7 +1852,11 @@ local function Create()
             local enter = self:IsMouseOver() and self:GetScript("OnEnter")
             if enter then enter(self) end
         end)
-        junkSort:SetPoint("LEFT", sort, "RIGHT", 4, 0)
+        if sort:IsShown() then
+            junkSort:SetPoint("LEFT", sort, "RIGHT", 4, 0)
+        else
+            junkSort:SetPoint("TOPLEFT", PAD, -36)
+        end
         Glyph(junkSort, MEDIA .. "SortJunk")
         junkSort.glyph:ClearAllPoints()
         junkSort.glyph:SetPoint("CENTER", -2, 1)
@@ -2161,6 +2226,7 @@ ns.On("COOLDOWNS", function()
         local button = buttons[slot.key]
         if button and not button.plain then
             Call(button, "UpdateCooldown", slot.item and slot.item.icon or nil)
+            OldCooldown(button, slot)
         end
     end
 end)

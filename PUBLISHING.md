@@ -39,7 +39,10 @@ written here.
   marks and gold per hour."
 - **Categories:** Bags & Inventory as the main one (others to decide on the form).
 - **Optional dependency:** Auctionator (Keepbag reads its prices), as Keepnet.
-- **Game version:** WoW Forever 1.60.1 (`## Interface: 16001`).
+- **Game version:** WoW Forever 1.60.1. Since 0.13.0 the TOC also names the Classic clients
+  (`## Interface: 16001, 11509, 20506, 38002, 50504`), where Keepbag was never run: an upload
+  names only the versions in `SEEN_IN_GAME` of `tools/release.py` (Forever) until each client
+  has been looked at; `--game-versions` overrides for one run, on the owner's word.
 
 ## Pictures
 

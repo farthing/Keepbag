@@ -2,6 +2,65 @@
 
 ## RESUME HERE
 
+**0.13.0 (2026-12-15): Keepbag also loads on the Classic clients. Written against their
+interface source and tested offline only; NOT run in any Classic game (none is installed; the
+owner: "i will install the clients later"), and not uploaded (CurseForge has 0.12.1).** The
+owner: "i want to push the three addons to forever and classic (all variants) soon. so
+keepbag, keepnet, keepbug all should be ready for that".
+
+- **The TOCs** (all three folders) name five games: `## Interface: 16001, 11509, 20506, 38002,
+  50504` (Forever 1.60.1, Classic Era 1.15.9, The Burning Crusade Classic 2.5.6, Wrath / Titan
+  Reforged 3.80.2, Mists of Pandaria Classic 5.5.4). `tools\release.py` reads them all, and an
+  upload names only the versions in its `SEEN_IN_GAME` list (1.60.1) unless `--game-versions`
+  says otherwise: nobody is offered the file for a game it was never seen in.
+- **The bank** is the one thing that had to be written twice. `Bags.OLD_BANK` is true where
+  the client has no bank tabs (`Enum.BagIndex.CharacterBankTab_1` missing, `GetNumBankSlots`
+  there). Then: `Bags.BANK` is -1 (the bank's own slots); bank bag slot n is container
+  `NUM_BAG_SLOTS + n` (as the clients' own `BankFrame.lua` counts, not as their `Enum.BagIndex`
+  names them); Keepbag's "tab" 1 is the bank's own slots and tab n + 1 is bag slot n, so the
+  rest of the code (`BankTabs`, `BankBought`, `BankTab`, the copies, the bag bar) stays as it
+  was. New: `Bags.BankBag(tab)`, `BankBagInventorySlot`, `BankBagPickup`, `BankSlotCost`.
+  `BankBagRange` is gone (the containers are no longer one run of numbers).
+- **Buying a slot**: these clients' bank frame writes its Purchase button as a template
+  (`BankFramePurchaseButton`, `virtual` in all three BankFrame.xml), whose click is the game's
+  code and puts `CONFIRM_BUY_BANK_SLOT`. `BuyButton` makes one over the red slot, as it does
+  with Forever's template. Should it not be makeable in a client, the click puts the question
+  from Keepbag (and sets `BankFrame.nextSlotCost` only if the game's frame left it empty).
+  Whether `PurchaseSlot` is protected there is not known to me; the first path does not care.
+- **Right click at the bank**: the Classic item button's own click moves the item across
+  whatever frame shows, so `Bags.UseAtBank` does nothing there (never twice), and Alt + right
+  click (all of it) calls `UseContainerItem(bag, slot)` with no bank named.
+- **Item buttons**: the Classic template has no methods (`UpdateCooldown` and the rest are
+  functions of the game's own bag frames there). The cooldown is set by `OldCooldown` in
+  `UI\Window.lua`; the tooltip of the bank's own slots is read by inventory slot
+  (`BankButtonIDToInvSlotID`), as the game's bank does. Not carried over: the game's quest
+  "!" on the button (Keepbag's own quest border still shows) and the new-item glow.
+- **No clean up** in those clients (`C_Container.SortBags` and `SortBank` are Forever's): the
+  button is hidden (`Window.CanSort`). **Keyring**: `HasKey()` where there is no
+  `C_ActionBar.ShouldShowKeyring`; Mists has neither. **Events**: `Listen` takes a list of
+  events only some clients have and tries them without a word.
+- **Guild bank**: TBC, Wrath and Mists have the same functions and the same
+  `GuildBankFrame.BuyInfo.PurchaseButton`, so nothing was changed; Classic Era has none of it
+  and the window never opens there.
+- **Known gaps on the Classic clients**: the gold tracking does not know an item is openable
+  (`Gold.Openable` needs `C_TooltipInfo`), so what comes out of an opened box counts as plain
+  loot; "hide the game's bag bar" does nothing (no `BagsBar`); the quest part's tooltip line
+  is missing on Classic Era (no `TooltipDataProcessor`). The checker cannot see frame methods
+  or atlas names, so a look or a picture may still fail there.
+- **Tests**: `Stub.classic(kind)` at the foot of `tests\wowstub.lua` turns the stand-in into a
+  Classic client (its item button's newer methods are `false`, so calling one is an error);
+  `test_classic_bank.lua` (43 checks, Classic Era) and `test_classic_bank_tbc.lua`.
+  `tools\check_clients.py`: 38 names differ between clients, each read and found behind a
+  check.
+- **To see in each Classic client, once installed** (Era first, it differs most): the addon
+  loads with no error (KeepBug says so); B opens Keepbag's bags; items show with counts,
+  borders and cooldowns; right click uses, sells at a vendor; at a banker Keepbag's bank
+  shows the bank's own slots and the bag slots; right click moves an item across once; a bag
+  goes into a bank bag slot and out; the red slot buys one (the question shows the price);
+  away from the bank it shows as last seen; with a key the keyring shows (not Mists); on TBC
+  and later the guild bank opens in Keepbag's window. Then add that game's version to
+  `SEEN_IN_GAME`.
+
 **0.12.4 (2026-12-15): every window sized with the right mouse button; the icon at 128 x 128.
 Tested offline only, UNSEEN in the game; not uploaded (CurseForge has 0.12.1).** The owner: "i
 want every window kn settings, keepbag, keepbag settings, keepbag guild bank. alllllll windows

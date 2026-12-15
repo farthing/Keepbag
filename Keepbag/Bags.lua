@@ -10,9 +10,17 @@ ns.Bags = Bags
 Bags.KEYRING = (Enum and Enum.BagIndex and Enum.BagIndex.Keyring) or KEYRING_CONTAINER or -2
 
 local function HasKeyring()
-    if not (C_ActionBar and C_ActionBar.ShouldShowKeyring) then return false end
-    local ok, shown = pcall(C_ActionBar.ShouldShowKeyring)
-    return ok and shown and true or false
+    if C_ActionBar and C_ActionBar.ShouldShowKeyring then
+        local ok, shown = pcall(C_ActionBar.ShouldShowKeyring)
+        return ok and shown and true or false
+    end
+    -- The Classic clients that have a keyring (0.13.0): it shows once the character holds a key,
+    -- as the game's own key ring button does (HasKey; Mists of Pandaria Classic has neither)
+    if HasKey then
+        local ok, has = pcall(HasKey)
+        return ok and has and true or false
+    end
+    return false
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -30,6 +38,22 @@ local BagIndex = Enum and Enum.BagIndex or {}
 Bags.BANK_TYPE = (Enum and Enum.BankType and Enum.BankType.Character) or 0
 Bags.BANK = BagIndex.CharacterBankTab_1 or 6 -- tab 1: the bank's own slots
 Bags.BANK_BAGS = BagIndex.Characterbanktab or -2 -- the bank's bags themselves, slot n for tab n
+
+-- The Classic clients (0.13.0: Classic Era, The Burning Crusade Classic, Wrath, Mists) have the
+-- bank the game had before bank tabs (their Blizzard_UIPanels_Game Vanilla\BankFrame.lua and
+-- TBC\BankFrame.lua): the bank's own slots are container Bank (-1), and each bank bag slot is a
+-- container of its own after the bags worn (NUM_BAG_SLOTS + 1 on, as that file counts them),
+-- whose bag item sits in an inventory slot of the character. GetNumBankSlots says how many bag
+-- slots are bought, and the next is bought with the question CONFIRM_BUY_BANK_SLOT. Keepbag
+-- keeps its own words for it: "tab" 1 is the bank's own slots, tab n + 1 is bank bag slot n.
+-- Written against those clients' interface source; not run in any of them.
+Bags.OLD_BANK = BagIndex.CharacterBankTab_1 == nil and GetNumBankSlots ~= nil
+if Bags.OLD_BANK then
+    Bags.BANK = BagIndex.Bank or BANK_CONTAINER or -1
+    Bags.BANK_BAGS = nil
+end
+local function CarriedLast() return NUM_BAG_SLOTS or 4 end
+local function OldBagSlots() return NUM_BANKBAGSLOTS or 6 end
 
 local atBank = false
 function Bags.AtBank() return atBank end
@@ -149,6 +173,10 @@ end
 
 -- How many tabs the bank can have (bought or not), as the game says or as last seen
 function Bags.BankTabs()
+    if Bags.OLD_BANK then
+        local seen = viewing and Bags.BankCopy()
+        return seen and seen.max or (1 + OldBagSlots())
+    end
     local copy = Bags.BankCopy()
     local max = not viewing and BankCall("FetchMaxNumBankTabs", Bags.BANK_TYPE) or nil
     if (not max or max == 0) and copy then max = copy.max end
@@ -159,6 +187,10 @@ end
 -- How many tabs are bought (at the bank as the game says, away as last seen)
 function Bags.BankBought()
     if atBank and not viewing then
+        if Bags.OLD_BANK then
+            local ok, slots = pcall(GetNumBankSlots)
+            if ok and type(slots) == "number" then return 1 + slots end
+        end
         local bought = BankCall("FetchNumPurchasedBankTabs", Bags.BANK_TYPE)
         if bought then return bought end
     end
@@ -166,21 +198,70 @@ function Bags.BankBought()
     return copy and copy.bought or 0
 end
 
--- The bank's containers: the first and the last
-local function BankBagRange()
-    return Bags.BANK, Bags.BANK + Bags.BankTabs() - 1
+-- The container of a tab (1: the bank's own slots; further ones: the bank bag slots)
+function Bags.BankBag(tab)
+    if Bags.OLD_BANK then
+        if tab == 1 then return Bags.BANK end
+        return CarriedLast() + tab - 1
+    end
+    return Bags.BANK + tab - 1
 end
-Bags.BankBagRange = BankBagRange
 
 -- A bank bag slot's tab number (1 for the bank's own slots), from its container
 function Bags.BankTab(bag)
+    if Bags.OLD_BANK then
+        if bag == Bags.BANK then return 1 end
+        return bag - CarriedLast() + 1
+    end
     return bag - Bags.BANK + 1
+end
+
+-- The character's inventory slot a bank bag sits in (the Classic clients' bank), or nil
+function Bags.BankBagInventorySlot(bag)
+    if not Bags.OLD_BANK or bag == Bags.BANK then return nil end
+    if not (C_Container and C_Container.ContainerIDToInventoryID) then return nil end
+    local ok, slot = pcall(C_Container.ContainerIDToInventoryID, bag)
+    return ok and slot or nil
+end
+
+-- A bank bag taken from its slot or put into it, with what the mouse holds (at the bank)
+function Bags.BankBagPickup(bag, drop)
+    if Bags.OLD_BANK then
+        local slot = Bags.BankBagInventorySlot(bag)
+        if not slot then return end
+        if drop then
+            if PutItemInBag then pcall(PutItemInBag, slot) end
+        elseif PickupBagFromSlot then
+            pcall(PickupBagFromSlot, slot)
+        end
+        return
+    end
+    C_Container.PickupContainerItem(Bags.BANK_BAGS, Bags.BankTab(bag))
+end
+
+-- What the next bank bag slot costs (at the bank), or nil where the game doesn't say
+function Bags.BankSlotCost()
+    if Bags.OLD_BANK then
+        if not (GetBankSlotCost and GetNumBankSlots) then return nil end
+        local ok, cost = pcall(function() return GetBankSlotCost((GetNumBankSlots())) end)
+        return ok and tonumber(cost) or nil
+    end
+    local ok, next = pcall(function() return C_Bank.FetchNextPurchasableBankTabData(Bags.BANK_TYPE) end)
+    return ok and next and tonumber(next.tabCost) or nil
 end
 
 -- The bag put in a bank bag slot (at the bank): its picture and link, or nil
 function Bags.BankBagItem(bag)
     local tab = Bags.BankTab(bag)
     if tab <= 1 then return nil end
+    if Bags.OLD_BANK then
+        local slot = Bags.BankBagInventorySlot(bag)
+        if not slot then return nil end
+        local icon = GetInventoryItemTexture and GetInventoryItemTexture("player", slot)
+        local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
+        if icon or link then return icon, link end
+        return nil
+    end
     local get = C_Container and C_Container.GetContainerItemInfo
     if get then
         local ok, info = pcall(get, Bags.BANK_BAGS, tab)
@@ -201,6 +282,7 @@ end
 -- The money kept in the bank, where the game's bank takes money (its own, or else the warband
 -- bank's): amount, or nil where it takes none. Away, as last seen.
 function Bags.BankMoney()
+    if Bags.OLD_BANK then return nil end -- (that bank takes no money)
     if not atBank or viewing then
         local copy = Bags.BankCopy()
         return copy and copy.money
@@ -219,8 +301,7 @@ end
 function Bags.List(where)
     local list = {}
     if where == "bank" then
-        local first, last = BankBagRange()
-        for bag = first, last do list[#list + 1] = bag end
+        for tab = 1, Bags.BankTabs() do list[#list + 1] = Bags.BankBag(tab) end
         return list
     end
     local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
@@ -232,8 +313,9 @@ end
 -- Whether a bag is one of the bank's (its own slots or a bank bag)
 function Bags.IsBank(bag)
     if type(bag) ~= "number" then return false end
-    local first, last = BankBagRange()
-    return bag >= first and bag <= last
+    if Bags.OLD_BANK and bag ~= Bags.BANK and bag <= CarriedLast() then return false end
+    local tab = Bags.BankTab(bag)
+    return tab >= 1 and tab <= Bags.BankTabs()
 end
 
 -- Right-click at the bank, on an item in the bags or the bank: into the bank, or back into the
@@ -241,6 +323,8 @@ end
 -- with the game's bank frame out of sight its own click doesn't reach the bank, so Keepbag
 -- says which bank (the character's) itself.
 function Bags.UseAtBank(bag, slot)
+    -- (the Classic clients' own right click moves the item whichever frame shows: never twice)
+    if Bags.OLD_BANK then return false end
     if not atBank or not (C_Container and C_Container.UseContainerItem) then return false end
     C_Container.UseContainerItem(bag, slot, nil, Bags.BANK_TYPE)
     return true
@@ -749,7 +833,11 @@ function Bags.MoveAll(bag, slot)
             id = id, list = BagPlaces(id, fromBank and Bags.List("bank") or CarriedBags(), first),
             holds = BagHolds, step = 0.1,
             still = function() return atBank end,
-            move = function(entry) C_Container.UseContainerItem(entry.bag, entry.slot, nil, bankType) end,
+            move = function(entry)
+                -- (the Classic clients' call takes no bank: at a banker the item goes across)
+                if Bags.OLD_BANK then return C_Container.UseContainerItem(entry.bag, entry.slot) end
+                C_Container.UseContainerItem(entry.bag, entry.slot, nil, bankType)
+            end,
             full = fromBank and "Your bags are full" or "The bank is full",
         })
     elseif atGuild and not Bags.IsBank(bag) then
@@ -934,18 +1022,25 @@ ns.On("WORLD", function() OwnCopy() end)
 -- Registers events one by one: an event this client doesn't have is said once and skipped, never
 -- stopping the rest (0.9.0's PLAYERBANKBAGSLOTS_CHANGED, unknown to Forever, left the bags' own
 -- events unregistered, so the window didn't follow items moved until opened again)
-local function Listen(frame, events)
+-- (0.13.0: `maybe` are events only some clients have, each tried without a word)
+local function Listen(frame, events, maybe)
     for _, event in ipairs(events) do
         local ok = pcall(frame.RegisterEvent, frame, event)
         if not ok then ns.Print("this client has no " .. event .. " event (left out).") end
+    end
+    for _, event in ipairs(maybe or {}) do
+        local valid = not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(event)
+        if valid then pcall(frame.RegisterEvent, frame, event) end
     end
 end
 
 ns.On("INIT", function()
     Listen(watcher, { "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "GET_ITEM_INFO_RECEIVED", "ITEM_LOCK_CHANGED",
         "BAG_CONTAINER_UPDATE" })
-    Listen(bankWatcher, { "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "BANK_TABS_CHANGED",
-        "PLAYER_MONEY", "ACCOUNT_MONEY" })
+    -- (the bank's tabs and the warband's money are Forever's; the bag slots bought are the
+    -- Classic clients')
+    Listen(bankWatcher, { "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "PLAYER_MONEY" },
+        Bags.OLD_BANK and { "PLAYERBANKBAGSLOTS_CHANGED" } or { "BANK_TABS_CHANGED", "ACCOUNT_MONEY" })
     Listen(guildWatcher, { "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED", "GUILDBANKBAGSLOTS_CHANGED",
         "GUILDBANK_ITEM_LOCK_CHANGED", "GUILDBANK_UPDATE_TABS", "GUILDBANK_UPDATE_MONEY", "GUILDBANK_UPDATE_WITHDRAWMONEY",
         "PLAYER_GUILD_UPDATE" })

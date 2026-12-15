@@ -1291,3 +1291,154 @@ function Stub.reload()
     Stub.advance(2)
     return ns
 end
+
+-- ---------------------------------------------------------------------------------------------
+-- A Classic client (0.13.0), for a test's `before`: Stub.classic("era" | "tbc" | "wrath" |
+-- "mists"). What those clients' own interface files show (C:\Tools\wow-ui-source, the classic
+-- branches): the bank of before bank tabs (container Bank = -1 for its own slots, the bank bag
+-- slots as containers after the bags worn, GetNumBankSlots, PurchaseSlot behind the question
+-- CONFIRM_BUY_BANK_SLOT, the bank frame's Purchase button a template), no C_Bank, no clean up
+-- calls, no C_TooltipInfo, the keyring at -2 where there is one (HasKey), and an item button
+-- with no methods of its own. Stub.bankSlots: bank bag slots bought.
+-- ---------------------------------------------------------------------------------------------
+function Frame:GetChildren() return unpack(self.children or {}) end
+function Frame:GetObjectType() return self.kind end
+
+function Stub.classic(kind)
+    kind = kind or "era"
+    Stub.client = kind
+    local first = kind == "era"
+    Enum.BagIndex = { Accountbanktab = -5, Bankbag = -4, Reagentbank = -3, Keyring = -2, Bank = -1, Backpack = 0,
+        ReagentBag = 5, BankBag_1 = 6 }
+    BANK_CONTAINER, KEYRING_CONTAINER = -1, -2
+    NUM_BAG_SLOTS, NUM_BANKBAGSLOTS, NUM_BANKGENERIC_SLOTS = 4, first and 6 or 7, first and 24 or 28
+    NUM_TOTAL_EQUIPPED_BAG_SLOTS, NUM_REAGENTBAG_SLOTS = nil, nil
+    C_Bank, C_TooltipInfo, TooltipUtil, ContainerFrameCombinedBags = nil, nil, nil, nil
+    C_Container.SortBags, C_Container.SortBank, C_Container.SortBankBags = nil, nil, nil
+    C_ActionBar.ShouldShowKeyring = nil
+    if kind ~= "mists" then
+        function HasKey() return Stub.keyring == true end
+    end
+
+    -- The events: the bag slots bought, not the bank's tabs
+    local events = {}
+    for _, name in ipairs(Stub.knownEvents or {}) do
+        if name ~= "BANK_TABS_CHANGED" then events[#events + 1] = name end
+    end
+    events[#events + 1] = "PLAYERBANKBAGSLOTS_CHANGED"
+    Stub.knownEvents, known = events, nil
+    C_EventUtils = { IsEventValid = function(event)
+        for _, name in ipairs(events) do if name == event then return true end end
+        return false
+    end }
+
+    -- The bank
+    Stub.bankSlots = 2
+    Stub.bags[-1] = { size = NUM_BANKGENERIC_SLOTS }
+    function GetNumBankSlots() return Stub.bankSlots, Stub.bankSlots >= NUM_BANKBAGSLOTS end
+    function GetBankSlotCost(bought) return 1000 * ((bought or 0) + 1) end
+    function PurchaseSlot()
+        Stub.calls.PurchaseSlot = (Stub.calls.PurchaseSlot or 0) + 1
+        Stub.bankSlots = Stub.bankSlots + 1
+        Stub.fire("PLAYERBANKBAGSLOTS_CHANGED")
+    end
+    StaticPopupDialogs.CONFIRM_BUY_BANK_SLOT = { OnAccept = function() PurchaseSlot() end }
+    TEMPLATES.BankPanelPurchaseButtonScriptTemplate = nil
+    -- (the bank frame's Purchase button, which its XML writes as a template: the game's click)
+    if not Stub.noPurchaseTemplate then
+        function TEMPLATES.BankFramePurchaseButton(button)
+            button.scripts.OnClick = function()
+                Stub.gameAsks = true
+                StaticPopup_Show("CONFIRM_BUY_BANK_SLOT")
+                Stub.gameAsks = nil
+            end
+        end
+    end
+    function CloseBankFrame()
+        Stub.calls.CloseBankFrame = (Stub.calls.CloseBankFrame or 0) + 1
+        if Stub.atBank then Stub.closeBank() end
+    end
+    -- Inventory slots: a bag worn 30 + bag; a bank bag 80 + its number; a slot of the bank 40 + slot
+    function C_Container.ContainerIDToInventoryID(bag)
+        if bag > NUM_BAG_SLOTS then return 80 + bag - NUM_BAG_SLOTS end
+        return 30 + bag
+    end
+    function BankButtonIDToInvSlotID(id, isBag) return (isBag and 80 or 40) + id end
+    -- (Stub.bankBagItems[inventory slot] = item id: the bag put in a bank bag slot)
+    Stub.bankBagItems = {}
+    local wornLink, wornTexture = GetInventoryItemLink, GetInventoryItemTexture
+    function GetInventoryItemLink(unit, id)
+        local bag = Stub.bankBagItems[id]
+        if bag then return "|cffffffff|Hitem:" .. bag .. "::::::::60:::::|h[Bank Bag " .. bag .. "]|h|r" end
+        if id > 80 then return nil end
+        return wornLink(unit, id)
+    end
+    function GetInventoryItemTexture(unit, id)
+        if id > 80 then return Stub.bankBagItems[id] and 777 or nil end
+        return wornTexture(unit, id)
+    end
+
+    -- The item button: the old one, whose bag is its holder's number, with no methods; its
+    -- cooldown is a child reached by name only (so not at all, on a button without a name)
+    function TEMPLATES.ContainerFrameItemButtonTemplate(button)
+        button.protected = true
+        button.icon = button:CreateTexture()
+        button.Count = button:CreateFontString()
+        button.IconBorder = button:CreateTexture()
+        NewObject("Cooldown", nil, button)
+        -- (the newer button's methods are not there: `false`, so that calling one is an error)
+        for _, method in ipairs({ "GetBagID", "SetHasItem", "SetItemButtonTexture", "SyncAppearanceWithHasItem",
+            "UpdateQuestItem", "UpdateNewItem", "UpdateItemContextMatching", "UpdateCooldown", "SetReadable",
+            "CheckUpdateTooltip", "SetMatchesSearch" }) do
+            button[method] = false
+        end
+        button.scripts.OnClick = function(self, mouse)
+            if mouse == "RightButton" then
+                C_Container.UseContainerItem(self:GetParent():GetID(), self:GetID(), nil, nil, false)
+            end
+        end
+        button.scripts.OnEnter = function(self)
+            Stub.tooltipAsked = "bag " .. self:GetParent():GetID() .. ":" .. self:GetID()
+        end
+    end
+    function GameTooltip:SetInventoryItem(unit, id) Stub.tooltipAsked = "inventory " .. id end
+    function GameTooltip:SetBagItem(bag, slot) Stub.tooltipAsked = "bag " .. bag .. ":" .. slot end
+    function CooldownFrame_Set(cooldown, start, duration, enable)
+        cooldown.set = { start, duration, enable }
+    end
+    function C_Container.GetContainerItemCooldown(bag, slot)
+        local set = Stub.cooldowns and Stub.cooldowns[bag .. ":" .. slot]
+        if set then return set[1], set[2], 1 end
+        return 0, 0, 1
+    end
+
+    -- At a banker, using an item moves it across, whatever else the call is given. A number
+    -- where these clients want the reagent bank's yes or no is noted (Stub.calls.BadUse).
+    local away = C_Container.UseContainerItem
+    local function Free(list)
+        for _, bag in ipairs(list) do
+            local size = Stub.bags[bag] and Stub.bags[bag].size or 0
+            for slot = 1, size do
+                if not Stub.bags[bag][slot] then return bag, slot end
+            end
+        end
+    end
+    function C_Container.UseContainerItem(bag, slot, target, bankType, reagent)
+        if bankType ~= nil then Stub.calls.BadUse = (Stub.calls.BadUse or 0) + 1 end
+        if not Stub.atBank then return away(bag, slot) end
+        local content = Stub.bags[bag] and Stub.bags[bag][slot]
+        if not content then return end
+        local carried, bank = { 0, 1, 2, 3, 4 }, { -1 }
+        for index = 1, Stub.bankSlots do bank[#bank + 1] = NUM_BAG_SLOTS + index end
+        local inBank = bag == -1 or bag > NUM_BAG_SLOTS
+        local toBag, toSlot = Free(inBank and carried or bank)
+        Stub.calls.BankMoves = (Stub.calls.BankMoves or 0) + 1
+        if not toBag then return end
+        Stub.bags[bag][slot] = nil
+        Stub.bags[toBag][toSlot] = content
+        Stub.fire("BAG_UPDATE", bag)
+        Stub.fire("BAG_UPDATE", toBag)
+        if bag == -1 or toBag == -1 then Stub.fire("PLAYERBANKSLOTS_CHANGED", bag == -1 and slot or toSlot) end
+        Stub.fire("BAG_UPDATE_DELAYED")
+    end
+end

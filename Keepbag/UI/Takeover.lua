@@ -248,7 +248,7 @@ local PANELS = {
         here = function() return ns.Bags.AtBank() end,
         opened = function() ns.Bags.BankOpened() end,
         close = function() Call(C_Bank and C_Bank.CloseBankFrame or CloseBankFrame) end,
-        popups = { "CONFIRM_BUY_BANK_TAB", "BANK_MONEY_DEPOSIT", "BANK_MONEY_WITHDRAW" },
+        popups = { "CONFIRM_BUY_BANK_TAB", "CONFIRM_BUY_BANK_SLOT", "BANK_MONEY_DEPOSIT", "BANK_MONEY_WITHDRAW" },
     },
     GuildBankFrame = {
         setting = "guildTakeOver",

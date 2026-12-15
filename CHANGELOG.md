@@ -3,6 +3,22 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.13.0
+
+- New: Keepbag also loads in the Classic games: Classic Era, The Burning Crusade Classic
+  (Anniversary), Wrath of the Lich King (Titan Reforged) and Mists of Pandaria Classic. One
+  download for all of them. **It has not been tried in those games yet**: it was written and
+  checked against their interface files only. Forever is unchanged.
+- In the Classic games the bank is the older one: the bank's own slots and up to six or seven
+  bank bag slots. Keepbag's bank window shows it the same way as on Forever, as last seen when
+  you are away, and a bank bag slot is bought from the red slot on the bag bar with the game's
+  own question.
+- The Classic games have no Clean Up of their own, so the clean up button is not shown there.
+  Sorting junk by value works everywhere.
+- The keyring shows where the game has one (not in Mists of Pandaria Classic), once the
+  character holds a key.
+- Classic Era has no guild bank, so there is no guild bank window there.
+
 ## 0.12.4
 
 - New: **size any window with the mouse.** Hold the right mouse button on a window's own

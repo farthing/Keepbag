@@ -116,6 +116,16 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   game's Options > AddOns > Keepbag) with General, Appearance and Banks pages, and a **minimap
   button**.
 
+## Which games
+
+Forever, and the Classic games: Classic Era, The Burning Crusade Classic (Anniversary), Wrath
+of the Lich King (Titan Reforged) and Mists of Pandaria Classic, from one download. So far it
+has only been run on Forever; on the Classic games it was written and checked against the
+game's own interface files (`tools\check_clients.py`), and waits for its first run there.
+What differs on the Classic games: the bank is the older one (its own slots and bank bag
+slots; no money in the bank), the game has no Clean Up (no button for it), the keyring shows
+where the game has one, and Classic Era has no guild bank.
+
 ## Parts
 
 Keepbag comes as three folders. `Keepbag` is the bag addon. The other two are parts of it

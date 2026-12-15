@@ -42,6 +42,12 @@ TOC = ADDON / "Keepbag.toc"
 PARTS = ["Keepbag_JunkSeller", "Keepbag_QuestJunk"]   # (tests/run_tests.py has the same list)
 SITE = "https://wow.curseforge.com"
 FOREVER_TYPE = 88568          # CurseForge's "game version type" for the Forever client
+# The game versions Keepbag has been TRIED in. The TOC also names the Classic clients (Classic
+# Era, The Burning Crusade, Wrath / Titan Reforged, Mists of Pandaria), where it was checked
+# against the game's interface source (tools\\check_clients.py) and never run. An upload names
+# only the versions listed here, so nobody on a client it was never seen in is offered the
+# file. After a look in a client, add its version here; --game-versions overrides for one run.
+SEEN_IN_GAME = ["1.60.1"]
 OPTIONAL = ["auctionator", "questie"]  # project slugs shown as optional dependencies (Keepbag reads
                                        # Auctionator's prices; the Quest Junk part needs Questie)
 NOT_SHIPPED = {".ogg", ".mp3", ".wav", ".zip", ".png", ".jpg"}
@@ -52,10 +58,11 @@ def toc_field(name):
     return match.group(1) if match else None
 
 
-def game_version():
-    """16001 -> "1.60.1", the way the packager reads an interface number"""
-    interface = toc_field("Interface")
-    return "%d.%d.%d" % (int(interface[:-4]), int(interface[-4:-2]), int(interface[-2:]))
+def game_versions():
+    """Every interface number of the TOC as CurseForge names the game version: 16001 ->
+    "1.60.1", 11509 -> "1.15.9" (the way the packager reads an interface number)"""
+    return ["%d.%d.%d" % (int(n[:-4]), int(n[-4:-2]), int(n[-2:]))
+            for n in re.findall(r"\d+", toc_field("Interface"))]
 
 
 def build(version):
@@ -83,6 +90,8 @@ def build(version):
             or any(n.split("/")[0] not in tops or "\\" in n for n in names):
         sys.exit("The zip is not laid out as CurseForge wants it.")
     print("built %s  (%d files, %d KB)" % (out.relative_to(ROOT), len(names), out.stat().st_size // 1024))
+    print("the TOC names game versions %s; tried in the game: %s"
+          % (", ".join(game_versions()), ", ".join(v for v in game_versions() if v in SEEN_IN_GAME) or "none"))
     return out
 
 
@@ -125,15 +134,28 @@ def call(url, key, data=None, content_type=None):
         sys.exit("CurseForge answered %d for %s\n%s" % (error.code, url, error.read().decode("utf-8", "replace")[:600]))
 
 
-def upload(archive, version, project, since=None):
+def upload(archive, version, project, since=None, only=None):
     key = token()
-    wanted = game_version()
+    in_toc = game_versions()
+    wanted = only or [name for name in in_toc if name in SEEN_IN_GAME]
+    for name in wanted:
+        if name not in in_toc:
+            sys.exit("%s is not a game version of the TOC (%s)." % (name, ", ".join(in_toc)))
+    if not wanted:
+        sys.exit("None of the TOC's game versions is in SEEN_IN_GAME: nothing to upload for.")
     versions = call(SITE + "/api/game/versions", key)
-    ours = [v for v in versions if v.get("gameVersionTypeID") == FOREVER_TYPE]
-    ids = [v["id"] for v in ours if v.get("name") == wanted]
-    if not ids:
-        sys.exit("CurseForge has no Forever game version named %s. It has: %s"
-                 % (wanted, ", ".join(sorted(v["name"] for v in ours)) or "none"))
+    ids = []
+    for name in wanted:
+        found = [v for v in versions if v.get("name") == name]
+        forever = [v for v in found if v.get("gameVersionTypeID") == FOREVER_TYPE]
+        if len(found) > 1 and forever:
+            found = forever
+        if len(found) != 1:
+            sys.exit("CurseForge has %d game versions named %s (wanted: one). %s"
+                     % (len(found), name, "; ".join("id %s of type %s" % (v.get("id"), v.get("gameVersionTypeID"))
+                                                    for v in found) or "None at all."))
+        ids.append(found[0]["id"])
+    left_out = [name for name in in_toc if name not in wanted]
     metadata = {
         "displayName": "Keepbag %s" % version,
         "gameVersions": ids,
@@ -153,7 +175,9 @@ def upload(archive, version, project, since=None):
     ])
     answer = call("%s/api/projects/%s/upload-file" % (SITE, project), key, body,
                   "multipart/form-data; boundary=" + boundary)
-    print("uploaded as file %s (game version %s)" % (answer.get("id"), wanted))
+    print("uploaded as file %s for game version %s" % (answer.get("id"), ", ".join(wanted)))
+    if left_out:
+        print("left out (in the TOC, not yet tried in that game): %s" % ", ".join(left_out))
 
 
 def main():
@@ -164,6 +188,9 @@ def main():
                         help="the last version that is on CurseForge: the changelog then covers every version after it")
     parser.add_argument("--notes", action="store_true",
                         help="only print the changelog that would go up (to paste into the site's upload form)")
+    parser.add_argument("--game-versions", nargs="+", metavar="VERSION",
+                        help="the game versions to name on CurseForge, as 1.60.1 1.15.9 "
+                             "(default: those of the TOC that are in SEEN_IN_GAME)")
     arguments = parser.parse_args()
 
     version = toc_field("Version")
@@ -176,7 +203,7 @@ def main():
         if not project:
             sys.exit("No project number: add '## X-Curse-Project-ID: <number>' to Keepbag.toc.")
         changelog(version, arguments.since)  # stop before anything is sent if there is nothing to say
-        upload(archive, version, project, arguments.since)
+        upload(archive, version, project, arguments.since, arguments.game_versions)
 
 
 if __name__ == "__main__":
