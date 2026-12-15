@@ -282,6 +282,17 @@ function Stub.menu(dropdown)
     dropdown.menu(dropdown, root)
     return entries
 end
+-- The game's button for addons that buys a bank tab (Mainline/BankFrameTemplates.xml,
+-- BankPanelPurchaseTabButtonMixin): its click is the game's own code, which reads the bank from
+-- the attribute and puts the question itself. Stub.popupByGame says the last question came so:
+-- the purchase is protected, and the game refuses it after a question put by an addon.
+function TEMPLATES.BankPanelPurchaseButtonScriptTemplate(button)
+    button.scripts.OnClick = function(self)
+        Stub.gameAsks = true
+        StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = self:GetAttribute("overrideBankType") })
+        Stub.gameAsks = nil
+    end
+end
 TEMPLATES.BackdropTemplate = function() end
 function DoesTemplateExist(template) return TEMPLATES[template] ~= nil end
 function PanelTemplates_SelectTab(tab) tab.selectedTab = true end
@@ -341,6 +352,7 @@ Stub.reloads = 0
 function ReloadUI() Stub.reloads = Stub.reloads + 1 end
 function StaticPopup_Show(which, text1, text2, data)
     Stub.popup, Stub.popupData = which, data
+    Stub.popupByGame = Stub.gameAsks == true
     StaticPopupDialogs[which].OnAccept(nil, data)
 end
 -- (which questions were closed, in order)

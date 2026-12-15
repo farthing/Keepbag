@@ -1342,6 +1342,37 @@ end
 
 local GuildTabClick, GuildTabTooltip -- (the guild bank's tabs: further down)
 
+-- Buying a bank bag slot (0.12.2). C_Bank.PurchaseBankTab is a protected function: the game
+-- refuses it ("AddOn 'Keepbag' tried to call the protected function 'PurchaseBankTab()'") when
+-- the question CONFIRM_BUY_BANK_TAB was put by addon code, as Keepbag's own click did until
+-- 0.12.1. The game has a button for addons for just this (BankFrameTemplates.xml, "Script-only
+-- template for use by addons to create buttons that open the bank tab purchase dialog"): its
+-- click is the game's own code, which reads the bank from the attribute and puts the question
+-- itself. One lies unseen over each slot for sale while the bank is open, and takes the click.
+-- Nothing may be written to its OnClick, and nothing of Keepbag's kept on it.
+local BUY_TEMPLATE = "BankPanelPurchaseButtonScriptTemplate"
+local function BuyButton(button)
+    if button.buy ~= nil then return button.buy end
+    button.buy = false
+    if DoesTemplateExist and not DoesTemplateExist(BUY_TEMPLATE) then return false end
+    local ok, buy = pcall(CreateFrame, "Button", nil, button, BUY_TEMPLATE)
+    if not ok or not buy then return false end
+    buy:SetAllPoints(button)
+    buy:SetAttribute("overrideBankType", Bags.BANK_TYPE)
+    -- (the slot's own tooltip, and its light)
+    buy:SetScript("OnEnter", function()
+        local enter = button:GetScript("OnEnter")
+        if enter then enter(button) end
+    end)
+    buy:SetScript("OnLeave", function()
+        local leave = button:GetScript("OnLeave")
+        if leave then leave(button) end
+    end)
+    buy:Hide()
+    button.buy = buy
+    return buy
+end
+
 local function BagButton(index)
     local button = bagButtons[index]
     if button then return button end
@@ -1384,7 +1415,10 @@ local function BagButton(index)
     button:SetScript("OnClick", function(self)
         if self.guildTab then return GuildTabClick(self) end
         if self.forSale then
-            -- The game's own question (Camelot BankFrame.lua); only the next slot can be bought
+            -- The game's own question (Camelot BankFrame.lua); only the next slot can be bought.
+            -- Reached only where the game's button for it could not be made (BuyButton above,
+            -- which lies over this slot and takes the click): on Forever the game refuses the
+            -- purchase when the question comes from here.
             if Bags.BankLive() and StaticPopup_Show then
                 StaticPopup_Show("CONFIRM_BUY_BANK_TAB", nil, nil, { bankType = Bags.BANK_TYPE })
             end
@@ -1542,6 +1576,9 @@ function Window.RefreshBagBar()
             end
             if Bags.BankTab(bag) > Bags.BankBought() then button.forSale = true end
         end
+        -- (the game's button to buy it, over the slot while it can be bought: at the bank)
+        local buy = button.forSale and Bags.BankLive() and BuyButton(button)
+        if button.buy then button.buy:SetShown(buy and true or false) end
         -- A bank bag slot bought (not the bank's own slots): bags go in and out of it, at the bank
         button.bankTab = nil
         if Bags.IsBank(bag) and bag ~= Bags.BANK and not button.forSale and Bags.BankLive() then

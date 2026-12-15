@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.12.2
+
+- Fixed: **buying a bank bag slot** from Keepbag's bank window. A click on a red slot asked
+  the game's question, but Yes did nothing and the game reported an error ("tried to call
+  the protected function 'PurchaseBankTab()'"). The click now goes through the game's own
+  purchase button, so the slot is bought.
+
 ## 0.12.1
 
 - Changed: the gold-per-hour window **opens upward**. Collapsed to its two lines, it keeps

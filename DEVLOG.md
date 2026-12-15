@@ -7,7 +7,8 @@ et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; Curse
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to
 0.10.15 is uploaded: uploads wait for the owner's word. Everything is committed, tagged and
 pushed. The entries below this one give each version's detail.
-(2026-12-13: the dev copy is **0.12.1**, the gold window opens upward, entry below; on CurseForge too since that day.)
+(2026-12-15: the dev copy is **0.12.2**, buying a bank bag slot fixed, entry below; CurseForge has 0.12.1; the purchase is unseen in the game.)
+(2026-12-13: the dev copy was **0.12.1**, the gold window opens upward, entry below; on CurseForge too since that day.)
 (2026-12-12: the dev copy is **0.12.0**, the Quests line in the gold tracking, entry below; CurseForge has 0.12.0 too.)
 (2026-12-11: the dev copy in the game is **0.11.3** now (the corner marks, their buttons, and the old pictures gone, entries below; before it 0.11.0 (Keepbag in three folders: the junk seller and Quest Junk are parts of their own, entry below; before it 0.10.22 (one layer per window, the game's own, below), Deposit and Withdraw buttons in
 the guild bank window; its entry below says what to see in the game. CurseForge unchanged.)
@@ -42,6 +43,38 @@ Open with the owner:
 - A page for the owner with this list: `D:\Profile\Desktop\Keepbag - tomorrow.html`.
 - The owner is removing their old junk-selling addon themselves (addons go through the
   CurseForge app; I never install or remove other people's addons).
+
+**0.12.2 (2026-12-15): buying a bank bag slot works through the game's own button. Dev copy
+installed (/reload takes it, no new file). NOT on CurseForge (it has 0.12.1); offline tests
+only: the purchase itself is UNSEEN in the game.** The owner: "i just tried to buy an extra
+bank slot using keepbag. and recieved an error ... we may have the same issue with the guild
+bank, but that cannot be tested yet, not enough gold".
+- The error (BugGrabber's saved file has the same one from 2026-12-14): `[ADDON_ACTION_FORBIDDEN]
+  AddOn 'Keepbag' tried to call the protected function 'PurchaseBankTab()'`, from the Yes of
+  the game's CONFIRM_BUY_BANK_TAB (Camelot/BankFrame.lua:14). `C_Bank.PurchaseBankTab` is
+  restricted (BankDocumentation.lua: `HasRestrictions`, `AllowedWhenUntainted`), and the popup
+  reads `dialog.which` and `dialog.data`, both written by whoever showed it: shown by Keepbag's
+  click, the Yes ran as addon code. This is the "left open on purpose" point of 0.10.3.
+- The fix (UI/Window.lua, `BuyButton`): the game's template for addons,
+  `BankPanelPurchaseButtonScriptTemplate` (Mainline/BankFrameTemplates.xml, loaded on Forever),
+  attribute `overrideBankType` = the character's bank. One lies unseen over each red slot
+  while the bank is open (hidden when the copy is shown, or another character's bank), takes
+  the click, and the game's own code puts the question. It hands the mouse to the slot's own
+  tooltip. Keepbag's old click stays underneath for a client without the template.
+  Never write to that button's OnClick.
+- To see in the game: at the banker, click a red slot, Yes: the slot is bought, no error. If
+  it still fails, read the new error first: the likely cause would then be the popup frame
+  itself tainted by an earlier addon-put question.
+- The guild bank, as far as it can be told without buying: `BuyGuildBankTab` is not in the
+  generated documentation at all (no restriction listed), and the first guild tab was bought on
+  2026-12-08 with the takeover on (so through Keepbag's red slot, the game's frame being out
+  of sight) with no error saved. So it should not have this fault. A free check: as guild
+  leader click the red tab and Yes with too little gold: the game's "not enough money" line
+  means the call went through; a "protected function" error means it has the same fault. (The
+  game has no addon template for that purchase: the way round would be its own
+  `GuildBankFrame.BuyInfo.PurchaseButton` laid over the slot.)
+- Tests: the stub has the game's template and refuses a purchase asked by addon code
+  (`Stub.popupByGame`); test_bank.lua clicks the game's button, not the slot.
 
 **0.12.1 (2026-12-13): the gold window opens upward. Dev copy installed (/reload takes it);
 UPLOADED to CurseForge the same day ("push to curse"; PUBLISHING.md). SEEN WORKING in the game by the owner the same day: "I have tested it in game. it works well".** The owner: "can we change the way

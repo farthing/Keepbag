@@ -26,7 +26,14 @@ function T.before()
     Stub.bankMax = 6
     Stub.bankMoney = 123456
     StaticPopupDialogs.CONFIRM_BUY_BANK_TAB = {
-        OnAccept = function(_, data) Stub.calls.BuyTab = data and data.bankType end,
+        -- (C_Bank.PurchaseBankTab is protected: refused when an addon put the question)
+        OnAccept = function(_, data)
+            if Stub.popupByGame then
+                Stub.calls.BuyTab = data and data.bankType
+            else
+                Stub.calls.BuyRefused = (Stub.calls.BuyRefused or 0) + 1
+            end
+        end,
     }
 end
 
@@ -109,9 +116,26 @@ function T.run(ns)
     check(Bank.BagButton(-1) == nil, "no keyring on the bank's bar")
     local sale = Bank.BagButton(8)
     check(sale and sale.forSale, "the third bank tab is for sale")
-    sale:Click("LeftButton")
+    -- The purchase is protected (0.12.2): the click goes to the game's own button, lying over
+    -- the slot, and never to Keepbag's code (which the game refused: "tried to call the
+    -- protected function 'PurchaseBankTab()'")
+    local buy = sale.buy
+    check(buy and buy:IsShown() and buy:GetParent() == sale, "the game's purchase button lies over the slot for sale")
+    eq(buy and buy:GetAttribute("overrideBankType"), 0, "told which bank: the character's")
+    check(not own.buy and not bag.buy, "none over a slot already bought")
+    buy:Click("LeftButton")
     eq(Stub.popup, "CONFIRM_BUY_BANK_TAB", "a click asks the game's question to buy it")
+    check(Stub.popupByGame, "asked by the game's code, not Keepbag's")
     eq(Stub.calls.BuyTab, 0, "for the character's bank")
+    eq(Stub.calls.BuyRefused, nil, "nothing refused")
+    local said = {}
+    function GameTooltip:AddLine(text) said[#said + 1] = tostring(text) end
+    buy:GetScript("OnEnter")(buy)
+    GameTooltip.AddLine = nil
+    check(table.concat(said, " "):find("not bought yet", 1, true) ~= nil, "the slot's own tooltip under the mouse")
+    -- Keepbag's own click, left for a client without the game's button, is what the game refuses
+    sale:Click("LeftButton")
+    eq(Stub.calls.BuyRefused, 1, "(the question put by Keepbag is refused, as in the game)")
     Stub.cursorItem = 6004
     bag:Click("LeftButton")
     Stub.cursorItem = nil
@@ -154,6 +178,7 @@ function T.run(ns)
     eq(kept, ns.Window.MoneyText(123456), "the money as last seen")
     eq(Bank.BagButton(7) and Bank.BagButton(7).icon.texture, 100 + 6004, "the bank bag as last seen")
     check(Bank.BagButton(8) and Bank.BagButton(8).forSale, "the slot for sale as last seen")
+    check(Bank.BagButton(8).buy and not Bank.BagButton(8).buy:IsShown(), "nothing to buy with away from the bank")
     Bank.Sort()
     eq(Stub.calls.SortBank, 1, "no sorting away from the bank")
     Bank.Hide()
