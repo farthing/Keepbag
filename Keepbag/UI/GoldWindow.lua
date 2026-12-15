@@ -74,6 +74,16 @@ end
 
 local function Collapsed() return ns.char and ns.char.goldCollapsed and true or false end
 
+-- Its size by the mouse (0.12.4): the right button held on the window, whole or collapsed, and
+-- dragged. The same setting as the slider in Options (goldScale).
+local SIZING = {
+    get = Scale,
+    set = function(size, done)
+        ns.settings.goldScale = size
+        if done then ns.Fire("SETTINGS") else ns.GoldWindow.Apply() end
+    end,
+}
+
 local function Line(label, y)
     local name = W.Text(frame, "GameFontHighlightSmall", label)
     name:SetPoint("TOPLEFT", 10, y)
@@ -97,6 +107,7 @@ local function Create()
     frame:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(frame)
     W.Movable(frame, Saved)
+    W.Scalable(frame, SIZING)
     local _, spot = W.TitleBar(frame, "Gold per hour", Close, nil, true)
     -- Collapse to two lines (left of the x)
     local collapse = W.Button(frame, "-", 22, 20, function() GoldWindow.SetCollapsed(true) end)
@@ -166,6 +177,7 @@ local function CreateMini()
     window:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(window)
     W.Movable(window, Saved)
+    W.Scalable(window, SIZING)
     local time = W.Text(window, "GameFontHighlightSmall", "")
     time:SetPoint("TOPLEFT", MINI_PAD, -MINI_PAD)
     local expand = W.Button(window, "+", 18, 16, function() GoldWindow.SetCollapsed(false) end)

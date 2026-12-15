@@ -16,10 +16,10 @@
               angle, and a piece cut out of the wedge that tells the marks apart; drawn for
               the top left corner, white with a black edge (the game turns and colours them)
   Glow.tga    the glow round a cell for the "glow" item borders (white, tinted)
-  Icon.tga    the addon (64x64): the addon list, the minimap button, the addon menu
+  Icon.blp    the addon (128x128 and smaller copies): the addon list, the minimap button, the addon menu
 
     .venv\\Scripts\\python tools\\make_art.py --logo
-  media\\logo.png  the same drawing as Icon.tga at 400x400: CurseForge's project logo
+  media\\logo.png  the same drawing as Icon.blp at 400x400: CurseForge's project logo
 
 Plain Python, no libraries: every pixel is sampled 4x4 times for smooth edges.
 """
@@ -244,9 +244,17 @@ def in_ellipse(x, y, cx, cy, rx, ry):
     return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
 
 
+ICON_SIZE = 128   # (64 until 0.12.4: on a 4K screen the addon list draws it about 63 dots across,
+                  # where a 64-dot picture comes out soft; 256 was tried and comes out jagged)
+ICON_GROW = 1.12  # the pouch against the tile, about ICON_ABOUT: it now reaches the tile's edges
+ICON_ABOUT = (0.5, 0.515)
+ICON_EDGE = 0.035  # the dark line round each shape, against the tile
+
+
 def icon():
-    """The addon's icon, 64x64, solid: a pouch tied at the neck with a gold shield on it, on
-    Keepnet's dark water."""
+    """The addon's icon, solid: a pouch tied at the neck with a gold shield on it, on Keepnet's
+    dark water. The pouch fills the tile (0.12.4), with a light along its shoulder and two
+    folds under the band, so it still reads as a pouch at the minimap's size."""
     body = [(0.37, 0.36), (0.63, 0.36), (0.81, 0.62), (0.19, 0.62)]
     flaps = [(0.37, 0.31), (0.29, 0.15), (0.42, 0.22), (0.50, 0.12), (0.58, 0.22), (0.71, 0.15), (0.63, 0.31)]
     band = [(0.33, 0.29), (0.67, 0.29), (0.67, 0.38), (0.33, 0.38)]
@@ -266,24 +274,38 @@ def icon():
         return [(left + px * size, top + py * size) for px, py in points]
 
     shield_shape = shield_points()
-    edge = 0.035
+    edge = ICON_EDGE
 
     def in_body(x, y, grow_by=0.0):
         return (in_ellipse(x, y, 0.5, 0.66, 0.31 + grow_by, 0.25 + grow_by)
                 or inside_polygon(x, y, grow(body, grow_by * 1.4) if grow_by else body))
 
+    def near(x, y, ax, ay, bx, by, half):
+        dx, dy = bx - ax, by - ay
+        along = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(x - ax - along * dx, y - ay - along * dy) <= half
+
     def shade(x, y):
         def solid(colour):
             return (colour[0] / 255, colour[1] / 255, colour[2] / 255, 1)
+        tile_x, tile_y = x, y  # the water behind is not grown with the pouch
+        x = ICON_ABOUT[0] + (x - ICON_ABOUT[0]) / ICON_GROW
+        y = ICON_ABOUT[1] + (y - ICON_ABOUT[1]) / ICON_GROW
         if inside_polygon(x, y, shield_shape):
             return solid(GOLD)
-        if inside_polygon(x, y, grow(shield_shape, 0.025)):
+        if inside_polygon(x, y, grow(shield_shape, edge * 0.7)):
             return solid(DEEP)
         if inside_polygon(x, y, band):
             return solid(RIM)
         if inside_polygon(x, y, grow(band, edge)):
             return solid(DEEP)
         if in_body(x, y):
+            # two folds under the band, where the neck is drawn together
+            if near(x, y, 0.425, 0.405, 0.395, 0.475, 0.011) or near(x, y, 0.575, 0.405, 0.605, 0.475, 0.011):
+                return tuple((CYAN[i] * 0.45 + DEEP[i] * 0.55) / 255 for i in range(3)) + (1,)
+            # a light along the left shoulder: a crescent, as on something round
+            if y < 0.70 and in_ellipse(x, y, 0.36, 0.66, 0.13, 0.17) and not in_ellipse(x, y, 0.39, 0.685, 0.13, 0.17):
+                return tuple((CYAN[i] * 0.4 + RIM[i] * 0.6) / 255 for i in range(3)) + (1,)
             # a little lighter at the top left, as if lit from there
             light = max(0, 0.18 - 0.35 * math.hypot(x - 0.36, y - 0.50))
             return tuple(min(1, c / 255 + light) for c in CYAN) + (1,)
@@ -291,6 +313,7 @@ def icon():
             return solid(CYAN)
         if in_body(x, y, edge) or inside_polygon(x, y, grow(flaps, edge)):
             return solid(DEEP)
+        x, y = tile_x, tile_y
         depth = min(1, max(0, y))
         back = [(WATER_TOP[i] + (WATER_BOTTOM[i] - WATER_TOP[i]) * depth) / 255 for i in range(3)]
         glow = 0.22 * max(0, 1 - math.hypot(x - 0.5, y - 0.42) / 0.6)
@@ -340,8 +363,68 @@ def logo():
     print("wrote", out)
 
 
+# ------------------------------------------------------------------------------- the icon file
+# The icon is a BLP, the game's own picture format, since 0.12.4, because a BLP carries
+# smaller copies of itself (128, 64, 32 ... 1 dots across) and the game draws from the copy
+# nearest the size on screen. A TGA has only the one size, and the game makes it smaller by
+# picking dots, not averaging them: slanted lines come out in stair-steps, the more so the
+# larger the file. Every copy here is averaged down from one large drawing (ICON_MASTER), so
+# each is as smooth as its size allows. (Found by drawing the icon at 64 to 768 dots and
+# modelling the game's drawing of each; the owner picked the averaged one: "that looks the
+# best".) The layout is the plain one other addons' pictures use: "BLP2", type 1, colour kind 3
+# (blue, green, red, alpha bytes, nothing packed), 8 bits of alpha, the copies one after
+# another from byte 1172. The same code in Keepnet, Keepbag and KeepBug: same author.
+ICON_MASTER = 512  # the drawing every copy is averaged from
+ICON_BASE = 128    # the largest copy in the file
+
+
+def shrink(rows, size):
+    """`rows` of (red, green, blue, alpha) in 0..255, averaged down to `size` dots across."""
+    step = len(rows) // size
+    out = []
+    for top in range(0, size * step, step):
+        line = []
+        for left in range(0, size * step, step):
+            red = green = blue = alpha = 0.0
+            for y in range(top, top + step):
+                row = rows[y]
+                for x in range(left, left + step):
+                    r, g, b, a = row[x]
+                    red += r * a
+                    green += g * a
+                    blue += b * a
+                    alpha += a
+            if alpha > 0:
+                red, green, blue = red / alpha, green / alpha, blue / alpha
+            line.append((round(red), round(green), round(blue), round(alpha / (step * step))))
+        out.append(line)
+    return out
+
+
+def write_blp(path, rows, base=ICON_BASE):
+    """Writes `rows` (red, green, blue, alpha in 0..255, top row first, a power of two across)
+    as a BLP whose largest copy is `base` dots across, with every smaller copy down to 1."""
+    copies = []
+    size = base
+    while size >= 1:
+        body = bytearray()
+        for row in shrink(rows, size):
+            for red, green, blue, alpha in row:
+                body += bytes((blue, green, red, alpha))
+        copies.append(bytes(body))
+        size //= 2
+    offsets, sizes, place = [0] * 16, [0] * 16, 1172
+    for index, body in enumerate(copies):
+        offsets[index], sizes[index] = place, len(body)
+        place += len(body)
+    header = b"BLP2" + struct.pack("<I4BII", 1, 3, 8, 8, 1, base, base)
+    header += struct.pack("<16I", *offsets) + struct.pack("<16I", *sizes) + bytes(1024)
+    path.write_bytes(header + b"".join(copies))
+    print("wrote", path, base, "x", base, "and", len(copies) - 1, "smaller copies,", place, "bytes")
+
+
 def main():
-    global SIZE
+    global SIZE, SAMPLES
     if "--logo" in sys.argv:
         return logo()
     MEDIA.mkdir(parents=True, exist_ok=True)
@@ -356,8 +439,9 @@ def main():
     SIZE = 64
     write_tga(MEDIA / "Glow.tga", render(glow()))
     print("wrote", MEDIA / "Glow.tga")
-    write_tga(MEDIA / "Icon.tga", render(icon()))
-    print("wrote", MEDIA / "Icon.tga")
+    SIZE, SAMPLES = ICON_MASTER, 2
+    master = [[(r * 255, g * 255, b * 255, a * 255) for r, g, b, a in row] for row in render(icon())]
+    write_blp(MEDIA / "Icon.blp", master)
 
 
 if __name__ == "__main__":

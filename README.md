@@ -69,6 +69,9 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   else dims, letter by letter.
 - **Sizes** (Options > Appearance > Size): the window's scale, the icon size (24 to 56 px; the
   game's own is 37) and the padding between icons (0 to 12 px).
+- **Size a window with the mouse**: hold the right mouse button on any Keepbag window's own
+  background (title, edge, the gaps between cells) and drag; right or down is bigger, left or
+  up smaller. The bags, the bank, the guild bank, the options and the gold window all do this.
 - **Size it by the corner**: drag the bottom right corner sideways for more or fewer cells
   across, up and down for more or fewer rows; with more rows than shown, the mouse wheel
   scrolls.

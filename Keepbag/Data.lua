@@ -13,6 +13,7 @@ local DEFAULTS = {
     columns = 10,         -- cells across
     scale = 1,
     goldScale = 1,        -- the gold-per-hour window's own size
+    optionsScale = 1,     -- the options window's own size (0.12.4: sized with the right mouse button)
     bankColumns = 14,     -- the bank window's cells across and rows shown (0.9.0)
     bankRows = 8,
     bankBagBar = true,    -- the bank window's bag bar

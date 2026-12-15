@@ -448,6 +448,15 @@ local function Create()
     window:SetFrameStrata(W.WINDOW_STRATA) -- (DIALOG until 0.10.22: always over everything)
     W.Toplevel(window)
     W.Movable(window)
+    -- Its size (0.12.4): the right button held on the window and dragged; kept in optionsScale
+    W.Scalable(window, {
+        get = function() return tonumber(ns.settings.optionsScale) or 1 end,
+        set = function(size)
+            ns.settings.optionsScale = size
+            W.ScaleInPlace(window, size)
+        end,
+    })
+    window:SetScale(math.max(0.6, math.min(1.6, tonumber(ns.settings.optionsScale) or 1)))
     window:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "KeepbagOptions") end
     W.TitleBar(window, "Keepbag options", function() window:Hide() end)

@@ -1269,3 +1269,90 @@ function W.ToFront(frame)
     frame:Raise()
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Sizing a window with the mouse (0.12.4). Hold the RIGHT mouse button on a window's own
+-- background (its title, its edges, any bare part of it) and drag: to the right or down makes
+-- it bigger, to the left or up smaller. The left button still moves it. Whatever is under the
+-- pointer when the button goes down keeps its own right click (an item, a button, a list).
+--
+--   W.Scalable(frame, spec)   spec = { get = function() return size end,
+--                                      set = function(size, done) ... end, least, most }
+--   get()            the size now (1 is the size the window was made at)
+--   set(size, done)  take the size; done is true once, when the button is let go
+--   least, most      the limits (0.6 and 1.6 when left out)
+--
+-- Several frames may share one spec (a window and the bare parts inside it). Not in combat.
+-- One hidden frame follows the pointer for whichever window is being sized.
+-- (The same code in Keepnet, Keepbag and KeepBug: same author.)
+-- ---------------------------------------------------------------------------------------------
+local DRAG_FOR_ONE = 400 -- how far the pointer travels, in the interface's measure, to add 1.0
+local sizer, sizing
+
+local function Pointer()
+    local x, y = GetCursorPosition()
+    local scale = UIParent:GetEffectiveScale() or 1
+    if scale == 0 then scale = 1 end
+    return x / scale, y / scale
+end
+
+local function StopScaling()
+    local job = sizing
+    if not job then return end
+    sizing = nil
+    if sizer then sizer:Hide() end
+    job.spec.set(job.last, true)
+end
+
+local function FollowPointer()
+    local job = sizing
+    if not job then return end
+    if (IsMouseButtonDown and not IsMouseButtonDown("RightButton")) or (InCombatLockdown and InCombatLockdown()) then
+        return StopScaling()
+    end
+    local x, y = Pointer()
+    local size = job.start + ((x - job.x) + (job.y - y)) / DRAG_FOR_ONE
+    size = math.floor(size * 100 + 0.5) / 100
+    size = math.max(job.spec.least, math.min(job.spec.most, size))
+    if size ~= job.last then
+        job.last = size
+        job.spec.set(size, false)
+    end
+end
+
+function W.Scalable(frame, spec)
+    spec.least, spec.most = spec.least or 0.6, spec.most or 1.6
+    frame:EnableMouse(true)
+    frame:HookScript("OnMouseDown", function(_, button)
+        if button ~= "RightButton" or sizing then return end
+        if InCombatLockdown and InCombatLockdown() then return end
+        if spec.locked and spec.locked() then return end
+        if not sizer then
+            sizer = CreateFrame("Frame")
+            sizer:SetScript("OnUpdate", FollowPointer)
+        end
+        local x, y = Pointer()
+        local now = tonumber(spec.get()) or 1
+        sizing = { spec = spec, x = x, y = y, start = now, last = now }
+        sizer:Show()
+    end)
+    frame:HookScript("OnMouseUp", function(_, button)
+        if button == "RightButton" and sizing and sizing.spec == spec then StopScaling() end
+    end)
+end
+
+-- Whether a window is being sized just now, and (for the tests) one look at the pointer
+function W.Scaling() return sizing ~= nil end
+W.ScaleFollow = FollowPointer
+
+-- Gives a window a size and leaves its top left corner where it is on the screen: a frame's
+-- place is kept in its own measure, so a new size alone would also move it
+function W.ScaleInPlace(frame, size)
+    local old = frame:GetScale() or 1
+    if old == size then return end
+    local left, top = frame:GetLeft(), frame:GetTop()
+    frame:SetScale(size)
+    if left and top then
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * old / size, top * old / size)
+    end
+end

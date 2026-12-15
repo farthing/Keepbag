@@ -1699,6 +1699,16 @@ local function Create()
     frame:SetFrameStrata(W.WINDOW_STRATA)
     W.Toplevel(frame) -- (the window, its slots and its buttons as one among other windows)
     W.Movable(frame, HoldTopLeft)
+    -- Its size by the mouse too (0.12.4): the right button held on the window's own background
+    -- and dragged. The same setting as the slider in Options, within the same limits.
+    W.Scalable(frame, {
+        get = function() return tonumber(ns.settings[spec.scale]) or 1 end,
+        set = function(size, done)
+            ns.settings[spec.scale] = size
+            Window.ApplyScale()
+            if done then ns.Fire("SETTINGS") end
+        end,
+    })
     frame:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, spec.name) end
     local position = ns.char[spec.position]

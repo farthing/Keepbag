@@ -2,6 +2,67 @@
 
 ## RESUME HERE
 
+**0.12.4 (2026-12-15): every window sized with the right mouse button; the icon at 128 x 128.
+Tested offline only, UNSEEN in the game; not uploaded (CurseForge has 0.12.1).** The owner: "i
+want every window kn settings, keepbag, keepbag settings, keepbag guild bank. alllllll windows
+to be scalable like any other window by just right click dragging the window".
+
+- `W.Scalable(frame, spec)`, `W.ScaleInPlace(frame, size)` at the foot of `UI\Look.lua` (the
+  same code in Keepnet's `UI\Widgets.lua` and KeepBug's `Look.lua`).
+- **The gesture** (my reading of "scalable like any other window by just right click dragging
+  the window", not confirmed by the owner): the RIGHT mouse button held on the window's own
+  background and dragged. To the right or down is bigger, to the left or up smaller; 400 of
+  travel (in the interface's measure) is one whole size, so a short drag is a fine change. The
+  window's top left corner stays where it is. The size is rounded to whole percents. The left
+  button still moves the window. Anything inside the window that takes the mouse itself (an
+  item, a button, a list, a slider) keeps its own right click, so the places to hold are the
+  title, the edges and the bare parts: the same places the window can be moved by.
+- **Not in combat**: nothing starts, and a sizing under way ends, when combat begins.
+- **If the button is let go somewhere the window never hears of**, the next look at the
+  pointer (every frame, by one hidden frame shared by all windows) sees the button is up and
+  ends it.
+- **Which windows, and where the size is kept:** the bags (`scale`), the bank (`bankScale`),
+  the guild bank (`guildScale`) and the gold window, whole or collapsed (`goldScale`), write
+  the setting their slider in Options has, in the sliders' limits (0.6 to 1.6), through
+  `Window.ApplyScale` and `GoldWindow.Apply` as before; "SETTINGS" is fired once, when the
+  button is let go, so an open Options window shows the new figure. The options window has a
+  new setting of its own, `optionsScale` (no slider).
+- In the bags most of the window is cells, and a right click on a cell uses the item as
+  always: the title, the foot, the edges and the gaps between the cells are where to hold.
+  If that proves too little room in the game, a modifier (say Alt + right-drag anywhere, cells
+  included) is the next step; not built, the owner hasn't asked.
+- `tests\test_size_drag.lua` (22 checks).
+- **To see in the game:** right-drag the bags by the title: bigger and smaller, corner fixed;
+  the same at a banker, at the guild bank, on Options and on the gold window. Then right
+  click an item: it is used, not sized. In combat nothing happens.
+- **The icon** is drawn at 128 x 128 (was 64 x 64; all three addons' icons were) and the pouch
+  fills its tile, with two folds under the band and a light on its shoulder
+  (`tools\make_art.py`, `ICON_SIZE`, `ICON_GROW`). The owner, shown it beside the old one:
+  "still too chunky can we up it again, try twice more, 4 times more and 6 times more as the
+  after". 256, 512 and 768 were drawn and shown at real size with a model of how the game
+  draws a picture smaller: they come out more jagged, not smoother (Keepnet's devlog, 1.2.38,
+  has the finding). **The owner then picked the page's reference column** ("what was the
+  reference set to. that looks the best"): that column was the large drawing averaged down to
+  the exact dots of the screen, which no TGA of any size gives in the game. So the icon is now
+  `Media\Icon.blp`: the game's own picture format, holding the icon at 128 dots and averaged
+  smaller copies down to 1 (`write_blp` in `tools\make_art.py`, all drawn from one 512 dot
+  master). The TOC and the minimap button name the picture without an ending, so nothing else
+  changed; `Icon.tga` is gone. UNSEEN in the game, and two things are not known to me:**
+  (1) that this client reads the file: the layout is copied from pictures of other installed
+  addons (Questie's 32 dot marks are this kind) and the file's own bytes were read back and
+  looked at, but Pillow cannot open this kind at all, so nothing but the game has opened it;
+  a blank or green square in the addon list would mean
+  it does not (then `write_tga` / `write_picture` are still in the script); (2) that the game
+  draws from the smaller copies without being asked: if the icon is no smoother than before,
+  our own minimap button can ask with `SetTexture(path, nil, nil, "TRILINEAR")`, while the
+  addon list is the game's own drawing and stays as it is. The
+  CurseForge logo (`media\logo.png`) is untouched.
+- Also in this commit: `tools\check_clients.py` (the Classic clients check, the same file as
+  Keepnet's and KeepBug's). **The Classic port of Keepbag is NOT done**: the TOC still names
+  Forever only. What it needs is listed in the memory of that day's findings: the old slot
+  bank (container -1 and bank bag slots, `PurchaseSlot`), the key ring, the sort buttons, the
+  item buttons' old functions, and no guild bank on Classic Era.
+
 **WHERE WORK STOPPED (2026-12-09, night). The owner: "not happening tonight. mark, document.
 et al. will continue tomorrow."** The game holds the dev copy **0.10.15**; CurseForge has
 **0.10.10** (uploaded that evening, approval not checked since). Nothing of 0.10.11 to

@@ -3,6 +3,19 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.12.4
+
+- New: **size any window with the mouse.** Hold the right mouse button on a window's own
+  background (its title, its edge, the gaps between the cells) and drag: to the right or down
+  makes it bigger, to the left or up smaller. The left button still moves it, and a right
+  click on an item does what it always did. This works on the bags, the bank, the guild bank,
+  the options and the gold window (whole or collapsed). The bags, the banks and the gold
+  window use the same size as their slider in Options; the options window has a size of its
+  own now. Not in combat.
+- Changed: the addon's icon is sharper. It is drawn from a much larger picture and saved with
+  smaller copies of itself, the way the game's own icons are, so the minimap button and the
+  addon list each get a smooth picture. The pouch fills its tile.
+
 ## 0.12.3
 
 - Changed: **buying a guild bank tab** from Keepbag's guild bank window goes through the
