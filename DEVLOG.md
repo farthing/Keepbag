@@ -5,8 +5,8 @@
 **0.13.2 (2026-12-17): every setting is each character's own. Tested offline only
 (`test_settings_own.lua`, 36 checks); dev copy installed; not uploaded (CurseForge has
 0.12.1).** The owner, minutes after 0.13.1 (below): "each and every setting should be character
-specific", then "this should be the case with keepnet as well" (done there too, its own
-devlog).
+specific", then "this should be the case with keepnet as well" (Keepnet has had it since its
+1.0.0: checked in its code and its saved file, nothing to change there).
 
 - **Where**: `KeepbagDB.characters["Name - Realm"]` (the key is `Bags.Me()`), and `ns.settings`
   points at it, so no other file changed: everything that read `ns.settings` reads the
