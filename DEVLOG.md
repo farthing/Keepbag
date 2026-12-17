@@ -2,8 +2,14 @@
 
 ## RESUME HERE
 
+**0.13.3 is ON CURSEFORGE since 2026-12-17** (the owner: "push both to curse"; ninth file,
+everything from 0.12.2; description and changelog say what the owner asked: current settings
+and marks carry over once, every change after stays with the character). PUBLISHING.md "0.13.3"
+has it. Next notes `release.py --notes --since 0.13.3`. Still unseen in the game when it went
+up: 0.13.3's marks, a bank slot or guild tab bought.
+
 **0.13.3 (2026-12-17): the marks are each character's own too. Tested offline only
-(`test_settings_own.lua`); dev copy installed; not uploaded (CurseForge has 0.12.1).** The
+(`test_settings_own.lua`); dev copy installed.** The
 owner, told that 0.13.2 left the marks with the account: "i want protected et al to be
 character specific as well".
 

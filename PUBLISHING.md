@@ -312,6 +312,46 @@ The owner, right after 0.12.1 (the gold window opens upward) went into the devel
 - The form as for 0.12.0, nothing new. No API token is kept for `release.py --upload`
   (no `keys` folder), so the site's form it is.
 
+## 0.13.3 (2026-12-17)
+
+The owner, minutes after 0.13.3 went into the development copy: "push both to curse" (the
+other was Keepnet, which had nothing newer than what the site has), then "mention for keepbag
+that current settings stay once, each change per character will stay after". Everything from
+0.12.2 to 0.13.3 went up as one file.
+
+- **Keepbag 0.13.3 uploaded** as the ninth file (`dist/Keepbag-0.13.3.zip`, 49 files, 395
+  KB, the files of tag v0.13.3): release, 1.60.1 only (the TOC names the Classic games too;
+  `release.py` and the form leave them out until one was tried), Auctionator and Questie
+  optional (copied from 0.12.1), published automatically once approved, display name
+  "Keepbag 0.13.3". "Uploading, just now", then "Under Review", one copy in the list; 0.12.1
+  read "Approved" (11 downloads). **Next: `release.py --notes --since 0.13.3`.**
+- Its changelog is written for the site (`dist/changelog-0.13.3-site.html`, not tracked):
+  one section, "Every character keeps its own settings and marks", eight points: the
+  owner's sentence (current settings and marks carry over once, every change after stays
+  with the character), new characters, gear sent to another character, the gold window
+  fault, sizing with the right button, buying a bank slot / guild tab (said plainly: not
+  bought by me since the change), the icon, and that the download stays marked for Forever.
+  The wording is mine, not read by the owner before it went up.
+- **Description changed** (`media/curseforge-description.html` is what is on the site).
+  Before: the site held the text of 0.12.0 (6946 characters without tags and spaces). After
+  Save and a reload the editor held the new text (7432). What changed: a first point in the
+  "New:" list, "Every character keeps its own settings and marks" (the owner's sentence);
+  the line under "How to use it" says marks, pins and every setting are each character's
+  own, and that gear sent to another character is not protected there; "Size the windows by
+  their corner" gained the right-button drag. The wording is mine, not read by the owner
+  before it went up.
+- What had been seen in the game when this went up, said to the owner: 0.13.2 ran (the
+  saved file of 15:01 held `characters` with a table per character logged in, the gold window
+  closed on the character it was closed on). 0.13.3's marks had NOT run yet (no `marks` in
+  the saved file), and the error catcher was switched off that day, so "no error" is not
+  proven. Never seen: a bank bag slot or a guild bank tab bought (0.12.2, 0.12.3).
+- The forms as for 0.12.1, nothing new: `HTMLInputElement.prototype.click` replaced, a real
+  click on "Choose File", the zip, the changelog and the description to one temporary
+  file-input, the zip across with a DataTransfer, the two texts kept in page variables (they
+  live through the move from Files to Description, which is no reload). Chrome was not
+  running; the extension connected about a minute after it was started.
+- Gallery not touched.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
