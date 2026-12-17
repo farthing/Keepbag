@@ -1,3 +1,7 @@
+-- 0.13.3: the marks too (KeepbagDB.marks["Name - Realm"]: protected, junk, kept greys, pins in
+-- guild bank tabs), the owner: "i want protected et al to be character specific as well". A
+-- character from before starts with the account's marks; a new character with none.
+--
 -- 0.13.2: every setting is each character's own (KeepbagDB.characters["Name - Realm"]), the
 -- owner: "each and every setting should be character specific". Until 0.13.0 the settings were
 -- one table for the account (KeepbagDB.settings), so the character that logged off last
@@ -6,13 +10,20 @@
 --  * A character from before the update starts with what the account had: nothing changes
 --    until a setting is changed, and then only for that character.
 --  * A character new to Keepbag starts like the character played last, without the gold window.
---  * The marks (protected, junk) stay the account's.
+--  * The marks (protected, junk) are each character's own as well (0.13.3).
 local T = {}
 
 function T.before()
     -- The account as 0.13.0 left it: a look, wider bags, the gold window left open by another
     -- character; this character has run Keepbag before
-    KeepbagDB = { settings = { goldWindow = true, columns = 14, schemes = { keepnet = "slate" } } }
+    KeepbagDB = {
+        settings = { goldWindow = true, columns = 14, schemes = { keepnet = "slate" } },
+        -- the marks as 0.13.2 left them: the account's
+        protected = { ["item:9"] = true },
+        junk = { ["item:8"] = true },
+        notJunk = { ["item:7"] = true },
+        guildPins = { ["guild:Keepers - Testrealm:1"] = { ["item:6"] = 3 } },
+    }
     KeepbagCharDB = { pins = {} }
     Stub.playerName = "Goldie"
 end
@@ -60,7 +71,27 @@ function T.run(ns)
     check(not ns.GoldWindow.Frame():IsShown(), "the window is gone")
     ns.settings.columns = 8
     ns.settings.schemes.keepnet = "moss"
-    ns.Data.SetProtected("item:1", true)
+
+    -- The marks: a character from before starts with the account's, in a table of its own
+    local Data = ns.Data
+    local marks = KeepbagDB.marks and KeepbagDB.marks["Goldie - Testrealm"]
+    check(type(marks) == "table" and ns.marks == marks, "the marks in use are this character's, under its name")
+    check(Data.IsProtected("item:9"), "what the account had protected is protected here")
+    check(Data.IsJunk("item:8", 1) and not Data.IsJunk("item:7", 0), "its junk marks and kept greys too")
+    eq(Data.PinAt(3, "guild:Keepers - Testrealm:1"), "item:6", "and its pins in the guild bank")
+    check(marks.protected ~= KeepbagDB.protected and marks.guildPins["guild:Keepers - Testrealm:1"] ~= KeepbagDB.guildPins["guild:Keepers - Testrealm:1"],
+        "copies, not the account's tables")
+    -- Changed here
+    Data.SetProtected("item:1", true)
+    Data.SetProtected("item:9", false)
+    Data.ToggleJunk("item:5", 1) -- (a white item, marked as junk)
+    Data.ToggleJunk("item:7", 0) -- (the kept grey is junk again)
+    Data.Pin("item:4", 10, "guild:Keepers - Testrealm:1")
+    eq(KeepbagDB.protected["item:1"], nil, "a mark put on is not written to the account's old table")
+    eq(KeepbagDB.protected["item:9"], true, "nor one taken off")
+    eq(KeepbagDB.junk["item:5"], nil, "nor a junk mark")
+    eq(KeepbagDB.notJunk["item:7"], true, "nor a kept grey")
+    eq(KeepbagDB.guildPins["guild:Keepers - Testrealm:1"]["item:4"], nil, "nor a guild bank pin")
 
     -- ------------------------------------------------- another character from before: untouched by it
     ns = Login("Mainy", { pins = {} })
@@ -73,7 +104,12 @@ function T.run(ns)
     ns.settings.theme = "win95"
     ns.Fire("SETTINGS")
     check(ns.GoldWindow.Frame() and ns.GoldWindow.Frame():IsShown(), "it opens its gold window")
-    check(ns.Data.IsProtected("item:1"), "a mark is still the account's: protected on one, protected on all")
+    -- Its marks: the account's as they were at the update, not the first character's changes
+    check(not ns.Data.IsProtected("item:1"), "what the first character protected is not protected here")
+    check(ns.Data.IsProtected("item:9"), "what the first one unprotected still is here")
+    check(not ns.Data.IsJunk("item:5", 1) and not ns.Data.IsJunk("item:7", 0), "its junk marks are not the first one's either")
+    eq(ns.Data.PinAt(10, "guild:Keepers - Testrealm:1"), nil, "nor its guild bank pins")
+    ns.Data.SetProtected("item:2", true)
 
     -- ------------------------------------------------- back on the first: its own, not the last one's
     ns = Login("Goldie", { pins = {} })
@@ -84,6 +120,10 @@ function T.run(ns)
     eq(ns.settings.theme, "keepnet", "its look is its own")
     eq(ns.settings.schemes.keepnet, "moss", "its colours are its own")
     eq(KeepbagDB.characters["Mainy - Testrealm"].columns, 20, "and the other keeps its own")
+    check(ns.Data.IsProtected("item:1") and not ns.Data.IsProtected("item:9") and not ns.Data.IsProtected("item:2"),
+        "its marks are as it left them")
+    check(ns.Data.IsJunk("item:5", 1) and ns.Data.IsJunk("item:7", 0), "its junk marks too")
+    eq(ns.Data.PinAt(10, "guild:Keepers - Testrealm:1"), "item:4", "and its guild bank pin")
 
     -- The tick box in the options shows and changes this character's
     ns.Options.Show()
@@ -108,6 +148,13 @@ function T.run(ns)
     check(ns.GoldWindow.Frame() == nil or not ns.GoldWindow.Frame():IsShown(), "no gold window on a new character")
     ns.settings.columns = 6
     eq(KeepbagDB.characters["Mainy - Testrealm"].columns, 20, "and what it changes is its own")
+    check(not ns.Data.IsProtected("item:9") and not ns.Data.IsProtected("item:2") and not ns.Data.IsJunk("item:8", 1),
+        "a new character starts with no marks")
+    local pinned = false -- (a guild tab looked at has an empty table of pins: that is no pin)
+    for _, pins in pairs(ns.marks.guildPins) do pinned = pinned or next(pins) ~= nil end
+    check(next(ns.marks.protected) == nil and next(ns.marks.junk) == nil and next(ns.marks.notJunk) == nil and not pinned,
+        "none at all")
+    check(ns.Data.IsJunk("item:3", 0), "(a grey is junk for it by the game's rule, as ever)")
 
     -- ------------------------------------------------- 0.13.1's own gold window setting is taken over
     ns = Login("Oldie", { pins = {}, goldWindow = true })

@@ -2,6 +2,30 @@
 
 ## RESUME HERE
 
+**0.13.3 (2026-12-17): the marks are each character's own too. Tested offline only
+(`test_settings_own.lua`); dev copy installed; not uploaded (CurseForge has 0.12.1).** The
+owner, told that 0.13.2 left the marks with the account: "i want protected et al to be
+character specific as well".
+
+- **Where**: `KeepbagDB.marks["Name - Realm"]` = `{ protected, junk, notJunk, guildPins }`,
+  and `ns.marks` points at it. Only `Data.lua` read the old tables, so only it changed.
+- **"et al"** is my reading: protected, junk, the greys kept (`notJunk`), and the pins in
+  guild bank tabs (the one other mark that was the account's; the bags' and the bank's pins
+  were the character's already). The owner named only "protected"; if the guild bank pins
+  were not meant, `guildPins` goes back into `ns.db` in `Data.Pins`.
+- **Taking them over**: `KeepbagDB.protected / junk / notJunk / guildPins` stay as they were
+  at the update, NEVER written again; a character that ran Keepbag before starts with a copy
+  (so nothing marked is lost, whenever it next logs in). A character new to Keepbag starts
+  with no marks (my choice: unlike a look, another character's junk marks could sell
+  something this one wants).
+- **Still the account's**: `openables` (what the game showed to be openable: a fact, not a
+  choice), the banks' copies and the guild bank's copies (their whole point).
+- **The cost, told to the owner before they chose**: gear sent to another character is not
+  protected there until it is protected there.
+- The Quest Junk part's keep list is Keepbag's protected mark, so it is per character too.
+- **To see in the game**: /reload; protect an item on one character; on another the same
+  item has no green corner. Saved: `KeepbagDB.marks` has a table per character logged in.
+
 **0.13.2 (2026-12-17): every setting is each character's own. Tested offline only
 (`test_settings_own.lua`, 36 checks); dev copy installed; not uploaded (CurseForge has
 0.12.1).** The owner, minutes after 0.13.1 (below): "each and every setting should be character

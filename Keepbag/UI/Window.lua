@@ -70,7 +70,7 @@ local function CellMetrics()
     CELL_SCALE = SIZE / BASE
 end
 -- Where this window's pins are kept: the bags' (nil), the bank's ("bank"), or for the guild bank
--- the tab shown's ("guild:<guild>:<tab>", the account's: Data.Pins)
+-- the tab shown's ("guild:<guild>:<tab>", this character's since 0.13.3: Data.Pins)
 local function PinScope()
     -- (another character's bank on show has no pins: they are each character's own)
     if spec.where == "bank" and Bags.Viewing() then return "none" end

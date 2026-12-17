@@ -1,11 +1,13 @@
 -- Keepbag: the saved data, and the marks on items.
 --
---   KeepbagDB      (the whole account) the marks: protected and junk. A mark is for a kind of
---                  item (Util.ItemKey), so it holds on every character. And every character's
---                  settings, each under the character's name (KeepbagDB.characters, 0.13.2:
---                  the owner, "each and every setting should be character specific"). They
---                  are in the account's file, not the character's, so that one character's
---                  can be read from another (as the banks' copies are).
+--   KeepbagDB      (the whole account) every character's settings, each under the character's
+--                  name (KeepbagDB.characters, 0.13.2: the owner, "each and every setting
+--                  should be character specific"), and every character's marks: protected and
+--                  junk (KeepbagDB.marks, 0.13.3: "i want protected et al to be character
+--                  specific as well"). A mark is for a kind of item (Util.ItemKey): every
+--                  copy of it this character holds. They are in the account's file, not the
+--                  character's, so that one character's can be read from another (as the
+--                  banks' copies are).
 --   KeepbagCharDB  (each character) the window's order and the pins: every character's bags
 --                  are their own.
 --
@@ -91,6 +93,9 @@ local function Fill(target, defaults)
     end
 end
 
+-- What a character's marks are made of (KeepbagDB.marks[character][kind])
+local MARKS = { "protected", "junk", "notJunk", "guildPins" }
+
 -- A copy with nothing shared (a setting can be a table: the colours chosen, the accent)
 local function Copy(value)
     if type(value) ~= "table" then return value end
@@ -131,9 +136,25 @@ function Data.Load()
     char.goldWindow = nil
     Migrate(own)
     Fill(own, DEFAULTS)
-    db.protected = type(db.protected) == "table" and db.protected or {}
-    db.junk = type(db.junk) == "table" and db.junk or {}       -- marked as junk by the player
-    db.notJunk = type(db.notJunk) == "table" and db.notJunk or {} -- grey, but kept by the player
+    -- This character's own marks (0.13.3), under its name: protected, junk (marked as junk by
+    -- the player), notJunk (grey, but kept by the player), and its pins in guild bank tabs.
+    -- Until 0.13.2 they were the account's (db.protected, db.junk, db.notJunk, db.guildPins):
+    -- those stay as they were at the update, never written again, and a character that ran
+    -- Keepbag before starts with a copy of them, so nothing it marked is lost. A character new
+    -- to Keepbag starts with no marks.
+    db.marks = type(db.marks) == "table" and db.marks or {}
+    local marks = me and db.marks[me]
+    if type(marks) ~= "table" then
+        marks = {}
+        if known then
+            for _, kind in ipairs(MARKS) do marks[kind] = Copy(db[kind]) end
+        end
+        if me then db.marks[me] = marks end
+    end
+    for _, kind in ipairs(MARKS) do
+        if type(marks[kind]) ~= "table" then marks[kind] = {} end
+    end
+    ns.marks = marks
     char.order = nil -- up to 0.4.x the window's own order; since 0.5.0 it shows bag order
     char.pins = type(char.pins) == "table" and char.pins or {}
     char.hiddenBags = type(char.hiddenBags) == "table" and char.hiddenBags or {} -- bag -> true
@@ -152,16 +173,16 @@ end
 -- A protected item is never sold through Keepbag, gets bought back at once when it is sold some
 -- other way (the game's own bags, another addon), and is never junk.
 function Data.IsProtected(itemKey)
-    return itemKey ~= nil and ns.db.protected[itemKey] == true
+    return itemKey ~= nil and ns.marks.protected[itemKey] == true
 end
 
 function Data.SetProtected(itemKey, on)
     if not itemKey then return end
     if on then
-        ns.db.protected[itemKey] = true
-        ns.db.junk[itemKey] = nil
+        ns.marks.protected[itemKey] = true
+        ns.marks.junk[itemKey] = nil
     else
-        ns.db.protected[itemKey] = nil
+        ns.marks.protected[itemKey] = nil
     end
     ns.Fire("MARKS")
 end
@@ -183,8 +204,8 @@ end
 -- player can keep it.
 function Data.IsJunk(itemKey, quality, noValue, auto)
     if not itemKey or Data.IsProtected(itemKey) then return false end
-    if ns.db.junk[itemKey] then return true end
-    if ns.db.notJunk[itemKey] then return false end
+    if ns.marks.junk[itemKey] then return true end
+    if ns.marks.notJunk[itemKey] then return false end
     return Data.GameJunk(quality, noValue) or (auto and true or false)
 end
 
@@ -194,11 +215,11 @@ function Data.ToggleJunk(itemKey, quality, noValue, auto)
     if Data.IsProtected(itemKey) then return false end
     local default = Data.GameJunk(quality, noValue) or (auto and true or false)
     if Data.IsJunk(itemKey, quality, noValue, auto) then
-        ns.db.junk[itemKey] = nil
-        if default then ns.db.notJunk[itemKey] = true end
+        ns.marks.junk[itemKey] = nil
+        if default then ns.marks.notJunk[itemKey] = true end
     else
-        ns.db.notJunk[itemKey] = nil
-        if not default then ns.db.junk[itemKey] = true end
+        ns.marks.notJunk[itemKey] = nil
+        if not default then ns.marks.junk[itemKey] = true end
     end
     ns.Fire("MARKS")
     return true
@@ -208,14 +229,15 @@ end
 -- Pins and the order (this character's)
 -- ---------------------------------------------------------------------------------------------
 -- scope: nil for the bags' pins, "bank" for the bank window's (0.9.0: its cells are its own),
--- "guild:<guild>:<tab>" for a guild bank tab's (0.10.0: the account's, as the guild bank is)
+-- "guild:<guild>:<tab>" for a guild bank tab's (0.10.0: the account's, as the guild bank is;
+-- 0.13.3: this character's, as every mark)
 function Data.Pins(scope)
     -- (another character's bank on show: pins are each character's own, so it has none)
     if scope == "none" then return {} end
     if type(scope) == "string" and scope:match("^guild:") then
-        ns.db.guildPins = type(ns.db.guildPins) == "table" and ns.db.guildPins or {}
-        ns.db.guildPins[scope] = type(ns.db.guildPins[scope]) == "table" and ns.db.guildPins[scope] or {}
-        return ns.db.guildPins[scope]
+        local guild = ns.marks.guildPins
+        guild[scope] = type(guild[scope]) == "table" and guild[scope] or {}
+        return guild[scope]
     end
     if scope == "bank" then
         ns.char.bankPins = type(ns.char.bankPins) == "table" and ns.char.bankPins or {}

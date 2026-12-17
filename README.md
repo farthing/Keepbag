@@ -179,8 +179,8 @@ bank, anywhere: as last seen away from a banker), `/kb forgetbank NAME` (takes a
 a minute of openings), `/kb hitch test`, `/kb hitch parts`, `/kb hitch backpack`,
 `/kb hitch gamepad`; results go to chat and to the saved file.
 
-Marks (protected, junk) are for the whole account and go by kind of item: every copy of it
-carries the mark. Random "of the ..." items are told apart by their ending. Pins and hidden
+Marks (protected, junk) are each character's own and go by kind of item: every copy of it
+that character holds carries the mark. A character new to Keepbag starts with none. Random "of the ..." items are told apart by their ending. Pins and hidden
 bags are each character's own, and so is every setting in the options: a character new to
 Keepbag starts like the one you played last.
 

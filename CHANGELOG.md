@@ -3,6 +3,16 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.13.3
+
+- **The marks are each character's own too**: protected, junk, greys you keep, and pins in
+  guild bank tabs. Protecting or junking an item on one character no longer does so on the
+  others.
+- Nothing is lost when you update: each of your characters starts with the marks you had. A
+  character new to Keepbag starts with none.
+- Mind this when you send gear to another character: it is not protected there until you
+  protect it there.
+
 ## 0.13.2
 
 - **Every setting is now each character's own**: the look and its colours, the sizes, cells
@@ -12,8 +22,8 @@ its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into 
 - Nothing changes when you update: each of your characters starts with the settings you had.
   A character new to Keepbag starts like the character you played last (without the gold
   window).
-- The protected and junk marks are still for the whole account, as before: an item you
-  protect is protected on every character.
+- The protected and junk marks were still for the whole account in this version (they are
+  each character's own from 0.13.3).
 
 ## 0.13.1
 
