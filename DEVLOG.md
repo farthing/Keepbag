@@ -2,6 +2,32 @@
 
 ## RESUME HERE
 
+**0.13.1 (2026-12-17): whether the gold window shows is each character's own. Tested offline
+only (`test_gold_window_own.lua`, 22 checks); dev copy installed; not uploaded (CurseForge has
+0.12.1).** The owner, of one character: "the gold tracking window is open
+everytime when i log in. even though i close it everytime before logging off".
+
+- **Cause, read from the saved files** (not a save that failed): `goldWindow` was in
+  `KeepbagDB.settings`, the account's. The account file's `.bak` (written when that character
+  logged off, 2026-12-16 15:38) had `goldWindow = false`; the file itself (another character,
+  17:38, who keeps the window open) had `true`. The character logged off last decided for all.
+- **Now** `KeepbagCharDB.goldWindow` (`ns.char.goldWindow`), beside the window's place and
+  `goldCollapsed`, which were the character's already. Read and written by
+  `UI\GoldWindow.lua` (`Close`, `Apply`, `Toggle`) and the tick box in Options (`Check` took
+  an eighth argument, `own`: the setting is the character's).
+- **Taking it over** (`Data.Load`): a character whose `KeepbagCharDB` was there already starts
+  with what the account had, once; a character new to Keepbag starts without the window (my
+  choice, not asked: nothing changes for anyone at the update, and "off by default" holds for
+  new characters). `goldWindow` left `DEFAULTS`; the old value stays in `KeepbagDB.settings`,
+  never written again, so characters not yet logged in can still take it over.
+- **So on the owner's account**: every character opens it once more if the last one logged
+  off before the update had it open; closing it then holds.
+- **To see in the game**: /reload; on the character that should not have it, close it, log
+  off; log in on the one that keeps it open, log off; back on the first: no window. In the
+  saved files: `["goldWindow"] = false` in that character's `Keepbag.lua`.
+- Other settings are still the account's on purpose (looks, sizes, junk rules). Nothing else
+  was moved.
+
 **0.13.0 (2026-12-15): Keepbag also loads on the Classic clients. Written against their
 interface source and tested offline only; NOT run in any Classic game (none is installed; the
 owner: "i will install the clients later"), and not uploaded (CurseForge has 0.12.1).** The

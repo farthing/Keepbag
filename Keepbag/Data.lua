@@ -3,7 +3,7 @@
 --   KeepbagDB      (the whole account) the settings, and the marks: protected and junk.
 --                  A mark is for a kind of item (Util.ItemKey), so it holds on every character.
 --   KeepbagCharDB  (each character) the window's order and the pins: every character's bags
---                  are their own.
+--                  are their own. Also whether the gold window shows (goldWindow, 0.13.1).
 local _, ns = ...
 
 local Data = {}
@@ -45,7 +45,9 @@ local DEFAULTS = {
     minimapButton = true,
     minimapAngle = 200,   -- where on the minimap's edge: degrees, 0 at the right, counted towards the top
     -- Gold per hour (Gold.lua, Prices.lua: Keepnet's names)
-    goldWindow = false,   -- the small gold-per-hour window is shown
+    -- (goldWindow, the small gold-per-hour window is shown: each character's own since 0.13.1,
+    -- KeepbagCharDB.goldWindow; what an account saved before that stays in its settings, and a
+    -- character takes it over once: Data.Load)
     sections = false,     -- quest items, gear, food and drink, professions in sections of their own
     handedItems = false,  -- items handed over count too, and opening what wasn't looted (quest rewards: their own line, 0.12.0)
     priceSource = "auto", -- the auction addon prices come from: "auto", a Prices.SOURCES key, or "vendor"
@@ -85,7 +87,8 @@ end
 -- Called on PLAYER_LOGIN, when the game has loaded both saved tables
 function Data.Load()
     KeepbagDB = type(KeepbagDB) == "table" and KeepbagDB or {}
-    KeepbagCharDB = type(KeepbagCharDB) == "table" and KeepbagCharDB or {}
+    local known = type(KeepbagCharDB) == "table" -- (this character has run Keepbag before)
+    KeepbagCharDB = known and KeepbagCharDB or {}
     local db, char = KeepbagDB, KeepbagCharDB
     db.settings = type(db.settings) == "table" and db.settings or {}
     Migrate(db.settings)
@@ -96,6 +99,15 @@ function Data.Load()
     char.order = nil -- up to 0.4.x the window's own order; since 0.5.0 it shows bag order
     char.pins = type(char.pins) == "table" and char.pins or {}
     char.hiddenBags = type(char.hiddenBags) == "table" and char.hiddenBags or {} -- bag -> true
+    -- The gold window shows or not for each character (0.13.1). Until 0.13.0 it was one setting
+    -- for the account, so the character that logged off last decided for all of them (the
+    -- owner: "the gold tracking window is open everytime when i log in. even though i close
+    -- it everytime before logging off": another character had left it open in between). A
+    -- character that ran Keepbag before starts with what the account had, once; a new one
+    -- starts without the window.
+    if type(char.goldWindow) ~= "boolean" then
+        char.goldWindow = known and db.settings.goldWindow == true
+    end
     ns.db, ns.char, ns.settings = db, char, db.settings
 end
 

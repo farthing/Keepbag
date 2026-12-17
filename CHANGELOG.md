@@ -3,6 +3,14 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.13.1
+
+- Fixed: the gold window came back on a character you had closed it on. Whether it shows was
+  one setting for the whole account, so the character you logged off last decided for all of
+  them. Each character now keeps this for itself: closed on one stays closed there, open on
+  another stays open there. Your characters start with what you had, so the first time you
+  may have to close it (or open it) once more; a character new to Keepbag starts without it.
+
 ## 0.13.0
 
 - New: Keepbag also loads in the Classic games: Classic Era, The Burning Crusade Classic

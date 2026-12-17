@@ -88,7 +88,7 @@ function T.run(ns)
     ns.Options.Hide()
 
     -- ------------------------------------------------------------------ the gold window
-    settings.goldWindow = true
+    ns.char.goldWindow = true
     ns.Fire("SETTINGS")
     Stub.advance(0)
     local GW = ns.GoldWindow
@@ -140,11 +140,11 @@ function T.run(ns)
     ns.Fire("SETTINGS")
     check(Close(ns.char.goldPosition[3], 300), "and back")
     -- A place saved before 0.12.1 is the top left corner: kept on screen, as the window's foot
-    settings.goldWindow = false
+    ns.char.goldWindow = false
     ns.Fire("SETTINGS")
     ns.char.goldCollapsed = nil
     ns.char.goldPosition = { "TOPLEFT", "BOTTOMLEFT", 300, 600 }
-    settings.goldWindow = true
+    ns.char.goldWindow = true
     ns.Fire("SETTINGS")
     local height = GW.Frame():GetHeight()
     check(ns.char.goldPosition[1] == "BOTTOMLEFT" and Close(ns.char.goldPosition[4], 600 - height),
@@ -155,7 +155,7 @@ function T.run(ns)
 
     -- ------------------------------------------------------------------ Windows 95: a title bar of its own
     settings.theme = "win95"
-    settings.goldWindow = true
+    ns.char.goldWindow = true
     ns = Stub.reload()
     Stub.advance(2)
     W, GW, settings = ns.Look, ns.GoldWindow, ns.settings

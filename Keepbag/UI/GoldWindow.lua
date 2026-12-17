@@ -1,6 +1,6 @@
 -- Keepbag: the small gold-per-hour window (Options > General > "Show the gold-per-hour window",
 -- or /kb gold). Shows even with the bags closed; drag it anywhere (the place is kept per
--- character). Hovering over it gives the whole tracking, as the money on the bag window does.
+-- character, and since 0.13.1 so is whether it shows: ns.char.goldWindow). Hovering over it gives the whole tracking, as the money on the bag window does.
 --
 --   Gold per hour                     x
 --        ------------------------
@@ -41,7 +41,7 @@ local placedScale -- the size the saved place is in
 local MINI_PAD = 8
 
 local function Close()
-    ns.settings.goldWindow = false
+    ns.char.goldWindow = false
     ns.Fire("SETTINGS") -- (the options window shows it too: it listens)
 end
 
@@ -286,8 +286,8 @@ end
 
 -- Shown or hidden as the setting says
 function GoldWindow.Apply()
-    if not ns.settings then return end
-    if ns.settings.goldWindow then
+    if not ns.settings or not ns.char then return end
+    if ns.char.goldWindow then
         if not frame then Create() end
         if not mini then CreateMini() end
         local collapsed = Collapsed()
@@ -325,7 +325,7 @@ function GoldWindow.SetCollapsed(collapsed)
 end
 
 function GoldWindow.Toggle()
-    ns.settings.goldWindow = not ns.settings.goldWindow
+    ns.char.goldWindow = not ns.char.goldWindow
     ns.Fire("SETTINGS")
 end
 
