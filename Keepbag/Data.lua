@@ -1,9 +1,18 @@
 -- Keepbag: the saved data, and the marks on items.
 --
---   KeepbagDB      (the whole account) the settings, and the marks: protected and junk.
---                  A mark is for a kind of item (Util.ItemKey), so it holds on every character.
+--   KeepbagDB      (the whole account) the marks: protected and junk. A mark is for a kind of
+--                  item (Util.ItemKey), so it holds on every character. And every character's
+--                  settings, each under the character's name (KeepbagDB.characters, 0.13.2:
+--                  the owner, "each and every setting should be character specific"). They
+--                  are in the account's file, not the character's, so that one character's
+--                  can be read from another (as the banks' copies are).
 --   KeepbagCharDB  (each character) the window's order and the pins: every character's bags
---                  are their own. Also whether the gold window shows (goldWindow, 0.13.1).
+--                  are their own.
+--
+-- Until 0.13.0 the settings were one table for the account (KeepbagDB.settings), so what one
+-- character changed, every character got: a gold window closed on one and left open on
+-- another came back on the first. That table is still there, as what a character starts
+-- from: see Data.Load.
 local _, ns = ...
 
 local Data = {}
@@ -45,9 +54,7 @@ local DEFAULTS = {
     minimapButton = true,
     minimapAngle = 200,   -- where on the minimap's edge: degrees, 0 at the right, counted towards the top
     -- Gold per hour (Gold.lua, Prices.lua: Keepnet's names)
-    -- (goldWindow, the small gold-per-hour window is shown: each character's own since 0.13.1,
-    -- KeepbagCharDB.goldWindow; what an account saved before that stays in its settings, and a
-    -- character takes it over once: Data.Load)
+    goldWindow = false,   -- the small gold-per-hour window is shown
     sections = false,     -- quest items, gear, food and drink, professions in sections of their own
     handedItems = false,  -- items handed over count too, and opening what wasn't looted (quest rewards: their own line, 0.12.0)
     priceSource = "auto", -- the auction addon prices come from: "auto", a Prices.SOURCES key, or "vendor"
@@ -84,31 +91,59 @@ local function Fill(target, defaults)
     end
 end
 
+-- A copy with nothing shared (a setting can be a table: the colours chosen, the accent)
+local function Copy(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, inner in pairs(value) do copy[key] = Copy(inner) end
+    return copy
+end
+
 -- Called on PLAYER_LOGIN, when the game has loaded both saved tables
 function Data.Load()
     KeepbagDB = type(KeepbagDB) == "table" and KeepbagDB or {}
     local known = type(KeepbagCharDB) == "table" -- (this character has run Keepbag before)
     KeepbagCharDB = known and KeepbagCharDB or {}
     local db, char = KeepbagDB, KeepbagCharDB
+    -- db.settings: what a character without settings of its own starts from. Until 0.13.0 the
+    -- account's one set; since 0.13.2 a copy of the settings of the character played last
+    -- (Data.Leave), so a new character looks like the one before it.
     db.settings = type(db.settings) == "table" and db.settings or {}
     Migrate(db.settings)
     Fill(db.settings, DEFAULTS)
+    -- This character's own settings (0.13.2), under its name. The first time, a copy of
+    -- db.settings: for a character from before the update that is what it had, so nothing
+    -- changes until a setting is changed, and then only here.
+    db.characters = type(db.characters) == "table" and db.characters or {}
+    local me = ns.Bags and ns.Bags.Me and ns.Bags.Me()
+    local own = me and db.characters[me]
+    if type(own) ~= "table" then
+        own = Copy(db.settings)
+        -- The gold window is a window more than a setting: a character new to Keepbag starts
+        -- without it, whatever the last one had. (0.13.1 kept it in KeepbagCharDB.)
+        if type(char.goldWindow) == "boolean" then
+            own.goldWindow = char.goldWindow
+        elseif not known then
+            own.goldWindow = false
+        end
+        if me then db.characters[me] = own end
+    end
+    char.goldWindow = nil
+    Migrate(own)
+    Fill(own, DEFAULTS)
     db.protected = type(db.protected) == "table" and db.protected or {}
     db.junk = type(db.junk) == "table" and db.junk or {}       -- marked as junk by the player
     db.notJunk = type(db.notJunk) == "table" and db.notJunk or {} -- grey, but kept by the player
     char.order = nil -- up to 0.4.x the window's own order; since 0.5.0 it shows bag order
     char.pins = type(char.pins) == "table" and char.pins or {}
     char.hiddenBags = type(char.hiddenBags) == "table" and char.hiddenBags or {} -- bag -> true
-    -- The gold window shows or not for each character (0.13.1). Until 0.13.0 it was one setting
-    -- for the account, so the character that logged off last decided for all of them (the
-    -- owner: "the gold tracking window is open everytime when i log in. even though i close
-    -- it everytime before logging off": another character had left it open in between). A
-    -- character that ran Keepbag before starts with what the account had, once; a new one
-    -- starts without the window.
-    if type(char.goldWindow) ~= "boolean" then
-        char.goldWindow = known and db.settings.goldWindow == true
-    end
-    ns.db, ns.char, ns.settings = db, char, db.settings
+    ns.db, ns.char, ns.settings = db, char, own
+end
+
+-- Called on PLAYER_LOGOUT (logging off, /reload): the next character without settings of its
+-- own starts from this one's
+function Data.Leave()
+    if ns.db and type(ns.settings) == "table" then ns.db.settings = Copy(ns.settings) end
 end
 
 -- ---------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("MERCHANT_SHOW")
 events:RegisterEvent("MERCHANT_CLOSED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("PLAYER_LOGOUT")
 
 ns.atMerchant = false
 
@@ -27,6 +28,8 @@ events:SetScript("OnEvent", function(_, event)
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         ns.Fire("COMBAT_OVER")
+    elseif event == "PLAYER_LOGOUT" then
+        ns.Data.Leave()
     end
 end)
 

@@ -3,6 +3,18 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.13.2
+
+- **Every setting is now each character's own**: the look and its colours, the sizes, cells
+  across and rows, the bag bar and search box, the junk rules, selling junk, where prices
+  come from, the minimap button, and whether the gold window shows. What you change on one
+  character no longer changes the others.
+- Nothing changes when you update: each of your characters starts with the settings you had.
+  A character new to Keepbag starts like the character you played last (without the gold
+  window).
+- The protected and junk marks are still for the whole account, as before: an item you
+  protect is protected on every character.
+
 ## 0.13.1
 
 - Fixed: the gold window came back on a character you had closed it on. Whether it shows was

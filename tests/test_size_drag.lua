@@ -71,7 +71,7 @@ function T.run(ns)
     eq(KeepbagOptions:GetScale(), 1.25, "and the options window takes it")
 
     -- --------------------------------------------------------------------- the gold window
-    ns.char.goldWindow = true
+    ns.settings.goldWindow = true
     ns.GoldWindow.Apply()
     RightDrag(ns.GoldWindow.Frame(), Look, 120, 0)
     eq(ns.settings.goldScale, 1.3, "the gold window writes the setting its slider has")

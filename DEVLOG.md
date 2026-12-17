@@ -2,7 +2,40 @@
 
 ## RESUME HERE
 
-**0.13.1 (2026-12-17): whether the gold window shows is each character's own. Tested offline
+**0.13.2 (2026-12-17): every setting is each character's own. Tested offline only
+(`test_settings_own.lua`, 36 checks); dev copy installed; not uploaded (CurseForge has
+0.12.1).** The owner, minutes after 0.13.1 (below): "each and every setting should be character
+specific", then "this should be the case with keepnet as well" (done there too, its own
+devlog).
+
+- **Where**: `KeepbagDB.characters["Name - Realm"]` (the key is `Bags.Me()`), and `ns.settings`
+  points at it, so no other file changed: everything that read `ns.settings` reads the
+  character's. In the ACCOUNT's file on purpose, not `KeepbagCharDB`: one character's settings
+  can then be read from another, as the banks' copies are (a "copy the settings of ..." list
+  is possible; not built, not asked for).
+- **`KeepbagDB.settings`** stays, as what a character without settings of its own starts
+  from. `Data.Leave` (on `PLAYER_LOGOUT`, new in `Core.lua`) writes a copy of the leaving
+  character's settings there, so a new character looks like the one played last (my choice,
+  not asked). A character from before the update that has not logged in yet gets the same, which
+  is what the one shared table would have given it.
+- **The gold window**: 0.13.1's `KeepbagCharDB.goldWindow` is taken into the character's
+  settings and removed; `goldWindow` is back in `DEFAULTS`; a character new to Keepbag starts
+  without the window whatever the last one had. 0.13.1's changes to `GoldWindow.lua`,
+  `Options.lua` (the `own` argument) and its test file were taken back out.
+- **Still the account's, on purpose**: the marks (`protected`, `junk`, `notJunk`: a mark is
+  for a kind of item and "holds on every character"), `openables`, the banks' copies, guild
+  bank pins. I told the owner so; they have not said the marks should be per character.
+- **The parts**: the Junk Seller's settings are Keepbag's (`KeepbagAPI.Setting`), so they are
+  per character too: "Sell junk when a vendor opens" must be ticked on each character that
+  should sell.
+- **The cost, told to the owner**: a look or a size changed on one character has to be
+  changed on each of the others by hand.
+- **To see in the game**: /reload; close the gold window on one character, log off; play
+  another with it open; back on the first: no window. Change the look on one: the other
+  keeps its own. Saved: `KeepbagDB.characters` has a table per character logged in since.
+
+**0.13.1 (2026-12-17): whether the gold window shows is each character's own (SUPERSEDED the
+same day by 0.13.2 above: every setting is). Tested offline
 only (`test_gold_window_own.lua`, 22 checks); dev copy installed; not uploaded (CurseForge has
 0.12.1).** The owner, of one character: "the gold tracking window is open
 everytime when i log in. even though i close it everytime before logging off".

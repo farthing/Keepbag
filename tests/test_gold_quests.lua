@@ -173,7 +173,7 @@ function T.run(ns)
     check(tip:Has("^Gold this session"), "the tooltip's heading")
     check(tip:Has("^Quests %(coins included%) = ") and tip:Has("^Quests = "), "the tooltip has both quest lines")
     check(tip:Has("^Quests: the coins and the reward items"), "and says what they are")
-    ns.char.goldWindow = true
+    ns.settings.goldWindow = true
     ns.Fire("SETTINGS")
     Stub.advance(0)
     local L = ns.GoldWindow.Lines()
@@ -183,7 +183,7 @@ function T.run(ns)
     check(L.quest.y < L.gather.y and L.total.y < L.quest.y, "between gathering and the total")
     local point = L.quest.vendor.points[#L.quest.vendor.points]
     eq(point[2], L.total.vendor.points[#L.total.vendor.points][2], "its vendor column in line with the others")
-    ns.char.goldWindow = false
+    ns.settings.goldWindow = false
     ns.Fire("SETTINGS")
 
     -- A new session starts the quests again too

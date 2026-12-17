@@ -261,12 +261,12 @@ function T.run(ns)
     eq(Gold.Summary().coins, 0, "right-clicking the money starts again")
     -- A left click on the money shows the gold window, the next one hides it (0.10.8)
     check(tip:Has("^Left%-click: show or hide the gold window"), "the tooltip says what a left click does")
-    check(not ns.char.goldWindow, "the gold window is off to begin with")
+    check(not ns.settings.goldWindow, "the gold window is off to begin with")
     hover.scripts.OnClick(hover, "LeftButton")
-    check(ns.char.goldWindow and ns.GoldWindow.Frame():IsShown(), "a left click on the money shows the gold window")
+    check(ns.settings.goldWindow and ns.GoldWindow.Frame():IsShown(), "a left click on the money shows the gold window")
     eq(Gold.Summary().coins, 0, "and starts nothing again")
     hover.scripts.OnClick(hover, "LeftButton")
-    check(not ns.char.goldWindow and not ns.GoldWindow.Frame():IsShown(), "the next left click hides it")
+    check(not ns.settings.goldWindow and not ns.GoldWindow.Frame():IsShown(), "the next left click hides it")
     -- (collapsed, it is the small window that comes and goes)
     ns.char.goldCollapsed = true
     hover.scripts.OnClick(hover, "LeftButton")
@@ -278,7 +278,7 @@ function T.run(ns)
     -- The small window: off by default, on through the setting, closed by its x
     check(ns.GoldWindow.Frame() == nil or not ns.GoldWindow.Frame():IsShown(), "no window by default")
     SlashCmdList.KEEPBAG("gold")
-    check(ns.char.goldWindow and ns.GoldWindow.Frame():IsShown(), "/kb gold shows it")
+    check(ns.settings.goldWindow and ns.GoldWindow.Frame():IsShown(), "/kb gold shows it")
     local newSession = ns.GoldWindow.Frame().newSession
     local label = newSession.label and newSession.label:GetText() or newSession:GetText()
     check(label == "New Session", "the button reads New Session: " .. tostring(label))
@@ -353,7 +353,7 @@ function T.run(ns)
     ns.settings.goldScale = 1
     ns.Fire("SETTINGS")
     check(ns.GoldWindow.Lines().gather.auction:GetText() ~= nil, "the window has a gathering row")
-    ns.char.goldWindow = false
+    ns.settings.goldWindow = false
     ns.Fire("SETTINGS")
     check(not ns.GoldWindow.Frame():IsShown(), "the setting off hides it")
 

@@ -93,11 +93,9 @@ local function Slider(parent, label, x, y, low, high, step, key, show, apply, re
     return slider
 end
 
--- own: the setting is this character's (ns.char), not the account's
-local function Check(parent, label, x, y, key, tooltip, apply, own)
-    local function Kept() return own and ns.char or ns.settings end
+local function Check(parent, label, x, y, key, tooltip, apply)
     local check = W.Check(parent, label, function(on)
-        Kept()[key] = on
+        ns.settings[key] = on
         if apply then apply() else Changed() end
     end)
     check:SetPoint("TOPLEFT", x, y)
@@ -107,7 +105,7 @@ local function Check(parent, label, x, y, key, tooltip, apply, own)
         if key == "borders" then
             check:SetChecked(ns.settings[key] ~= false)
         else
-            check:SetChecked(Kept()[key] and true or false)
+            check:SetChecked(ns.settings[key] and true or false)
         end
     end
     return check
@@ -196,7 +194,7 @@ local function BuildGeneral(page, top)
     -- Keepnet (its Prices.Choices: Automatic, each addon it knows, vendor prices only).
     Heading(page, "Gold per hour", RIGHT, y - 182)
     Check(page, "Show the gold-per-hour window", RIGHT, y - 204, "goldWindow",
-        "A small window with what you have looted and what quests have given you this session, and what it comes to per hour. The same shows when you hover over the money at the bottom of the bag window. Each character keeps this for itself.", nil, true)
+        "A small window with what you have looted and what quests have given you this session, and what it comes to per hour. The same shows when you hover over the money at the bottom of the bag window.")
     Check(page, "Count items handed to you", RIGHT, y - 226, "handedItems",
         "Off: only what you loot counts, and only what comes out of things you looted. On: also other items the game hands you, and what comes out of things you bought or were sent. Items bought at a vendor never count. Quest rewards count either way, on the Quests line.")
     local sourceLabel = W.Text(page, "GameFontHighlightSmall", "Prices from")

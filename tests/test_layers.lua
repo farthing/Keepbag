@@ -72,7 +72,7 @@ function T.run(ns)
     eq(options and options:GetFrameStrata(), "MEDIUM", "the options in the same layer")
     eq(options and options.raised, 1, "in front when opened")
     ns.Options.Toggle()
-    ns.char.goldWindow = true
+    ns.settings.goldWindow = true
     ns.GoldWindow.Apply()
     local gold = ns.GoldWindow.Frame() or ns.GoldWindow.Mini()
     check(gold and gold:IsToplevel(), "the gold window")
