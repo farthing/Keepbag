@@ -8,6 +8,12 @@ and marks carry over once, every change after stays with the character). PUBLISH
 has it. Next notes `release.py --notes --since 0.13.3`. Still unseen in the game when it went
 up: 0.13.3's marks, a bank slot or guild tab bought.
 
+**Seen in the game, 2026-12-17 (the owner, after the upload): "the bank buys work"** (0.12.2:
+a bank bag slot bought through the game's own button). The guild bank tab (0.12.3) is NOT
+seen yet: the owner will buy one "in the next day or 2" and takes it to work meanwhile. It is
+a different way in (the game's own `GuildBankFrame.BuyInfo.PurchaseButton` moved over the red
+tab, no template), so the bank's success does not prove it; if it fails, look there first.
+
 **0.13.3 (2026-12-17): the marks are each character's own too. Tested offline only
 (`test_settings_own.lua`); dev copy installed.** The
 owner, told that 0.13.2 left the marks with the account: "i want protected et al to be
