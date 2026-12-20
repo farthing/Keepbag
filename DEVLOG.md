@@ -8,6 +8,19 @@ and marks carry over once, every change after stays with the character). PUBLISH
 has it. Next notes `release.py --notes --since 0.13.3`. Still unseen in the game when it went
 up: 0.13.3's marks, a bank slot or guild tab bought.
 
+**Skipping the banker's chat: weighed 2026-12-20, LEFT FOR NOW (owner: "if it is going to
+break things let's leave it for now").** The ask: a toggle that goes straight to the personal
+bank instead of the NPC chat. Not built. Why: on Forever the bank opens INSIDE an addon's
+`C_GossipInfo.SelectOptionByIndex`, so the game's BankFrame OnShow runs as addon code and writes
+`BankPanel.bankType` tainted; every right click on a bag item reads it (Mainline
+`ContainerFrame.lua`: `UseContainerItem(..., BankFrame:GetActiveBankType())`), so hearthstones,
+lures and recipes are blocked until a /reload. ForeverForge built this skip and switched it off
+for exactly that (its `Core\Automations.lua`, `AU.BANK_SKIP = false`). Untried idea if it ever
+comes back: after the visit, with BankFrame hidden, `BankFrame.BankPanel:Hide()` (no script
+runs on a hidden frame) so `GetActiveBankType` returns nil without reading the field; other
+leftovers (OpenAllBags run as addon code) unknown. Off by default, Shift to see the chat,
+banker icon 132050, never the account line. Don't raise it again unprompted.
+
 **Seen in the game, 2026-12-17 (the owner, after the upload): "the bank buys work"** (0.12.2:
 a bank bag slot bought through the game's own button). The guild bank tab (0.12.3) is NOT
 seen yet: the owner will buy one "in the next day or 2" and takes it to work meanwhile. It is
