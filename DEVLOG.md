@@ -2,8 +2,10 @@
 
 ## RESUME HERE
 
-**0.14.1 (2026-12-23): the gold clock's error when AFK is hidden. Tested offline only
-(`test_gold.lua`); dev copy installed; NOT on CurseForge (0.14.0 there has the error).** KeepBug
+**0.14.1 (2026-12-23): the gold clock's error when AFK is hidden. ON
+CURSEFORGE the same day, after the owner tried it in the game ("the fix seems to work. it worked
+as explained").** To try such a thing: any dungeon, raid or PvP match (no fight needed), or
+`/run C_CVar.SetCVar("addonChatRestrictionsForced", "1")`, and "0" afterwards. KeepBug
 caught it on 22 and 23 December: `Gold.lua:923` and `:938`, "boolean test on a secret boolean
 value", every second. `UnitIsAFK` is `SecretInChatMessagingLockdown` (the client's
 UnitDocumentation.lua). The clock's tick failed before it moved on, so all but the last minute

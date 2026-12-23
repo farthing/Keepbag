@@ -369,6 +369,17 @@ The owner, after trying the development copy: "works in game, send to curse".
   Save stayed disabled until the editor was clicked and a space typed and removed.
 - Gallery not touched.
 
+## 0.14.1 (2026-12-23)
+
+The owner, after trying it in the game: "push to git and curse".
+
+- **Keepbag 0.14.1 uploaded** as the eleventh file (`dist/Keepbag-0.14.1.zip`, 49 files, 397 KB,
+  the files of tag v0.14.1): release, 1.60.1 only, Auctionator and Questie optional (copied from
+  0.14.0), published automatically once approved. One copy in the list, "Processing"; 0.14.0
+  read "Approved". **Next: `release.py --notes --since 0.14.1`.**
+- Its changelog is `dist/changelog-0.14.1-site.html` (not tracked); my wording.
+- Description and gallery not touched (a fix only).
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
