@@ -246,6 +246,21 @@ function T.run(ns)
     eq(math.floor(s.seconds + 0.5), 601, "ten minutes and a second of play")
     check(s.vendorPerHour and math.abs(s.vendorPerHour - 59900) < 200, "1g in ten minutes: about 6g an hour: " .. tostring(s.vendorPerHour))
 
+    -- The game hides whether you're AFK in a chat lockdown (a boss fight; 0.14.1): the clock runs
+    local wasSecret, wasAFK = issecretvalue, UnitIsAFK
+    issecretvalue = function(value) return value == "SECRET" end
+    UnitIsAFK = function() return "SECRET" end
+    local before = Gold.Seconds()
+    Stub.advance(120)
+    eq(math.floor(Gold.Seconds() - before + 0.5), 120, "AFK hidden: the clock runs on")
+    eq(math.floor(Gold.Summary().seconds - before + 0.5), 120, "and the session's time with it")
+    eq(Gold.Paused(), false, "and it doesn't say paused")
+    issecretvalue, UnitIsAFK = wasSecret, wasAFK
+    Gold.Reset()
+    Stub.advance(570)
+    Stub.loot({ source = "Creature-0-0-0-0-1-0", money = 10000 })
+    Stub.advance(1)
+
     -- The money's tooltip on the bag window
     ToggleAllBags()
     Stub.advance(0)

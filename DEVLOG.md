@@ -2,6 +2,14 @@
 
 ## RESUME HERE
 
+**0.14.1 (2026-12-23): the gold clock's error when AFK is hidden. Tested offline only
+(`test_gold.lua`); dev copy installed; NOT on CurseForge (0.14.0 there has the error).** KeepBug
+caught it on 22 and 23 December: `Gold.lua:923` and `:938`, "boolean test on a secret boolean
+value", every second. `UnitIsAFK` is `SecretInChatMessagingLockdown` (the client's
+UnitDocumentation.lua). The clock's tick failed before it moved on, so all but the last minute
+of a lockdown was lost from the session's time. All three readers now go through
+`Gold.Paused()`; hidden counts as playing.
+
 **0.14.0 (2026-12-23): a guild bank tab's name and icon. ON CURSEFORGE the same day, after the
 owner saw it in the game ("works in game, send to curse"). `test_guild.lua`.** The owner:
 "add guild bank tab customization please".

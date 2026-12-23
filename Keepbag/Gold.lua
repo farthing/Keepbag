@@ -914,13 +914,20 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- The clock: a second at a time, not while AFK
 -- ---------------------------------------------------------------------------------------------
+-- Whether you're AFK. In a chat lockdown (a boss fight, for one) the game hides the answer, and
+-- testing a hidden value is an error: every second, in 0.14.0. Hidden counts as playing.
+function Gold.Paused()
+    local afk = UnitIsAFK and UnitIsAFK("player")
+    if Hidden(afk) then return false end
+    return afk and true or false
+end
+
 local lastTick
 local function Tick()
     local session = Session()
     local now = Now()
     if session and lastTick then
-        local afk = UnitIsAFK and UnitIsAFK("player")
-        if not afk then
+        if not Gold.Paused() then
             -- (a long gap is a loading screen or a stall: counted, but never more than a minute)
             session.active = session.active + math.min(now - lastTick, 60)
         end
@@ -935,14 +942,10 @@ function Gold.Seconds()
     local session = Session()
     if not session then return 0 end
     local extra = 0
-    if lastTick and not (UnitIsAFK and UnitIsAFK("player")) then
+    if lastTick and not Gold.Paused() then
         extra = math.max(0, math.min(Now() - lastTick, 60))
     end
     return session.active + extra
-end
-
-function Gold.Paused()
-    return UnitIsAFK and UnitIsAFK("player") and true or false
 end
 
 -- ---------------------------------------------------------------------------------------------

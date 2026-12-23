@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.14.1
+
+- Fixed: an error every second from the gold counter during boss fights and other moments when
+  the game hides from addons whether you are AFK. The counter's clock also stood still
+  meanwhile, which made gold per hour read too high. It now runs on.
+
 ## 0.14.0
 
 - New: **change a guild bank tab's name and icon** from Keepbag's guild bank window. At the
