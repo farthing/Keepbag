@@ -214,6 +214,49 @@ function T.run(ns)
     Guild.TabButton(2):Click("LeftButton")
     Stub.advance(1)
 
+    -- 0.14.0: a right click on a tab opens the game's picker for its name and icon
+    local picker = GuildBankPopupFrame
+    local function Says(button)
+        local lines, add = {}, GameTooltip.AddLine
+        GameTooltip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
+        button:GetScript("OnEnter")(button)
+        GameTooltip.AddLine = add
+        button:GetScript("OnLeave")(button)
+        return table.concat(lines, " "):find("Right-click to change its name and icon", 1, true) ~= nil
+    end
+    check(not Says(Guild.TabButton(1)), "no word of it for a rank that may not")
+    Guild.TabButton(1):Click("RightButton")
+    check(not picker:IsShown() and Stub.guildTab == 2, "and its right click does nothing")
+    Stub.canEditTabs = true
+    check(Says(Guild.TabButton(1)), "the tooltip tells a rank that may")
+    Guild.TabButton(1):Click("RightButton")
+    Stub.advance(1)
+    eq(Stub.guildTab, 1, "a right click shows the tab")
+    check(picker:IsVisible() and picker:GetParent() == UIParent, "and the game's picker, in sight")
+    eq(picker.name, "Mats", "filled with that tab's name")
+    eq(picker.mode, 2, "editing")
+    picker.name, picker.icon = "Cloth", 135000
+    picker:OkayButton_OnClick()
+    Stub.advance(1)
+    eq(Guild.TabButton(1).icon.texture, 135000, "the new icon on the tab bar")
+    local _, _, renamed = Guild.FooterTexts()
+    eq(renamed, "Cloth: at the guild bank", "the new name below")
+    eq(ns.db.guildBanks["Keepers - Testrealm"].tabs[1].icon, 135000, "and in the copy")
+    check(picker:GetParent() == GuildBankFrame and not picker:IsShown(), "the picker back in the game's frame")
+    Guild.TabButton(1):Click("RightButton")
+    check(picker:IsVisible(), "(open again)")
+    Guild.TabButton(2):Click("LeftButton")
+    Stub.advance(1)
+    check(not picker:IsShown() and picker:GetParent() == GuildBankFrame, "another tab shown closes it")
+    eq(Stub.guildTabs[2].name, "Potions", "and nothing was written to that tab")
+    Guild.TabButton(1):Click("RightButton")
+    Guild.TabButton(2):Click("RightButton")
+    Stub.advance(1)
+    check(picker:IsVisible() and picker.name == "Potions", "a right click on another tab moves it there")
+    Guild.TabButton(3):Click("RightButton")
+    eq(Stub.guildTab, 2, "a tab that can't be viewed: nothing")
+    picker:Hide()
+
     -- The guild leader can buy the next tab
     Stub.guildLeader = true
     ns.Fire("GUILD")
@@ -253,11 +296,15 @@ function T.run(ns)
     Stub.advance(1)
     check(game:GetParent() == Guild.TabButton(4), "(lent again)")
 
+    Guild.TabButton(2):Click("RightButton")
+    check(picker:IsVisible(), "the picker open as the window closes")
     -- Closing the window ends the visit; the bags it opened close too
     Guild.Hide()
     Stub.advance(1)
     eq(Stub.calls.CloseGuildBankFrame, 1, "the visit ended the game's way")
     check(not ns.Bags.AtGuild(), "away from the guild bank")
+    check(not picker:IsShown() and picker:GetParent() == GuildBankFrame, "the picker closed with it")
+    Stub.canEditTabs = false
     check(GuildBankFrame.BuyInfo.PurchaseButton:GetParent() == GuildBankFrame.BuyInfo, "the game's Purchase button handed back with the window closed")
     Stub.guildLeader = false
     check(not Bags.IsShown(), "the bags it opened are closed")

@@ -1481,6 +1481,69 @@ local function LendGuildBuy(slot)
     return true
 end
 
+-- A guild bank tab's name and icon (0.14.0; the owner: "add guild bank tab customization"). The
+-- game's own picker is borrowed (Blizzard_GuildBankUI, GuildBankPopupFrame: every icon, its
+-- filter, the name), which a right click on a tab opens in the game's frame too
+-- (GuildBankTabMixin:OnClick). It is a child of that frame, out of sight under Keepbag, so while
+-- it is open it hangs beside this window; it goes back when it closes. Its Okay is the game's
+-- code and writes to the tab the game shows then (GetCurrentGuildBankTab), so the picker closes
+-- when another tab is shown: a name meant for one tab must not land on another.
+local tabEditor          -- { popup, tab, parent, strata, level, clamped }: while it is borrowed
+local tabEditorHooked = {}
+
+local function CanEditTab(tab)
+    if not Bags.AtGuild() or type(GuildBankPopupFrame) ~= "table" then return false end
+    -- (the Classic clients ask by tab, Forever for all of them)
+    return CanEditGuildBankTabInfo ~= nil and CanEditGuildBankTabInfo(tab) and true or false
+end
+
+local function CloseTabEditor()
+    if not tabEditor then return end
+    local was, popup = tabEditor, tabEditor.popup
+    tabEditor = nil
+    popup:Hide()
+    popup:SetParent(was.parent)
+    popup:SetFrameStrata(was.strata)
+    popup:SetFrameLevel(was.level)
+    popup:SetClampedToScreen(was.clamped)
+    popup:ClearAllPoints()
+    popup:SetPoint("TOPLEFT", was.parent, "TOPRIGHT", 0, 5) -- (as in its XML; it places itself on showing)
+end
+
+local function OpenTabEditor(tab)
+    CloseTabEditor()
+    if not CanEditTab(tab) then return end
+    local popup = GuildBankPopupFrame
+    popup:Hide() -- (its OnShow, which fills it, runs only when it was hidden)
+    if not tabEditorHooked[popup] then
+        tabEditorHooked[popup] = true
+        popup:HookScript("OnHide", CloseTabEditor) -- (Okay, Cancel, Escape)
+    end
+    -- (its OnShow measures from the game's frame, which must have a place, seen or not)
+    if not GuildBankFrame:GetRight() then
+        GuildBankFrame:ClearAllPoints()
+        GuildBankFrame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)
+    end
+    tabEditor = { popup = popup, tab = tab, parent = popup:GetParent(), strata = popup:GetFrameStrata(),
+        level = popup:GetFrameLevel(), clamped = popup:IsClampedToScreen() and true or false }
+    popup:SetParent(UIParent)
+    popup:SetFrameStrata("DIALOG")
+    popup:SetClampedToScreen(true)
+    if IconSelectorPopupFrameModes then popup.mode = IconSelectorPopupFrameModes.Edit end
+    popup:Show()
+    -- (the Classic clients' picker is filled by the click, not by its OnShow)
+    if not IconSelectorPopupFrameModes and popup.Update then popup:Update() end
+    -- Beside the window: right of it, else left of it, whichever has the room
+    local need = (popup:GetWidth() or 0) * popup:GetEffectiveScale()
+    local scale, screen = frame:GetEffectiveScale(), (UIParent:GetWidth() or 0) * UIParent:GetEffectiveScale()
+    popup:ClearAllPoints()
+    if screen - (frame:GetRight() or 0) * scale < need and (frame:GetLeft() or 0) * scale >= need then
+        popup:SetPoint("TOPRIGHT", frame, "TOPLEFT", -8, 0)
+    else
+        popup:SetPoint("TOPLEFT", frame, "TOPRIGHT", 8, 0)
+    end
+end
+
 local function BagButton(index)
     local button = bagButtons[index]
     if button then return button end
@@ -1501,6 +1564,7 @@ local function BagButton(index)
     -- item dropped here goes into this bag, and a bag can be dragged off. A plain click hides or
     -- shows the bag's slots.
     button:RegisterForDrag("LeftButton")
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp") -- (right: a guild bank tab only)
     local function Drop(self)
         if not (CursorHasItem and CursorHasItem()) then return false end
         if self.bankTab then
@@ -1520,8 +1584,9 @@ local function BagButton(index)
             pcall(PickupBagFromSlot, self.inventorySlot)
         end
     end)
-    button:SetScript("OnClick", function(self)
-        if self.guildTab then return GuildTabClick(self) end
+    button:SetScript("OnClick", function(self, mouse)
+        if self.guildTab then return GuildTabClick(self, mouse) end
+        if mouse == "RightButton" then return end
         if self.forSale then
             -- The game's own question (Camelot BankFrame.lua); only the next slot can be bought.
             -- Reached only where the game's button for it could not be made (BuyButton above,
@@ -1606,6 +1671,7 @@ local function RefreshTabBar()
     local most = MAX_BUY_GUILDBANK_TABS or MAX_GUILDBANK_TABS or 8
     if Bags.AtGuild() and IsGuildLeader and IsGuildLeader() and #tabs < most then list[#list + 1] = #tabs + 1 end
     local current = Bags.GuildTab()
+    if tabEditor and (tabEditor.tab ~= current or not Bags.AtGuild()) then CloseTabEditor() end
     for index, tab in ipairs(list) do
         local button = BagButton(index)
         local info = tabs[tab]
@@ -1662,14 +1728,25 @@ GuildTabTooltip = function(self)
     if tab ~= Bags.GuildTab() and info.viewable then
         GameTooltip:AddLine("Click to show it", accent[1], accent[2], accent[3])
     end
+    if info.viewable and CanEditTab(tab) then
+        GameTooltip:AddLine("Right-click to change its name and icon", accent[1], accent[2], accent[3])
+    end
 end
 
-GuildTabClick = function(self)
+GuildTabClick = function(self, mouse)
+    local right = mouse == "RightButton"
     if self.forSale then
+        if right then return end
         -- (reached only where the game's own button could not be borrowed: LendGuildBuy)
         if Bags.AtGuild() and StaticPopup_Show then StaticPopup_Show("CONFIRM_BUY_GUILDBANK_TAB") end
-    elseif self.guildInfo and self.guildInfo.viewable and self.guildTab ~= Bags.GuildTab() then
-        Bags.SetGuildTab(self.guildTab)
+    elseif self.guildInfo and self.guildInfo.viewable then
+        local tab = self.guildTab
+        if right and not CanEditTab(tab) then return end
+        if tab ~= Bags.GuildTab() then
+            CloseTabEditor()
+            Bags.SetGuildTab(tab)
+        end
+        if right then OpenTabEditor(tab) end
     end
 end
 
@@ -2130,6 +2207,7 @@ local function Create()
         if spec.where == "bank" then
             if ns.Takeover and ns.Takeover.BankClosed then ns.Takeover.BankClosed() end
         elseif spec.where == "guild" then
+            CloseTabEditor()
             ReturnGuildBuy() -- (the game's Purchase button, back in the game's frame)
             if ns.Takeover and ns.Takeover.GuildClosed then ns.Takeover.GuildClosed() end
         elseif ns.Takeover then

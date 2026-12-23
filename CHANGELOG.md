@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.14.0
+
+- New: **change a guild bank tab's name and icon** from Keepbag's guild bank window. At the
+  guild bank, right-click the tab: the game's own icon picker opens beside the window. You
+  need a rank that may edit the tabs; the tab's tooltip says so when you can.
+
 ## 0.13.3
 
 - **The marks are each character's own too**: protected, junk, greys you keep, and pins in

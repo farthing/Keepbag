@@ -189,6 +189,8 @@ function Frame:SetVerticalScroll(offset) self.verticalScroll = offset end
 function Frame:GetVerticalScroll() return self.verticalScroll or 0 end
 -- Where a frame is: as the test sets it, or the middle of the screen
 function Frame:GetLeft() return self.left or 500 end
+-- (none for a frame that was never given a place, as in the game)
+function Frame:GetRight() return #self.points > 0 and self:GetLeft() + (self.width or 0) or nil end
 function Frame:GetTop() return self.top or 600 end
 function Frame:GetBottom() return self.bottom or (self:GetTop() - (self.height or 0)) end
 function Frame:GetCenter() return 700, 500 end
@@ -993,6 +995,27 @@ do
         StaticPopup_Show("CONFIRM_BUY_GUILDBANK_TAB")
         Stub.gameAsks = nil
     end)
+end
+-- Its picker for a tab's name and icon (GuildBankPopupFrame): its OnShow measures from the
+-- game's frame, its Okay writes to the tab shown then. Stub.canEditTabs: the rank may.
+function GetScreenWidth() return 1920 end
+GuildBankPopupFrame = CreateFrame("Frame", "GuildBankPopupFrame", GuildBankFrame)
+GuildBankPopupFrame:Hide()
+GuildBankPopupFrame:SetSize(525, 495)
+IconSelectorPopupFrameModes = { New = 1, Edit = 2 }
+GuildBankPopupFrame:SetScript("OnShow", function(self)
+    Stub.calls.TabPicker = (Stub.calls.TabPicker or 0) + 1
+    self.measured = GetScreenWidth() - GuildBankFrame:GetRight()
+    self.name, self.icon = GetGuildBankTabInfo(GetCurrentGuildBankTab())
+end)
+function GuildBankPopupFrame:OkayButton_OnClick()
+    self:Hide()
+    SetGuildBankTabInfo(GetCurrentGuildBankTab(), self.name, self.icon)
+end
+function CanEditGuildBankTabInfo() return Stub.canEditTabs or false end
+function SetGuildBankTabInfo(tab, name, icon)
+    Stub.guildTabs[tab].name, Stub.guildTabs[tab].icon = name, icon
+    Stub.fire("GUILDBANK_UPDATE_TABS")
 end
 function GetGuildInfo() return Stub.guildName end
 function IsInGuild() return Stub.guildName ~= nil end
