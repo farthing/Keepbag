@@ -352,6 +352,23 @@ that current settings stay once, each change per character will stay after". Eve
   running; the extension connected about a minute after it was started.
 - Gallery not touched.
 
+## 0.14.0 (2026-12-23)
+
+The owner, after trying the development copy: "works in game, send to curse".
+
+- **Keepbag 0.14.0 uploaded** as the tenth file (`dist/Keepbag-0.14.0.zip`, 49 files, 397 KB,
+  the files of tag v0.14.0): release, 1.60.1 only, Auctionator and Questie optional (copied
+  from 0.13.3), published automatically once approved, display name "Keepbag 0.14.0". "File
+  uploaded successfully", one copy in the list; 0.13.3 read "Approved".
+  **Next: `release.py --notes --since 0.14.0`.**
+- Its changelog is written for the site (`dist/changelog-0.14.0-site.html`, not tracked): one
+  section, "Change a guild bank tab's name and icon". My wording, not read by the owner before
+  it went up.
+- **Description**: the site held the file's text letter for letter (7432 characters without
+  spaces); one point added at the top of the "New:" list (7616 after).
+  Save stayed disabled until the editor was clicked and a space typed and removed.
+- Gallery not touched.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.

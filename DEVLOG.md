@@ -2,8 +2,8 @@
 
 ## RESUME HERE
 
-**0.14.0 (2026-12-23): a guild bank tab's name and icon. Tested offline only
-(`test_guild.lua`); dev copy installed; not uploaded (CurseForge has 0.13.3).** The owner:
+**0.14.0 (2026-12-23): a guild bank tab's name and icon. ON CURSEFORGE the same day, after the
+owner saw it in the game ("works in game, send to curse"). `test_guild.lua`.** The owner:
 "add guild bank tab customization please".
 
 - **How**: a right click on a tab of the guild window's bar (`GuildTabClick`) shows that tab and
@@ -17,8 +17,7 @@
   and icon" only then.
 - The Classic clients' picker is an older one, filled by the click and not by its OnShow
   (`popup:Update()`): read in their source, never run.
-- **To see in the game**: /reload, guild bank, right-click a tab, pick an icon, Okay: the tab
-  bar and the footer change. Then: the picker's look and place beside the window, its icon
+- **Not said by the owner in so many words** (they said "works in game"): the picker's look and place beside the window, its icon
   type menu in front of it, and the game not blocking the Okay.
 
 **0.13.3 is ON CURSEFORGE since 2026-12-17** (the owner: "push both to curse"; ninth file,
