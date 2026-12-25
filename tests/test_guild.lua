@@ -333,6 +333,38 @@ function T.run(ns)
     -- Another character of the same guild sees the same copy (the account's)
     eq(ns.db.guildBanks["Keepers - Testrealm"].tabs[2].items[2].id, 7003, "kept on the account")
 
+    -- A lower rank at the vault doesn't shut a tab's copy (0.14.2). The tab list kept is the
+    -- last visitor's: a character whose rank may not view Potions marked it so, and away it was
+    -- greyed for every character, its contents still kept. Away, a tab with a copy can be shown.
+    local function Holds(id)
+        for _, cell in ipairs(Guild.Cells()) do
+            if cell.slot and cell.slot.item and cell.slot.item.id == id then return true end
+        end
+        return false
+    end
+    Stub.guildTabs[2].viewable = false
+    Stub.openGuild()
+    Stub.advance(1)
+    check(Guild.TabButton(2).icon.desaturated, "at the vault: greyed for a rank that can't view it")
+    Guild.Hide()
+    Stub.advance(1)
+    check(not ns.Bags.AtGuild(), "away again")
+    local potions = ns.db.guildBanks["Keepers - Testrealm"].tabs[2]
+    check(potions.viewable == false and potions.items[2].id == 7003, "its copy kept through that visit")
+    SlashCmdList.KEEPBAG("guild")
+    Stub.advance(1)
+    check(not Guild.TabButton(2).icon.desaturated, "away: a tab with a copy is not greyed")
+    check(Guild.TabButton(3).icon.desaturated, "away: a tab nobody saw into stays greyed")
+    Guild.TabButton(2):Click("LeftButton")
+    Stub.advance(1)
+    check(Holds(7003), "and a click shows it, as last seen")
+    Guild.TabButton(3):Click("LeftButton")
+    Stub.advance(1)
+    check(Holds(7003), "a click on the greyed one changes nothing")
+    Guild.Hide()
+    Stub.advance(1)
+    Stub.guildTabs[2].viewable = nil
+
     -- Switched off: the game's own guild bank
     ns.settings.guildTakeOver = false
     Stub.openGuild()

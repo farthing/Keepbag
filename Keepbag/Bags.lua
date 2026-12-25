@@ -554,9 +554,13 @@ function Bags.GuildTabs()
     end
     local copy = Bags.GuildCopy()
     if not copy or not copy.tabs then return tabs end
+    -- The tab list kept is the last visitor's, "viewable" with it: a character whose rank may
+    -- not view a tab marked it so for every character, and its copy, still kept, could be shown
+    -- by none (0.14.2). Away, a tab with a copy can be shown, whoever saw into it.
     for tab = 1, copy.count or #copy.tabs do
         local seen = copy.tabs[tab] or {}
-        tabs[tab] = { name = seen.name, icon = seen.icon, viewable = seen.viewable ~= false, seen = seen.items ~= nil }
+        local kept = seen.items ~= nil
+        tabs[tab] = { name = seen.name, icon = seen.icon, viewable = kept or seen.viewable ~= false, seen = kept }
     end
     return tabs
 end

@@ -2,6 +2,27 @@
 
 ## RESUME HERE
 
+**0.14.2 (2026-12-25): a lower rank's visit no longer shuts a tab's copy. Tested offline only
+(`test_guild.lua`); dev copy installed; NOT on CurseForge.** The owner asked whether the
+guild bank away from the vault could use the latest copy from any character in the guild. It
+does since 0.10.0 (one copy per guild, the account's: `KeepbagDB.guildBanks`), told so; their
+saved file showed one copy shared by five characters. The one flaw found while checking, and
+the owner: "fix the rank limit".
+
+- **The flaw**: the tab list in the copy is the last visitor's, `viewable` with it. A
+  character whose rank may not view a tab wrote `viewable = false`; the tab's items stayed
+  (they are only rewritten by a character that can see them), but away `Bags.GuildTabs` gave
+  the tab as not viewable, so its button was greyed and its click did nothing, on every
+  character.
+- **The fix** (`Bags.GuildTabs`, the away branch only): a tab with items kept is viewable,
+  whoever saw into it. A tab nobody saw into keeps the last visitor's word.
+- **My choices, not the owner's words**: a character whose own rank can't view a tab sees its
+  copy away from the vault (it is the account's copy, from their own other character). AT the
+  vault nothing changed: such a tab is greyed and "you can't view this tab", as the game has it.
+- **Cannot be seen in the owner's game yet**: their guild has one tab. To see it: two tabs, the
+  second closed to a lower rank; open it on the higher character, visit the vault on the lower,
+  then `/kb guild` anywhere: the second tab is lit and a click shows it.
+
 **0.14.1 (2026-12-23): the gold clock's error when AFK is hidden. ON
 CURSEFORGE the same day, after the owner tried it in the game ("the fix seems to work. it worked
 as explained").** To try such a thing: any dungeon, raid or PvP match (no fight needed), or

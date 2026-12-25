@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.14.2
+
+- Fixed: the guild bank away from the vault, when your characters have different ranks. After
+  a visit by a character whose rank may not view a tab, that tab was greyed and could not be
+  clicked on any of your characters, though its contents were still remembered. A tab whose
+  contents are remembered can now always be shown, as last seen.
+
 ## 0.14.1
 
 - Fixed: an error every second from the gold counter during boss fights and other moments when
