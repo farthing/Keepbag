@@ -4,8 +4,8 @@
 
 **0.15.1 (2026-12-27): links from the remembered banks.** The owner: "would it be possible to add the
 ability to link items from player bank, which is opened away from the bank, in chat". CopyClick in
-Window.lua hands the saved link to HandleModifiedItemClick, as GuildClick does at the vault. NOT yet
-seen in the game; dev copy installed, NOT on CurseForge. No new file: /reload.
+Window.lua hands the saved link to HandleModifiedItemClick, as GuildClick does at the vault. The
+owner tried it: "works well. update curse and git": on CurseForge the same day (PUBLISHING.md).
 
 **0.15.0 (2026-12-26): the welcome window. Tested offline only (`test_welcome.lua`); dev copy
 installed; the owner: "that's good send it": on CurseForge the same day (PUBLISHING.md).** GitHub issue 1

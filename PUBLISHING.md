@@ -395,6 +395,16 @@ The owner, after the welcome window was installed for them: "that's good send it
 - GitHub issue 1 stays open: the reporter also wrote "Tested without addons on an alt also, same
   thing". If Keepbag was off too, it is not the cause. Asked them 2026-12-26; waiting for the answer.
 
+## 0.15.1 (2026-12-27)
+
+The owner, after trying the chat links from the remembered bank: "works well. update curse and git".
+
+- **Keepbag 0.15.1 uploaded** as the thirteenth file (`dist/Keepbag-0.15.1.zip`, 50 files, 400 KB,
+  the files of tag v0.15.1): release, 1.60.1 only, Auctionator and Questie optional (copied from
+  0.15.0), published automatically once approved. One copy in the list.
+  **Next: `release.py --notes --since 0.15.1`.**
+- Description and gallery not touched.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
