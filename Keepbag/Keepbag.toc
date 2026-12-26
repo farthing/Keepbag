@@ -4,7 +4,7 @@
 ## Author: farthing
 ## X-License: MIT
 ## X-Curse-Project-ID: 1857635
-## Version: 0.14.2
+## Version: 0.15.0
 ## IconTexture: Interface\AddOns\Keepbag\Media\Icon
 ## SavedVariables: KeepbagDB
 ## SavedVariablesPerCharacter: KeepbagCharDB
@@ -32,3 +32,4 @@ UI\Window.lua
 UI\Options.lua
 UI\GoldWindow.lua
 UI\Takeover.lua
+UI\Welcome.lua

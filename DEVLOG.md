@@ -2,6 +2,22 @@
 
 ## RESUME HERE
 
+**0.15.0 (2026-12-26): the welcome window. Tested offline only (`test_welcome.lua`); dev copy
+installed (a new file: full restart of the game); NOT on CurseForge.** GitHub issue 1
+("Disappeared bag icons", answered 2026-12-26, left open): somebody new took the hidden game bag
+buttons for a fault. A line in chat was my idea; the owner: "people might not see the chat
+message though", then "maybe a welcome window with a quick bullet point thing saying what it does
+and the quick commands?".
+
+- `UI\Welcome.lua`: five points, seven commands, and why the game's bag buttons are gone with a
+  button that turns `hideGameBagBar` over. The wording is mine.
+- By itself only when nothing was saved yet (`KeepbagDB.welcome = "due"`, Data.Load), 4 s after
+  login, not in a fight, at each login until closed. Accounts from before never see it by
+  itself. `/kb welcome` any time (the owner asked for the command too).
+- wowstub: timers due at the same moment now run in the order asked for (table.sort shuffled
+  them; one more waiting timer failed two old `/kb hitch test` checks).
+- To see in the game: every line fits, the window's height, all looks.
+
 **0.14.2 (2026-12-25): a lower rank's visit no longer shuts a tab's copy. Tested offline only
 (`test_guild.lua`); dev copy installed; NOT on CurseForge.** The owner asked whether the
 guild bank away from the vault could use the latest copy from any character in the guild. It

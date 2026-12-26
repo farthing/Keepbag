@@ -477,10 +477,15 @@ end
 function Stub.advance(seconds)
     local stop = Stub.now + (seconds or 0)
     while true do
-        table.sort(Stub.timers, function(a, b) return a.at < b.at end)
-        local timer = Stub.timers[1]
+        -- (the soonest; of several due at the same moment the one asked for first: table.sort
+        -- shuffles equals, and one more waiting timer changed which ran first)
+        local first
+        for i, entry in ipairs(Stub.timers) do
+            if not first or entry.at < Stub.timers[first].at then first = i end
+        end
+        local timer = first and Stub.timers[first]
         if not timer or timer.at > stop then break end
-        table.remove(Stub.timers, 1)
+        table.remove(Stub.timers, first)
         Stub.now = math.max(Stub.now, timer.at)
         timer.fn()
     end
@@ -1304,7 +1309,7 @@ function Stub.reload()
     Stub.overrides = {}
     Stub.categories = {}
     UISpecialFrames = {}
-    for _, name in ipairs({ "KeepbagWindow", "KeepbagBankWindow", "KeepbagGuildWindow", "KeepbagOptions", "KeepbagGold", "KeepbagMinimapButton", "KeepbagOptionsTab1",
+    for _, name in ipairs({ "KeepbagWindow", "KeepbagBankWindow", "KeepbagGuildWindow", "KeepbagOptions", "KeepbagWelcome", "KeepbagGold", "KeepbagMinimapButton", "KeepbagOptionsTab1",
         "KeepbagOptionsTab2", "KeepbagOptionsTab3" }) do
         _G[name] = nil
     end

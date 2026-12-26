@@ -42,6 +42,7 @@ local HELP = {
     "/kb forgetbank NAME  takes another character's bank off the list beside the Bank button (one you deleted)",
     "/kb guild  shows or hides your guild bank (anywhere: each tab as you last saw it)",
     "/kb options  opens the options",
+    "/kb welcome  shows what Keepbag does and its commands, as at the first start",
     "/kb minimap  shows or hides the minimap button",
     "/kb columns N  sets how many cells across (6 to 24)",
     "/kb hitch  records a minute of bag openings, for reporting a stall when bags open",
@@ -529,6 +530,8 @@ SlashCmdList.KEEPBAG = function(message)
         if rest == "reset" then ns.Gold.Reset() else ns.GoldWindow.Toggle() end
     elseif command == "options" or command == "config" then
         ns.Options.Toggle()
+    elseif command == "welcome" then
+        ns.Welcome.Show()
     elseif command == "minimap" then
         ns.settings.minimapButton = not ns.settings.minimapButton
         ns.Fire("SETTINGS")

@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.15.0
+
+- New: **a welcome window** the first time you use Keepbag: what it does, the quick commands, and
+  where the game's own bag buttons went, with a button that brings them back. If you already
+  use Keepbag it doesn't come up by itself; `/kb welcome` shows it any time.
+
 ## 0.14.2
 
 - Fixed: the guild bank away from the vault, when your characters have different ranks. After

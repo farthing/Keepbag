@@ -30,7 +30,7 @@ PARTS = ["Keepbag_JunkSeller", "Keepbag_QuestJunk"]
 ALLOWED_GLOBALS = {
     "KeepbagDB", "KeepbagCharDB",
     "SLASH_KEEPBAG1", "SLASH_KEEPBAG2",
-    "KeepbagWindow", "KeepbagBankWindow", "KeepbagGuildWindow", "KeepbagOptions", "KeepbagGold", "KeepbagMinimapButton", "KeepbagToggleButton", "KeepbagOptionsTab1", "KeepbagOptionsTab2", "KeepbagOptionsTab3",
+    "KeepbagWindow", "KeepbagBankWindow", "KeepbagGuildWindow", "KeepbagOptions", "KeepbagWelcome", "KeepbagGold", "KeepbagMinimapButton", "KeepbagToggleButton", "KeepbagOptionsTab1", "KeepbagOptionsTab2", "KeepbagOptionsTab3",
     "Keepbag_OnAddonCompartmentClick", "Keepbag_OnAddonCompartmentEnter", "Keepbag_OnAddonCompartmentLeave",
     # Keepbag's copies of the game's fonts (the game names every font an addon makes)
     "KeepbagGameFontHighlightSmall", "KeepbagGameFontNormalSmall", "KeepbagGameFontDisableSmall",

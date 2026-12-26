@@ -172,7 +172,7 @@ Marks: a small coloured corner on the item's cell. Orange, top left = junk. Gree
 right = protected. Blue, bottom left = pinned. Yellow, top left = a quest leftover (with the
 Quest Junk part; dotted = check it yourself).
 
-Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb selljunk` (at a vendor), `/kb options`,
+Slash commands: `/kb` (or `/keepbag`) opens and closes the window, `/kb sort`, `/kb sortjunk`, `/kb selljunk` (at a vendor), `/kb options`, `/kb welcome` (what Keepbag does, and its commands),
 `/kb gold` (the gold-per-hour window; `/kb gold reset` starts the session again), `/kb bank` (your
 bank, anywhere: as last seen away from a banker), `/kb forgetbank NAME` (takes a deleted character's bank off the list), `/kb guild` (your guild bank, likewise), `/kb minimap`,
 `/kb columns N`. For tracking down stalls when bags open: `/kb hitch` (records

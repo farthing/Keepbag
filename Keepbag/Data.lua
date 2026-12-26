@@ -106,7 +106,8 @@ end
 
 -- Called on PLAYER_LOGIN, when the game has loaded both saved tables
 function Data.Load()
-    KeepbagDB = type(KeepbagDB) == "table" and KeepbagDB or {}
+    -- (nothing saved yet: new to Keepbag, so the welcome window comes up, UI\Welcome.lua)
+    KeepbagDB = type(KeepbagDB) == "table" and KeepbagDB or { welcome = "due" }
     local known = type(KeepbagCharDB) == "table" -- (this character has run Keepbag before)
     KeepbagCharDB = known and KeepbagCharDB or {}
     local db, char = KeepbagDB, KeepbagCharDB
