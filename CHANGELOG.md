@@ -3,6 +3,12 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.15.1
+
+- New: **link items in chat from a remembered bank**. Away from the bank, Shift + click an item while
+  you are typing in chat to link it; Ctrl + click tries it on. Your other characters' banks and the
+  remembered guild bank tabs do it too.
+
 ## 0.15.0
 
 - New: **a welcome window** the first time you use Keepbag: what it does, the quick commands, and

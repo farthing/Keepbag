@@ -240,7 +240,17 @@ end
 local Cover -- further down
 local BankRightClick -- just below
 
--- A cell of the bank's copy (0.9.0): a picture, its count and its tooltip, nothing more. Not
+-- Shift + click puts a remembered item's link in the chat line being typed, Ctrl + click tries it
+-- on: the game's own way with a link (0.15.1). A plain click does nothing: the item isn't here.
+local function CopyClick(self)
+    local item = self.slot and self.slot.copy and self.slot.item
+    if not item then return end
+    local link = item.link
+    if type(link) ~= "string" and item.id then link = select(2, C_Item.GetItemInfo(item.id)) end
+    if link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
+end
+
+-- A cell of the bank's copy (0.9.0): a picture, its count, its tooltip and its link. Not
 -- the game's button: away from the bank there is nothing to use or move, and a plain frame
 -- can be made at any time, in combat too.
 local function CopyButton(slot)
@@ -266,6 +276,7 @@ local function CopyButton(slot)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button:SetScript("OnClick", CopyClick)
     return button
 end
 

@@ -172,6 +172,13 @@ function T.run(ns)
     eq(copy[5] and copy[5].slot.item and copy[5].slot.item.count, 20, "the cloth as last seen, pinned still")
     local shown = Bank.ButtonOf("copy:6:1")
     check(shown and shown.copy and shown:IsShown(), "drawn by a plain cell")
+    -- 0.15.1: Shift + click links it in chat (the game's own function decides by the keys held)
+    local linked
+    local Handle = HandleModifiedItemClick
+    HandleModifiedItemClick = function(link) linked = link return true end
+    shown:Click("LeftButton")
+    check(type(linked) == "string" and linked == shown.slot.item.link, "a click hands the item's link to the game: " .. tostring(linked))
+    HandleModifiedItemClick = Handle
     check(not Bank.ButtonOf("6:1"):IsShown(), "the live button put away")
     local _, kept, seen = Bank.FooterTexts()
     check(tostring(seen):find("^As last seen") ~= nil, "it says when it was seen: " .. tostring(seen))

@@ -19,7 +19,7 @@ All your bags in one window, for World of Warcraft: Forever. In the looks of
   money kept in the bank). Right-click moves an item into the bank or back out;
   **Alt + right-click moves every stack of that item** at once. Every
   visit is remembered: the Bank button in the bag window (or `/kb bank`) shows your bank
-  anywhere, as you last saw it (read-only). **Your other characters' banks** are in the list
+  anywhere, as you last saw it (read-only; **Shift + click links an item in chat**, Ctrl + click tries it on). **Your other characters' banks** are in the list
   beside the Bank button, each as that character last saw it (a character is listed once it
   has logged in with Keepbag after a visit to a banker). Options > Banks has its own size,
   icon size and padding, and "Open Keepbag's bank at a banker" to turn it off.
