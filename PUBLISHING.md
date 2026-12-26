@@ -391,7 +391,9 @@ The owner, after the welcome window was installed for them: "that's good send it
 - Its changelog is `dist/changelog-0.15.0-site.html` (not tracked): the welcome window, and the
   guild bank fix of 0.14.2, which was never uploaded by itself. My wording.
 - Description and gallery not touched.
-- GitHub issue 1 is still open: once approved, it can be answered that new users are now told.
+- Approved the same day (the owner saw it).
+- GitHub issue 1 stays open: the reporter also wrote "Tested without addons on an alt also, same
+  thing". If Keepbag was off too, it is not the cause. Asked them 2026-12-26; waiting for the answer.
 
 ## Still to do
 
