@@ -3,7 +3,7 @@
 ## RESUME HERE
 
 **0.15.0 (2026-12-26): the welcome window. Tested offline only (`test_welcome.lua`); dev copy
-installed (a new file: full restart of the game); NOT on CurseForge.** GitHub issue 1
+installed; the owner: "that's good send it": on CurseForge the same day (PUBLISHING.md).** GitHub issue 1
 ("Disappeared bag icons", answered 2026-12-26, left open): somebody new took the hidden game bag
 buttons for a fault. A line in chat was my idea; the owner: "people might not see the chat
 message though", then "maybe a welcome window with a quick bullet point thing saying what it does

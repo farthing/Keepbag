@@ -380,6 +380,19 @@ The owner, after trying it in the game: "push to git and curse".
 - Its changelog is `dist/changelog-0.14.1-site.html` (not tracked); my wording.
 - Description and gallery not touched (a fix only).
 
+## 0.15.0 (2026-12-26)
+
+The owner, after the welcome window was installed for them: "that's good send it".
+
+- **Keepbag 0.15.0 uploaded** as the twelfth file (`dist/Keepbag-0.15.0.zip`, 50 files, 400 KB,
+  the files of tag v0.15.0): release, 1.60.1 only, Auctionator and Questie optional (copied from
+  0.14.1), published automatically once approved. One copy in the list; 0.14.1 read "Approved".
+  **Next: `release.py --notes --since 0.15.0`.**
+- Its changelog is `dist/changelog-0.15.0-site.html` (not tracked): the welcome window, and the
+  guild bank fix of 0.14.2, which was never uploaded by itself. My wording.
+- Description and gallery not touched.
+- GitHub issue 1 is still open: once approved, it can be answered that new users are now told.
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
