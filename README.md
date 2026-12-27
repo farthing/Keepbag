@@ -184,6 +184,12 @@ that character holds carries the mark. A character new to Keepbag starts with no
 bags are each character's own, and so is every setting in the options: a character new to
 Keepbag starts like the one you played last.
 
+## Also by me
+
+- [Keepnet](https://github.com/farthing/Keepnet): fishing with one key, a live panel and a history of every session.
+- [Keepglow](https://github.com/farthing/Keepglow): Bartender4 buttons that light up when they are worth pressing.
+- [KeepBug](https://github.com/farthing/KeepBug): catches the errors of your addons and lists them, ready to copy for a report.
+
 ## Development
 
 - `Keepbag\` is the addon; `Keepbag_JunkSeller\` and `Keepbag_QuestJunk\` are its parts,

@@ -404,6 +404,8 @@ The owner, after trying the chat links from the remembered bank: "works well. up
   0.15.0), published automatically once approved. One copy in the list.
   **Next: `release.py --notes --since 0.15.1`.**
 - Description and gallery not touched.
+- **2026-12-27: "Also by me"** on the CurseForge page and in the README now names all the other addons (Keepglow and KeepBug
+  wait for a moderator, so their CurseForge links open only once approved). Saved, and read back after a reload.
 
 ## Still to do
 
