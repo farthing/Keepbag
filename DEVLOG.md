@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-**0.15.2 (2026-12-30): what fuzzing found. NOT pushed, not uploaded: waits for the owner's word. Dev copy
+**0.15.2 (2026-12-30): what fuzzing found. On GitHub and CurseForge the same day (PUBLISHING.md). Dev copy
 installed, not yet tried in the game.** `tests\fuzz.py [runs] [steps] [first seed] [spoil]` (60 x 100
 in about 15 s; `one SEED STEPS` replays), each find held by `tests\test_fuzz_finds.lua`. The largest change
 is `Fits` in Data.lua (the shapes of the saved data; what doesn't fit is dropped at login): tried on copies

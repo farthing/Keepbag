@@ -407,6 +407,13 @@ The owner, after trying the chat links from the remembered bank: "works well. up
 - **2026-12-27: "Also by me"** on the CurseForge page and in the README now names all the other addons (Keepglow and KeepBug
   wait for a moderator, so their CurseForge links open only once approved). Saved, and read back after a reload.
 
+## 0.15.2 (2026-12-30)
+
+The owner: "push it all up please". GitHub (main, tag v0.15.2) and **Keepbag 0.15.2 uploaded** as the fourteenth file
+(`dist/Keepbag-0.15.2.zip`, 50 files): release, 1.60.1 only, Auctionator and Questie optional (copied from 0.15.1),
+published automatically once approved. One copy in the list. The changelog goes in as a `paste` event with
+`text/html` on the visible editor. **Next: `release.py --notes --since 0.15.2`.**
+
 ## Still to do
 
 1. Wait for moderation; then check the public page, the gallery order and the issues link.
