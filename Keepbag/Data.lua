@@ -87,10 +87,90 @@ local function Migrate(settings)
     settings.marks = nil
 end
 
+-- (a value of another kind than the setting's, from a spoilt or hand-edited file, is no setting)
 local function Fill(target, defaults)
     for key, value in pairs(defaults) do
-        if target[key] == nil then target[key] = value end
+        if type(target[key]) ~= type(value) then target[key] = value end
     end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Saved data of the wrong shape: a file edited by hand, spoilt, or left by a version that kept
+-- it another way. One wrong value stopped a window from drawing, or (a pin at cell 1000000000)
+-- the game itself, at every login until the file was thrown away. So each value that isn't what
+-- it should be is dropped when the data is loaded, and all the others stay.
+-- A shape is the name of a kind of value, a function that says whether a value will do, or
+-- { each = shape, need = { keys }, [key] = shape }: what doesn't fit is taken out of the table,
+-- and a table without what it needs doesn't fit itself.
+-- ---------------------------------------------------------------------------------------------
+local function Number(value)
+    return type(value) == "number" and value > -1e15 and value < 1e15 -- (not infinite, not "nan")
+end
+local function Whole(least, most)
+    return function(value)
+        return type(value) == "number" and value >= least and value <= most and value == math.floor(value)
+    end
+end
+local COUNT = Whole(0, 1e12) -- (also a moment: time() is past 1.7e9)
+local POINTS = { TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
+    BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true }
+local function Point(value) return POINTS[value] == true end
+
+local PINS = { each = Whole(1, 2000) }
+local PLACE = { need = { 1, 2, 3, 4 }, Point, Point, Number, Number }
+local ITEM = { need = { "id" }, id = COUNT, link = "string", count = COUNT }
+local BANK = {
+    name = "string", realm = "string", seen = COUNT, max = Whole(0, 40), bought = Whole(0, 40), money = Number,
+    bags = { each = { need = { "size" }, size = Whole(0, 200), kind = "string", name = "string", link = "string" } },
+    items = { each = ITEM },
+}
+local GUILD_BANK = {
+    need = { "tabs" }, seen = COUNT, money = Number, count = Whole(0, 100),
+    tabs = { each = { name = "string", seen = COUNT, items = { each = ITEM } } },
+}
+local function Between(least, most)
+    return function(value) return type(value) == "number" and value >= least and value <= most end
+end
+local PART = Between(0, 1)
+local SETTINGS = { schemes = { each = "string" }, accentColor = { need = { 1, 2, 3 }, PART, PART, PART },
+    windowOpacity = PART, glassWindow = PART, minimapAngle = Number, borderSize = Between(1, 10) }
+-- (wider than Options lets them go: only what could not be a choice is dropped)
+for _, window in ipairs({ "", "bank", "guild" }) do
+    local function Name(name) return window == "" and name or window .. name:sub(1, 1):upper() .. name:sub(2) end
+    SETTINGS[Name("columns")], SETTINGS[Name("rows")] = Between(1, 100), Between(1, 100)
+    SETTINGS[Name("scale")], SETTINGS[Name("iconSize")], SETTINGS[Name("iconPadding")] = Between(0.1, 10), Between(1, 200), Between(0, 100)
+end
+SETTINGS.goldScale, SETTINGS.optionsScale = SETTINGS.scale, SETTINGS.scale
+local CHARACTER = {
+    pins = PINS, bankPins = PINS, bank = BANK,
+    position = PLACE, bankPosition = PLACE, guildPosition = PLACE, goldPosition = PLACE,
+    guildKey = "string", guildTab = Whole(1, 100), goldHidden = Number, goldLoose = Number,
+    fished = { each = COUNT }, looted = { each = COUNT },
+    gold = {
+        started = Number, active = Number, money = Number, gatherMoney = Number, questMoney = Number,
+        items = { each = { need = { "count" }, id = COUNT, link = "string", count = COUNT, opened = COUNT,
+            gathered = COUNT, quest = COUNT } },
+    },
+}
+local ACCOUNT = {
+    settings = SETTINGS, characters = { each = SETTINGS },
+    marks = { each = { junk = { each = "boolean" }, notJunk = { each = "boolean" }, guildPins = { each = PINS } } },
+    banks = { each = BANK }, guildBanks = { each = GUILD_BANK },
+}
+
+-- Whether a value fits a shape, once what doesn't fit inside it is taken out
+local function Fits(value, shape)
+    if type(shape) == "string" then return type(value) == shape end
+    if type(shape) == "function" then return shape(value) end
+    if type(value) ~= "table" then return false end
+    for key, inner in pairs(value) do
+        local wanted = shape[key] or shape.each
+        if wanted and not Fits(inner, wanted) then value[key] = nil end
+    end
+    for _, key in ipairs(shape.need or {}) do
+        if value[key] == nil then return false end
+    end
+    return true
 end
 
 -- What a character's marks are made of (KeepbagDB.marks[character][kind])
@@ -111,6 +191,8 @@ function Data.Load()
     local known = type(KeepbagCharDB) == "table" -- (this character has run Keepbag before)
     KeepbagCharDB = known and KeepbagCharDB or {}
     local db, char = KeepbagDB, KeepbagCharDB
+    Fits(db, ACCOUNT)
+    Fits(char, CHARACTER)
     -- db.settings: what a character without settings of its own starts from. Until 0.13.0 the
     -- account's one set; since 0.13.2 a copy of the settings of the character played last
     -- (Data.Leave), so a new character looks like the one before it.
@@ -155,6 +237,8 @@ function Data.Load()
     for _, kind in ipairs(MARKS) do
         if type(marks[kind]) ~= "table" then marks[kind] = {} end
     end
+    -- (a protection is never lost to a value of the wrong kind)
+    for itemKey, on in pairs(marks.protected) do marks.protected[itemKey] = on and true or nil end
     ns.marks = marks
     char.order = nil -- up to 0.4.x the window's own order; since 0.5.0 it shows bag order
     char.pins = type(char.pins) == "table" and char.pins or {}

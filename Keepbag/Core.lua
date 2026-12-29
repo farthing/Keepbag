@@ -205,6 +205,7 @@ local function MB() return collectgarbage("count") / 1024 end
 local function TestFinish()
     tester:SetScript("OnUpdate", nil)
     for _, step in ipairs(test.steps) do step.calledAt, step.watching = nil, nil end
+    test.plan = nil -- (functions: nothing the game can save)
     ns.db.hitchTest = test
     ns.Print(string.format("Hitch test done. Lua memory now %.0f MB.", MB()))
     for index, step in ipairs(test.steps) do

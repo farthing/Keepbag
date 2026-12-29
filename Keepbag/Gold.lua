@@ -249,8 +249,8 @@ local function Opened(itemID)
     local session = Session()
     if not session or not itemID then return end
     for _, entry in pairs(session.items) do
-        if entry.id == itemID and entry.opened < entry.count then
-            entry.opened = entry.opened + 1
+        if entry.id == itemID and (entry.opened or 0) < entry.count then
+            entry.opened = (entry.opened or 0) + 1
             ns.Fire("GOLD")
             return
         end

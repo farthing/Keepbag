@@ -233,7 +233,7 @@ Prices.provider = {
     vendor = function(item)
         if item.sell and item.sell > 0 then return item.sell end
         if item.id then
-            return AuctionatorCall("GetVendorPriceByItemID", item.id)
+            return Copper(AuctionatorCall("GetVendorPriceByItemID", item.id))
         end
     end,
     -- Days since the price was last seen on the auction house, or nil

@@ -612,7 +612,13 @@ end
 
 -- Copies the guild bank: its tabs and money, and (withItems: the game has just sent them) the
 -- items of the tab shown
-function Bags.SaveGuild(withItems)
+-- The game's word that items have come doesn't say of which tab. Right after a change of tab it
+-- can be the answer for the tab before, with the new one still empty: taken at its word, that
+-- wiped the new tab's copy, for good when the visit ended before the real answer. So a tab that
+-- reads empty over a copy with items in it is looked at again a second later (emptyStands), and
+-- only then believed. filled: the tabs that have read with items in them this visit.
+local filled = {}
+function Bags.SaveGuild(withItems, emptyStands)
     if not atGuild then return end
     local copy = Bags.GuildCopy(true)
     if not copy then return end
@@ -639,12 +645,22 @@ function Bags.SaveGuild(withItems)
     local tab = Bags.GuildTab()
     local seen = copy.tabs[tab]
     if not seen or not seen.viewable or not GetGuildBankItemInfo then return end
-    seen.items, seen.seen = {}, copy.seen
+    local items = {}
     for slot = 1, Bags.GUILD_SLOTS do
         local texture, count = GetGuildBankItemInfo(tab, slot)
         local link = texture and GetGuildBankItemLink and GetGuildBankItemLink(tab, slot)
-        if link then seen.items[slot] = { link = link, id = Util.LinkID(link), count = count or 1 } end
+        if link then items[slot] = { link = link, id = Util.LinkID(link), count = count or 1 } end
     end
+    if next(items) then
+        filled[tab] = true
+    elseif not emptyStands and not filled[tab] and seen.items and next(seen.items) then
+        local visit = filled
+        C_Timer.After(1, function()
+            if atGuild and filled == visit and Bags.GuildTab() == tab then Bags.SaveGuild(true, true) end
+        end)
+        return
+    end
+    seen.items, seen.seen = items, copy.seen
 end
 
 -- A tab this character may not view is never the one shown while another can be (0.10.3). The
@@ -669,6 +685,7 @@ end
 function Bags.GuildOpened()
     if atGuild then return end
     atGuild = true
+    filled = {}
     Bags.GuildKey()
     Bags.SaveGuild(false)
     if not ViewableTab() and QueryGuildBankTab then QueryGuildBankTab(Bags.GuildTab()) end

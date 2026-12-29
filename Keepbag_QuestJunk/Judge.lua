@@ -102,6 +102,7 @@ function J.Judge(itemID, link, info)
         if not found then quests[#quests + 1] = info.questID end
     end
     if #quests == 0 then return Verdict("check", "Questie knows no quest for it") end
+    local lost = Q.Unread()
 
     local unsure, done, never = nil, 0, 0
     for _, questID in ipairs(quests) do
@@ -124,6 +125,7 @@ function J.Judge(itemID, link, info)
         end
     end
     if unsure then return Verdict("check", unsure, quests) end
+    if lost then return Verdict("check", "Questie can't tell what " .. Q.Title(lost) .. " needs", quests) end
     if not Q.logReliable then return Verdict("check", "couldn't read the whole quest log", quests) end
     -- (nothing done at all, only quests that aren't this character's: how did it get here?
     -- Not sure enough to delete.)

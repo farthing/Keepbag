@@ -3,6 +3,19 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --upload`, or `--notes` to paste into the site's form).
 
+## 0.15.2
+
+- **Junk rules:** gear is no longer judged before the game has its details. With both gear rules on, an
+  old item with a "Use:" effect could count as outgrown junk, and gear you can't use could be missed.
+- **Quest item cleaner:** when Questie fails to answer about a quest, the items are only listed "to
+  check", never as ones to delete.
+- **Buying back:** a protected item that is sold is noticed also when the Buyback tab is full of the
+  same thing, and Keepbag says so when your bags are too full to take it back.
+- **Junk seller:** quest items, refundable items and equipment sets are checked again before each sale,
+  and stacks you moved yourself are no longer counted as sold.
+- **Guild bank:** a quick change of tab on a slow server no longer empties the remembered copy of a tab.
+- A damaged saved file no longer stops Keepbag: what can't be right is dropped, the rest stays.
+
 ## 0.15.1
 
 - New: **link items in chat from a remembered bank**. Away from the bank, Shift + click an item while

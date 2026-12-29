@@ -111,6 +111,9 @@ end
 local function Scan(bag, slot, item)
     local key = item.link or item.id
     if cache[key] then return cache[key] end
+    -- (until the game has the item's details, its tooltip says only that it is getting them:
+    -- kept, that would stand for "no Use:" and "usable" from then on)
+    if not item.name then return nil end
     local lines = Lines(bag, slot)
     if not lines then return nil end
     local seen = { unusable = false, use = false }

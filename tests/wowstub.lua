@@ -779,6 +779,7 @@ function Stub.quest(q)
     if q.linesFirst then Lines() end
     if not q.refused then
         Stub.money = (Stub.money or 0) + (q.money or 0)
+        Stub.fire("PLAYER_MONEY")
         Stub.fire("QUEST_TURNED_IN", q.id, 100, q.money or 0)
     end
     Stub.questOffer = nil

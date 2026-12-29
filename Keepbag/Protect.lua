@@ -15,7 +15,8 @@ local Util = ns.Util
 local Protect = {}
 ns.Protect = Protect
 
--- The buyback list as it stood when last looked at: link -> how many entries have it
+-- The buyback list as it stood when last looked at: each entry's link, how many and the price
+-- in one word, oldest sale first
 local known = {}
 
 local function Entries()
@@ -27,11 +28,42 @@ local function Entries()
     return list
 end
 
-local function Remember()
-    known = {}
-    for _, link in ipairs(Entries()) do
-        if link then known[link] = (known[link] or 0) + 1 end
+local function Words(entries)
+    local words = {}
+    for index, link in ipairs(entries) do
+        local _, _, price, quantity
+        if GetBuybackItemInfo then _, _, price, quantity = GetBuybackItemInfo(index) end
+        words[index] = tostring(link) .. " " .. tostring(quantity) .. " " .. tostring(price)
     end
+    return words
+end
+
+local function Remember()
+    known = Words(Entries())
+end
+
+-- Which entries are new since the list was last looked at: { [index] = true }. The ones known
+-- are still in the same order; a sale goes to the end, and past 12 it pushes the oldest off the
+-- front. (Until now entries were only counted, link by link: with one of the same thing pushed
+-- off as the protected one came on, the count stayed the same and the sale went unseen.)
+local function New(entries)
+    local new, from = {}, 1
+    for index, word in ipairs(Words(entries)) do
+        local at = from
+        while known[at] and known[at] ~= word do at = at + 1 end
+        if known[at] then from = at + 1 else new[index] = true end
+    end
+    return new
+end
+
+-- Whether a bag for anything has a free slot
+local function Room()
+    if not (C_Container and C_Container.GetContainerNumFreeSlots) then return true end
+    for bag = 0, NUM_BAG_SLOTS or 4 do
+        local free, kind = C_Container.GetContainerNumFreeSlots(bag)
+        if (free or 0) > 0 and (kind or 0) == 0 then return true end
+    end
+    return false
 end
 
 local function Name(link)
@@ -43,24 +75,20 @@ local busy = false
 function Protect.Check()
     if busy or not ns.atMerchant or not ns.settings or not ns.settings.buyBack then return end
     local entries = Entries()
-    local seen, fresh = {}, {}
-    for index, link in ipairs(entries) do
-        if link then
-            seen[link] = (seen[link] or 0) + 1
-            if seen[link] > (known[link] or 0) then fresh[#fresh + 1] = index end
-        end
-    end
+    local new = New(entries)
     busy = true
-    for i = #fresh, 1, -1 do
-        local index = fresh[i]
+    for index = #entries, 1, -1 do
         local link = entries[index]
-        if ns.Data.IsProtected(Util.ItemKey(link)) then
+        if new[index] and link and ns.Data.IsProtected(Util.ItemKey(link)) then
             local _, _, price = GetBuybackItemInfo(index)
             if price and GetMoney and GetMoney() < price then
                 ns.Print(Name(link) .. " is protected and was sold, but there isn't enough money to buy it back. It is on the vendor's Buyback tab.")
             else
+                local room = Room()
                 local ok = pcall(BuybackItem, index)
-                if ok then
+                if ok and not room then
+                    ns.Print(Name(link) .. " is protected and was sold, and your bags are full. If it didn't come back, it is on the vendor's Buyback tab.")
+                elseif ok then
                     ns.Print(Name(link) .. " is protected: it was sold, so Keepbag bought it back.")
                 else
                     ns.Print(Name(link) .. " is protected and was sold. Keepbag couldn't buy it back: it is on the vendor's Buyback tab.")

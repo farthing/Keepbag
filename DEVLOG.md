@@ -2,6 +2,15 @@
 
 ## RESUME HERE
 
+**0.15.2 (2026-12-30): what fuzzing found. NOT pushed, not uploaded: waits for the owner's word. Dev copy
+installed, not yet tried in the game.** `tests\fuzz.py [runs] [steps] [first seed] [spoil]` (60 x 100
+in about 15 s; `one SEED STEPS` replays), each find held by `tests\test_fuzz_finds.lua`. The largest change
+is `Fits` in Data.lua (the shapes of the saved data; what doesn't fit is dropped at login): tried on copies
+of all seven of the owner's real character files with the account's, old code against new: no value differs.
+**A new saved key of a known kind needs its shape there, or a wrong value stays; a shape that is too narrow
+drops good data.** Known and left: at a vendor that takes nothing, stacks sorted away meanwhile count as
+sold (the message only); 12 identical entries in Buyback hide one more of the same.
+
 **0.15.1 (2026-12-27): links from the remembered banks.** The owner: "would it be possible to add the
 ability to link items from player bank, which is opened away from the bank, in chat". CopyClick in
 Window.lua hands the saved link to HandleModifiedItemClick, as GuildClick does at the vault. The

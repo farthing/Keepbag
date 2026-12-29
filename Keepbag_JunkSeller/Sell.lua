@@ -71,6 +71,11 @@ local function InSet(bag, slot)
     return ok and inSet and true or false
 end
 
+-- Junk that is never sold all the same: quest items, refundable items, items in a set
+local function Never(bag, slot, item)
+    return item.quest or Refundable(bag, slot) or InSet(bag, slot)
+end
+
 -- The junk that can be sold, cheapest stack first: each { bag, slot, id, count, value (copper,
 -- the whole stack), locked }; what it comes to; and how many junk stacks are held back
 -- (quest items, refundable items, items in an equipment set).
@@ -81,7 +86,7 @@ function Sell.List()
         if item and item.junk and not item.protected and not item.noValue and slot.bag ~= API.KEYRING then
             local value = Price(item) * (item.count or 1)
             if value > 0 then
-                if item.quest or Refundable(slot.bag, slot.slot) or InSet(slot.bag, slot.slot) then
+                if Never(slot.bag, slot.slot, item) then
                     kept = kept + 1
                 else
                     list[#list + 1] = { bag = slot.bag, slot = slot.slot, id = item.id, count = item.count or 1,
@@ -103,33 +108,37 @@ local job -- the sale under way: { targets, more, kept, passes, stalls, left, au
 
 local function Money(copper) return API.MoneyText(copper) end
 
--- The stacks of the sale that are still in their slots: the same item, as many of it, junk
+-- The stacks of the sale that are still in their slots (the same item, as many of it): the list
+-- of those that may still be sold, and { [target] = true } for every one that is there, also
+-- those the player has come to keep or protect since.
 local function Remaining(run)
     local now = {}
     for _, slot in ipairs(API.Slots()) do
         if slot.item then now[slot.bag .. ":" .. slot.slot] = slot.item end
     end
-    local left = {}
+    local left, there = {}, {}
     for _, target in ipairs(run.targets) do
         local item = now[target.bag .. ":" .. target.slot]
-        if item and item.id == target.id and (item.count or 1) == target.count and item.junk and not item.protected then
-            target.locked = item.locked
-            left[#left + 1] = target
+        if item and item.id == target.id and (item.count or 1) == target.count then
+            there[target] = true
+            if item.junk and not item.protected and not Never(target.bag, target.slot, item) then
+                target.locked = item.locked
+                left[#left + 1] = target
+            end
         end
     end
-    return left
+    return left, there
 end
 
 local function Finish()
     local run = job
     job = nil
     if not run then return end
-    local left = Remaining(run)
-    local still = {}
-    for _, target in ipairs(left) do still[target] = true end
+    local left, there = Remaining(run)
     local sold, earned = 0, 0
     for _, target in ipairs(run.targets) do
-        if not still[target] then
+        -- (one that went without having been put up for sale was moved by the player)
+        if target.offered and not there[target] then
             sold = sold + 1
             earned = earned + target.value
         end
@@ -163,10 +172,15 @@ local function Step()
     -- (something in the player's hand: a click on an item now would swap it in; wait)
     if not (GetCursorInfo and GetCursorInfo() ~= nil) then
         for _, target in ipairs(left) do
-            if not target.locked then C_Container.UseContainerItem(target.bag, target.slot) end
+            if not target.locked then
+                target.offered = true
+                C_Container.UseContainerItem(target.bag, target.slot)
+            end
         end
     end
-    C_Timer.After(STEP, Step)
+    -- (only for this sale: with the vendor closed and opened again at once, the timer of the
+    -- last sale would drive the next one as well, twice as fast, and it gave up too soon)
+    C_Timer.After(STEP, function() if job == run then Step() end end)
 end
 
 -- Sells the junk. auto: started by a vendor opening (says nothing when there is nothing to

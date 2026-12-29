@@ -32,6 +32,15 @@ local function List(value)
     return type(value) == "table" and value or {}
 end
 
+-- What Questie says about a quest, and whether the question failed (an error inside its
+-- database). Nothing there is an answer (nil); a failure is a "don't know".
+local function Ask(fn, id)
+    if type(fn) ~= "function" then return nil, false end
+    local ok, value = pcall(fn, id)
+    if ok then return value, false end
+    return nil, true
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- Questie's database
 -- ---------------------------------------------------------------------------------------------
@@ -59,7 +68,8 @@ end
 Q.state = "none"
 Q.error = nil
 local index      -- [item id] = { quest id, ... } once built
-local building   -- { ids = quest ids, at = how far, index = the list being made, seen = {} }
+local building   -- { ids = quest ids, at = how far, index = the list being made, seen = {}, unread = {} }
+local unread = {} -- the quests whose items Questie couldn't tell: any item may be one of theirs
 
 local function Add(work, itemID, questID)
     if type(itemID) ~= "number" or itemID <= 0 then return end
@@ -78,7 +88,13 @@ end
 -- Every item one quest has to do with: its item objectives, the item a spell objective is cast
 -- with, the items it needs otherwise, the item it hands out, and an item that starts it
 local function OneQuest(work, db, questID)
-    local objectives = ns.Get(db.Quest.objectives, questID)
+    local failed = false
+    local function Tell(fn)
+        local value, bad = Ask(fn, questID)
+        failed = failed or bad
+        return value
+    end
+    local objectives = Tell(db.Quest.objectives)
     if type(objectives) == "table" then
         for _, item in ipairs(List(objectives[3])) do
             if type(item) == "table" then Add(work, item[1], questID) end
@@ -87,14 +103,15 @@ local function OneQuest(work, db, questID)
             if type(spell) == "table" then Add(work, spell[3], questID) end
         end
     end
-    for _, itemID in ipairs(List(ns.Get(db.Quest.requiredSourceItems, questID))) do
+    for _, itemID in ipairs(List(Tell(db.Quest.requiredSourceItems))) do
         Add(work, itemID, questID)
     end
-    Add(work, ns.Get(db.Quest.sourceItemId, questID), questID)
-    local startedBy = ns.Get(db.Quest.startedBy, questID)
+    Add(work, Tell(db.Quest.sourceItemId), questID)
+    local startedBy = Tell(db.Quest.startedBy)
     if type(startedBy) == "table" then
         for _, itemID in ipairs(List(startedBy[3])) do Add(work, itemID, questID) end
     end
+    if failed then table.insert(work.unread, questID) end
 end
 
 -- Starts the list. Returns false when it can't be made (Q.state is "failed" then).
@@ -110,7 +127,7 @@ function Q.Begin()
         Q.state, Q.error = "failed", "Questie's database gave no list of quests"
         return false
     end
-    building = { ids = ids, at = 0, index = {}, seen = {} }
+    building = { ids = ids, at = 0, index = {}, seen = {}, unread = {} }
     Q.state = "building"
     return true
 end
@@ -125,7 +142,7 @@ function Q.Step(enough)
         work.at = work.at + 1
         local questID = work.ids[work.at]
         if questID == nil then
-            index, building = work.index, nil
+            index, unread, building = work.index, work.unread, nil
             Q.state = "ready"
             return true
         end
@@ -154,8 +171,11 @@ function Q.Of(itemID)
         end
     end
     for _, id in ipairs(index[itemID] or {}) do add(id) end
-    for _, id in ipairs(List(ns.Get(db.Item.relatedQuests, itemID))) do add(id) end
-    add(ns.Get(db.Item.startQuest, itemID))
+    local related, relatedFailed = Ask(db.Item.relatedQuests, itemID)
+    local starts, startsFailed = Ask(db.Item.startQuest, itemID)
+    if relatedFailed or startsFailed then return nil end
+    for _, id in ipairs(List(related)) do add(id) end
+    add(starts)
     table.sort(quests)
     return quests
 end
@@ -236,11 +256,23 @@ function Q.Repeatable(questID)
     local game = ns.Get(C_QuestLog and C_QuestLog.IsRepeatableQuest, questID)
     if game == true then return true end
     local db = Q.Lib()
-    local special = db and ns.Get(db.Quest.specialFlags, questID)
-    local flags = db and ns.Get(db.Quest.questFlags, questID)
+    local special, flags, specialFailed, flagsFailed
+    if db then
+        special, specialFailed = Ask(db.Quest.specialFlags, questID)
+        flags, flagsFailed = Ask(db.Quest.questFlags, questID)
+    end
     local theirs = Has(special, REPEATABLE)
     if theirs or Has(flags, DAILY) or Has(flags, WEEKLY) then return true end
+    if specialFailed or flagsFailed then return nil end
     if game == false or theirs == false then return false end
+end
+
+-- A quest whose items Questie couldn't tell and that may still be done, or nil: it might want
+-- any item there is
+function Q.Unread()
+    for _, questID in ipairs(unread) do
+        if Q.Completed(questID) ~= true or Q.Repeatable(questID) ~= false then return questID end
+    end
 end
 
 -- This character's race and class as Questie's quests name them (one bit each)
