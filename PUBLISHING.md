@@ -19,6 +19,7 @@ written here.
   The note about it moved out of this repo.
 - **Contact:** the owner: "make repo public, we want one way only for contact. using git."
   GitHub issues only (forms in `.github/ISSUE_TEMPLATE`), comments off on CurseForge.
+  **Changed 2027-01-03:** comments are on; bugs still go to GitHub (see "Comments switched on").
 - **The name:** a web search found no "Keepbag" on CurseForge (2026-12-07); the site blocks
   scripted page checks, so confirm it on the author site when creating the project.
 - **Licence:** MIT (`LICENSE`, `## X-License: MIT`). Nothing bundled that isn't ours but the
@@ -413,6 +414,22 @@ The owner: "push it all up please". GitHub (main, tag v0.15.2) and **Keepbag 0.1
 (`dist/Keepbag-0.15.2.zip`, 50 files): release, 1.60.1 only, Auctionator and Questie optional (copied from 0.15.1),
 published automatically once approved. One copy in the list. The changelog goes in as a `paste` event with
 `text/html` on the visible editor. **Next: `release.py --notes --since 0.15.2`.**
+
+## Comments switched on (2027-01-03)
+
+The owner, after a comment of their own on another addon's page got that addon's fault found: "maybe turn on comments in
+curseforge for all addons", and "go ahead please" once told that it reverses the GitHub-only rule.
+
+- **"Allow Comments" is ticked** (General tab) on all four projects: Keepnet, Keepbag, KeepBug and Keepglow. Read back
+  after a reload; "Unlisted project" is unticked on each.
+- **Description:** one paragraph added under "Found a problem? Got an idea?": "Comments are open on this page as well, for questions and feedback. Bugs are better as a GitHub issue, so they don't get lost." Typed into the editor
+  by hand (a click at the end of the paragraph, End, Enter, then the text): Save was enabled at once, "Changes saved
+  successfully", read back after a reload. `media/curseforge-description.html` has the same line.
+- Bugs still go to GitHub issues. A new comment shows under the bell in the authors console. The public pages stood behind
+  Cloudflare's "verify you are human" check that day, which the automated browser can't pass: the owner does that.
+- **Learned about the site:** the browser window changed size between two rounds of clicks, and clicks by position then
+  landed on "Unlisted project" instead of "Allow Comments". Nothing was saved (the Save click missed as well). Click a
+  tick box from a fresh picture or by its ref, and look at the form before Save.
 
 ## Still to do
 
